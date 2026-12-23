@@ -55,15 +55,15 @@
 
 ## 5. CI
 
-- [ ] 5.1 Check the current major versions of `actions/checkout` and `actions/setup-python` on
+- [x] 5.1 Check the current major versions of `actions/checkout` and `actions/setup-python` on
   their release pages, and record them in the workflow comments.
-- [ ] 5.2 Write failing tests in `tests/test_release.py` for both workflow files:
+- [x] 5.2 Write failing tests in `tests/test_release.py` for both workflow files:
   - the toolkit workflow's OS and Python matrix, its two commands, and no installer;
   - the consumer template reads the manifest, uses `git fetch --depth 1` and `FETCH_HEAD`, runs
     `check`, and has no installer.
 
   Verify the tests fail.
-- [ ] 5.3 Write `.github/workflows/ci.yml` and `templates/consumer/ci/agent-toolkit.yml` (design
+- [x] 5.3 Write `.github/workflows/ci.yml` and `templates/consumer/ci/agent-toolkit.yml` (design
   D4 and D5). Verify the tests pass.
 
 ## 6. Version, docs and changelog

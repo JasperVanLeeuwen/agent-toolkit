@@ -1,0 +1,36 @@
+# Fails a push or pull request when the agent files the toolkit generated in this repo differ
+# from what the pinned toolkit ref produces. Copy it to .github/workflows/agent-toolkit.yml;
+# the copy is yours to change.
+#
+# It installs nothing. It reads the source and ref from .agents/toolkit.json, fetches that ref
+# with git (a tag, a branch or a full commit SHA all work), and runs that toolkit's `check`
+# with the runner's own python3. The source must be a URL the runner can fetch.
+# Outside GitHub Actions, run the same shell lines in any job that has git and Python 3.11+.
+
+name: agent-toolkit
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - name: Fetch the pinned agent toolkit
+        run: |
+          source=$(python3 -c "import json; print(json.load(open('.agents/toolkit.json', encoding='utf-8'))['source'])")
+          ref=$(python3 -c "import json; print(json.load(open('.agents/toolkit.json', encoding='utf-8'))['ref'])")
+          toolkit="$RUNNER_TEMP/agent-toolkit"
+          git init --quiet "$toolkit"
+          git -C "$toolkit" fetch --depth 1 --quiet "$source" "$ref"
+          git -C "$toolkit" checkout --quiet FETCH_HEAD
+      - name: Check the generated agent files
+        env:
+          AGENT_TOOLKIT_CACHE: ${{ runner.temp }}/agent-toolkit-cache
+        run: python3 "$RUNNER_TEMP/agent-toolkit/agent-toolkit.py" check
