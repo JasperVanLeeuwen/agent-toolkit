@@ -1,6 +1,6 @@
 {
   "source": "https://github.com/JasperVanLeeuwen/coding.git",
-  "ref": "v0.2.0",
+  "ref": "v0.3.0",
   "instructions": ["core", "workflow", "testing", "git", "architecture-docs", "openspec", "superpowers"],
   "skills": ["c4-architecture"],
   "roles": ["reviewer"],

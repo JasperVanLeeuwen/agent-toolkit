@@ -5,6 +5,23 @@ for consumer repos. Versions follow semantic versioning; consumer repos pin a ta
 
 ## Unreleased
 
+## v0.3.0 - 2026-12-23
+
+Tested: Windows 11 with Python 3.14 and 3.13; Linux (Docker) with Python 3.11 and 3.14.
+Not run: macOS, and Python 3.11 on Windows.
+
+### Removed
+
+- The consumer CI template (`templates/consumer/ci/agent-toolkit.yml`), a GitHub Actions
+  workflow. The README, `docs/migrating.md` and the pilot prompt no longer add a workflow; they
+  say to run `check` before every merge, by hand or in a git hook.
+  Migration: a repository that copied the template may delete
+  `.github/workflows/agent-toolkit.yml`. Nothing else changes.
+
+### Changed
+
+- The pilot prompt pins `v0.3.0`, and the README's examples pin the current release.
+
 ## v0.2.0 - 2026-12-23
 
 Tested: Windows 11 with Python 3.14 and 3.13; Linux (Docker) with Python 3.11 and 3.14.

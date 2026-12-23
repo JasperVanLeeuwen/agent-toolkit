@@ -11,7 +11,7 @@ The agent stops twice for you: when its OpenSpec change is planned, and when the
 done and verified. It never merges or pushes.
 
 ````text
-Migrate this repository's agent setup to agent-toolkit v0.2.0
+Migrate this repository's agent setup to agent-toolkit v0.3.0
 (https://github.com/JasperVanLeeuwen/coding).
 
 Ground rules
@@ -30,7 +30,7 @@ Ground rules
 
 Steps
 1. Fetch the toolkit outside this repository:
-   git clone --quiet --depth 1 --branch v0.2.0 https://github.com/JasperVanLeeuwen/coding.git <toolkit>
+   git clone --quiet --depth 1 --branch v0.3.0 https://github.com/JasperVanLeeuwen/coding.git <toolkit>
    Read <toolkit>/docs/migrating.md and <toolkit>/README.md.
 2. Take the guide's inventory and put it in the proposal. What I expect you to find:
    - All agent rules in CLAUDE.md, including rules about the Superpowers skills.
@@ -56,8 +56,8 @@ Steps
    move other rules to Conventions, and delete the empty section. The Superpowers rules are
    covered by the `superpowers` fragment: delete them, and keep only where this repository
    deliberately differs.
-7. Copy <toolkit>/templates/consumer/ci/agent-toolkit.yml to .github/workflows/agent-toolkit.yml.
-   Run python <toolkit>/agent-toolkit.py check and commit the migration as one change.
+7. Run python <toolkit>/agent-toolkit.py check and commit the migration as one change. Do not add
+   a CI workflow file.
 8. Show the evidence:
    - the output of check, with exit code 0;
    - both OpenSpec no-change commands from the guide's "Verify nothing was lost", printing

@@ -60,7 +60,7 @@ marketplaces are allowed (`strictKnownMarketplaces`). The toolkit does not ship 
 | --- | --- | --- |
 | How | `.agents/toolkit.json` with target `claude`, then `install` | the marketplace in this repository, pinned by `ref` |
 | Pinned by | the lock file (`.agents/toolkit.lock.json`) | the `ref` in settings or in `marketplace add` |
-| Checked in CI | yes, `check` fails on drift | no |
+| Checked for drift | yes, `check` fails on drift | no |
 | Skill names | `c4-architecture` | `team-workflow:c4-architecture` |
 | Best for | consumer repositories | personal use across many repositories |
 
