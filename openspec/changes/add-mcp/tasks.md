@@ -2,8 +2,8 @@
 
 ## 1. Format
 
-- [ ] 1.1 Write failing tests in `tests/test_mcp.py` for the format rules (shape, names, unknown keys, exactly one of command/url, env names, header references, url schemes, `$` references) and the secret heuristics, and for rendering stdio and HTTP entries and the canonical hash; verify they fail
-- [ ] 1.2 Implement `agent_toolkit/mcp.py`; verify the tests pass
+- [x] 1.1 Write failing tests in `tests/test_mcp.py` for the format rules (shape, names, unknown keys, exactly one of command/url, env names, header references, url schemes, `$` references) and the secret heuristics, and for rendering stdio and HTTP entries and the canonical hash; verify they fail
+- [x] 1.2 Implement `agent_toolkit/mcp.py`; verify the tests pass
 
 ## 2. Manifest, lock and plan
 
