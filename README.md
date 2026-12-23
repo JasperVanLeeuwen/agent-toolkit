@@ -57,6 +57,10 @@ CLAUDE.md                   imports @AGENTS.md (target "claude")
 
 ## Adoption
 
+These steps set up a repository with no agent setup yet. A repository that already has hand-written
+rules in `CLAUDE.md` or hand copies of skills is moved with [docs/migrating.md](docs/migrating.md)
+instead.
+
 1. **Fetch the toolkit at the release you want.** Put it anywhere outside your repository. This
    copy only runs the commands; `install` fetches the pinned ref into its own cache.
 

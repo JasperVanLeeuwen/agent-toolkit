@@ -10,7 +10,7 @@ the pilot repository a prompt its own agent can follow.
 
 ### Requirement: Guide sections
 `docs/migrating.md` SHALL have these `##` sections, in this order: Before you start, Set up the
-toolkit, Sort the old instructions, Replace hand copies of skills, Leave OpenSpec alone, MCP
+toolkit, Replace hand copies of skills, Sort the old instructions, Leave OpenSpec alone, MCP
 servers, Check and commit, Verify nothing was lost, Roll back. Each SHALL give the exact commands
 it relies on, using the CLI's real options.
 

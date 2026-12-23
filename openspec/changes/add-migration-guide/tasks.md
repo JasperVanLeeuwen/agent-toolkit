@@ -20,15 +20,15 @@
 
 ## 3. Migration guide
 
-- [ ] 3.1 Write failing tests in `tests/test_migration_docs.py` for `docs/migrating.md`:
-  - the nine sections, in order;
+- [x] 3.1 Write failing tests in `tests/test_migration_docs.py` for `docs/migrating.md`:
+  - the nine sections, in order (hand copies before sorting: the one `install` run needs both`n    `--adopt` and `--migrate-claude-md`);
   - the fragment table names every file in `instructions/`;
   - the guide mentions `--migrate-claude-md`, `--adopt`, `git diff --no-index`, the OpenSpec
     `git diff --stat` proof, `templates/consumer/ci/agent-toolkit.yml` and `check`;
   - every `agent-toolkit.py <command> --option` it uses appears in that command's `--help`.
 
   Verify the tests fail.
-- [ ] 3.2 Write `docs/migrating.md` (design D3, D4 and D5) and link it from the README's Adoption
+- [x] 3.2 Write `docs/migrating.md` (design D3, D4 and D5) and link it from the README's Adoption
   section. Verify the tests pass.
 
 ## 4. Pilot prompt
