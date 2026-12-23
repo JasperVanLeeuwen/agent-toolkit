@@ -107,6 +107,18 @@ instead.
    python ~/agent-toolkit-v0.3.0/agent-toolkit.py check
    ```
 
+   To make it automatic, install the toolkit's pre-push hook, which refuses a push when `check`
+   fails. Commit the hook; each person then sets `AGENT_TOOLKIT` to their `agent-toolkit.py`
+   (and `AGENT_TOOLKIT_PYTHON` if their Python 3.11+ is not `python3`, `python` or `py`):
+
+   ```sh
+   mkdir -p .githooks
+   cp ~/agent-toolkit-v0.3.0/templates/consumer/hooks/pre-push .githooks/pre-push
+   git add .githooks/pre-push && git update-index --chmod=+x .githooks/pre-push
+   git config core.hooksPath .githooks
+   export AGENT_TOOLKIT=~/agent-toolkit-v0.3.0/agent-toolkit.py
+   ```
+
    `check` exits 1 when a generated file, the managed block, the `CLAUDE.md` import, a managed
    `.mcp.json` entry or the lock differs from what the pinned commit produces. To change a
    generated file, change it here in the toolkit, release, and upgrade.

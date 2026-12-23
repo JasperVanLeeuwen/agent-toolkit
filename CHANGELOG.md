@@ -7,6 +7,12 @@ for consumer repos. Versions follow semantic versioning; consumer repos pin a ta
 
 ### Added
 
+- `templates/consumer/hooks/pre-push`: a POSIX `sh` hook that runs `check` before every push and
+  refuses the push when it fails. It finds the launcher through `AGENT_TOOLKIT` and a Python
+  3.11+ through `AGENT_TOOLKIT_PYTHON`, `python3`, `python` or `py`. The README and
+  `docs/migrating.md` show how to install it.
+  Migration: opt-in. Copy it to `.githooks/pre-push`, commit it, run
+  `git config core.hooksPath .githooks`, and set `AGENT_TOOLKIT`.
 - `docs/architecture/`: the toolkit's own C4 model in Mermaid. It has a system context, the
   containers, components for the consumer commands and for the maintainer commands, and one
   `install` run step by step. `tests/test_architecture.py` fails when the component diagrams and

@@ -1,0 +1,31 @@
+#!/bin/sh
+# Generated-file drift check from the agent toolkit, run before every push.
+#
+# Install: copy this file to .githooks/pre-push in your repository, commit it, and run
+#   git config core.hooksPath .githooks
+# Each person sets AGENT_TOOLKIT to the agent-toolkit.py of any toolkit copy (check hands over
+# to the version the lock pins), and may set AGENT_TOOLKIT_PYTHON to a Python 3.11+ to use.
+
+if [ -z "$AGENT_TOOLKIT" ] || [ ! -f "$AGENT_TOOLKIT" ]; then
+    echo "pre-push: set AGENT_TOOLKIT to the path of agent-toolkit.py, for example" >&2
+    echo "  export AGENT_TOOLKIT=\"\$HOME/agent-toolkit-<version>/agent-toolkit.py\"" >&2
+    exit 1
+fi
+
+python=
+for candidate in "$AGENT_TOOLKIT_PYTHON" python3 python py; do
+    [ -n "$candidate" ] || continue
+    if "$candidate" -c "import sys; sys.exit(sys.version_info < (3, 11))" >/dev/null 2>&1; then
+        python=$candidate
+        break
+    fi
+done
+if [ -z "$python" ]; then
+    echo "pre-push: no Python 3.11 or later found; set AGENT_TOOLKIT_PYTHON to one" >&2
+    exit 1
+fi
+
+if ! "$python" "$AGENT_TOOLKIT" check; then
+    echo "pre-push: agent-toolkit check failed; push refused (see above)" >&2
+    exit 1
+fi

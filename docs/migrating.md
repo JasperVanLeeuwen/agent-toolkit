@@ -172,7 +172,20 @@ python <toolkit>/agent-toolkit.py check
 ```
 
 `check` must exit 0. Run it again before every later merge, by hand or in a git hook the repository
-sets up, so a hand edit to a generated file never lands.
+sets up, so a hand edit to a generated file never lands. The toolkit ships a pre-push hook for
+this:
+
+```sh
+mkdir -p .githooks
+cp <toolkit>/templates/consumer/hooks/pre-push .githooks/pre-push
+git add .githooks/pre-push && git update-index --chmod=+x .githooks/pre-push
+git config core.hooksPath .githooks
+export AGENT_TOOLKIT=<toolkit>/agent-toolkit.py
+```
+
+Each person runs the `git config` line once per clone and sets `AGENT_TOOLKIT` (and
+`AGENT_TOOLKIT_PYTHON` when needed) in their shell profile. Without it, the hook refuses the push
+and says what to set.
 
 Commit everything in one change:
 - the manifest and the lock;
