@@ -3,7 +3,10 @@
 Each release lists what was added, changed and removed, and any migration notes
 for consumer repos. Versions follow semantic versioning; consumer repos pin a tag.
 
-## Unreleased
+## v0.4.0 - 2026-12-23
+
+Tested: Windows 11 with Python 3.14 and 3.13; Linux (Docker) with Python 3.11 and 3.14.
+Not run: macOS, and Python 3.11 on Windows.
 
 ### Added
 
@@ -34,6 +37,7 @@ for consumer repos. Versions follow semantic versioning; consumer repos pin a ta
 
 ### Changed
 
+- The pilot prompt pins `v0.4.0`, and the README's examples pin the current release.
 - The repository moved to `https://github.com/JasperVanLeeuwen/agent-toolkit`. The template's `source`,
   the Claude settings snippet and the docs name it; GitHub redirects the old `coding` URL.
   Migration: optional. To move, set `source` in `.agents/toolkit.json` to
