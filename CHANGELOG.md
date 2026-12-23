@@ -5,6 +5,10 @@ for consumer repos. Versions follow semantic versioning; consumer repos pin a ta
 
 ## Unreleased
 
+## v0.1.0 - 2026-12-23
+
+First release.
+
 ### Added
 
 - Repository scaffold: license, project metadata, agent instructions, OpenSpec setup.
@@ -47,3 +51,24 @@ for consumer repos. Versions follow semantic versioning; consumer repos pin a ta
   `mcpServers`; the repository's own servers are left alone. `check` verifies the owned entries.
   `install --adopt <name>` also takes MCP server names. No servers ship yet.
   Migration: none. Locks of consumers without MCP servers are unchanged.
+- `init`: writes a starting `.agents/toolkit.json` from the running release's template, pinning
+  that release; `--source` and `--ref` override it. It never overwrites an existing manifest.
+- `upgrade <ref>`: sets the manifest's `ref` and reinstalls in one step, with the new ref's own
+  code. If `install` refuses or fails, the manifest is left as it was. Only the `ref` value
+  changes in the file. `--dry-run` changes nothing; `install`'s options are passed on.
+- `templates/consumer/ci/agent-toolkit.yml`: a GitHub Actions workflow for consumers. It fetches
+  the pinned ref with git and runs `check`, and installs nothing.
+- CI for the toolkit: tests and `validate --strict` on Windows, macOS and Linux, with Python 3.11
+  and the latest Python.
+- `validate` also fails when the manifest template does not pin `v<version>`.
+- Decision records `docs/adr/0001` (neutral core with thin adapters), `0002` (Python standard
+  library only) and `0003` (OpenSpec skills stay out), and the README.
+
+### Fixed
+
+- `--help` on a command with required arguments (`vendor add`, `vendor update`) printed a usage
+  error instead of the help.
+
+### Migration
+
+None: this is the first release.

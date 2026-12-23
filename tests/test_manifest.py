@@ -2,7 +2,7 @@ import json
 import unittest
 
 from agent_toolkit.errors import UsageError
-from agent_toolkit.manifest import Lock, dump_lock, effective_selections, load_lock, load_manifest
+from agent_toolkit.manifest import Lock, dump_lock, effective_selections, load_lock, load_manifest, set_json_string
 from tests.fixtures import TreeCase
 
 BASE = {"source": "https://example.invalid/toolkit.git", "ref": "v1.0.0", "targets": ["agents"]}
@@ -154,3 +154,48 @@ class LockFile(TreeCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class SetJsonString(unittest.TestCase):
+    """Changing one top-level string value in a manifest's text, keeping everything else."""
+
+    TEXT = '{\n  "source": "https://example.invalid/t.git",\n  "ref": "v1.0.0",\n  "skills": ["c4", "ref"],\n  "targets": ["agents"]\n}\n'
+
+    def test_value_replaced_in_place(self):
+        text, reformatted = set_json_string(self.TEXT, "ref", "v1.1.0")
+        self.assertEqual(text, self.TEXT.replace('"v1.0.0"', '"v1.1.0"'))
+        self.assertFalse(reformatted)
+
+    def test_crlf_and_compact_layout_kept(self):
+        crlf = '{"source": "s",\r\n "ref" :  "main", "targets": ["agents"]}\r\n'
+        text, reformatted = set_json_string(crlf, "ref", "v2")
+        self.assertEqual(text, '{"source": "s",\r\n "ref" :  "v2", "targets": ["agents"]}\r\n')
+        self.assertFalse(reformatted)
+
+    def test_value_is_escaped(self):
+        text, _ = set_json_string(self.TEXT, "source", 'C:\\toolkit "x"')
+        self.assertEqual(json.loads(text)["source"], 'C:\\toolkit "x"')
+        self.assertEqual(json.loads(text)["skills"], ["c4", "ref"])
+
+    def test_list_item_named_like_the_key_is_left_alone(self):
+        text, _ = set_json_string(self.TEXT, "ref", "v3")
+        self.assertEqual(json.loads(text)["skills"], ["c4", "ref"])
+        self.assertEqual(json.loads(text)["ref"], "v3")
+
+    def test_old_value_with_escapes(self):
+        original = '{"ref": "a\\"b", "targets": ["agents"]}\n'
+        text, reformatted = set_json_string(original, "ref", "v1")
+        self.assertEqual(text, '{"ref": "v1", "targets": ["agents"]}\n')
+        self.assertFalse(reformatted)
+
+    def test_unmatched_spelling_falls_back_to_indented_json(self):
+        original = '{"r\\u0065f": "v1", "targets": ["agents"]}\r\n'
+        text, reformatted = set_json_string(original, "ref", "v2")
+        self.assertTrue(reformatted)
+        self.assertEqual(json.loads(text), {"ref": "v2", "targets": ["agents"]})
+        self.assertEqual(text, '{\r\n  "ref": "v2",\r\n  "targets": [\r\n    "agents"\r\n  ]\r\n}\r\n')
+
+    def test_missing_key_is_added_by_the_fallback(self):
+        text, reformatted = set_json_string('{"targets": ["agents"]}\n', "ref", "v2")
+        self.assertTrue(reformatted)
+        self.assertEqual(json.loads(text), {"targets": ["agents"], "ref": "v2"})

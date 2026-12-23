@@ -18,6 +18,10 @@ class ArgumentParser(argparse.ArgumentParser):
 
 def parse(parser: ArgumentParser, ctx):
     """Parses ctx.argv. Returns None after printing help, so the command returns 0."""
+    options = ctx.argv[: ctx.argv.index("--")] if "--" in ctx.argv else ctx.argv
+    if "-h" in options or "--help" in options:  # before parsing, so missing required arguments don't hide help
+        ctx.stdout.write(parser.format_help())
+        return None
     args = parser.parse_args(ctx.argv)
     if args.help:
         ctx.stdout.write(parser.format_help())

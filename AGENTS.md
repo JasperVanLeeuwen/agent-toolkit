@@ -21,6 +21,8 @@ and checks them for drift. See `README.md` and `docs/adr/` for the why.
 | Regenerate the Claude plugin manifests | `python agent-toolkit.py generate` |
 | Vendor a new skill | `python agent-toolkit.py vendor add <name> --source <url> --subpath <path> --commit <sha> --license <spdx>` |
 | Refresh a vendored skill | `python agent-toolkit.py vendor update <name> --commit <sha>` |
+| Try a change in a scratch consumer | in an empty folder: `python <this repo>/agent-toolkit.py init --source <this repo> --ref <branch>`, then `install`, `check` |
+| Move a consumer to another ref | `python <toolkit>/agent-toolkit.py upgrade <ref>` |
 
 On Windows, `py` works in place of `python`. There is no install step: the repo uses
 only the standard library.
@@ -65,12 +67,16 @@ only the standard library.
    worktree branch or archiving a change.
 6. **Changelog.** Every user-visible change adds a line under `## Unreleased` in
    `CHANGELOG.md`, with migration notes when consumers must act.
+7. **Releases.** Set the version in `pyproject.toml`, run `generate`, set the manifest template's
+   `ref` to `v<version>` (`validate` checks it), and rename `## Unreleased` to `## v<version> - <date>`.
+   Tag `v<version>` only on a `main` commit whose CI passed on every platform. Never move or delete
+   a pushed tag: fix a broken release with the next patch version.
 
 ## Layout
 
 ```
 agent-toolkit.py  launcher: checks the Python version, then runs agent_toolkit.cli
-agent_toolkit/    install, check, validate, frontmatter parser, vendor updater, generator
+agent_toolkit/    init, install, upgrade, check, validate, frontmatter parser, vendor updater, generator
 tests/            test_*.py and fixture helpers
 instructions/     AGENTS.md fragments distributed to consumers
 skills/           distributed skills (Agent Skills format)
@@ -81,4 +87,5 @@ adapters/         per-tool notes and generated manifests
 templates/        consumer-repo templates
 docs/             ADRs, migration guide, roadmap.md (what is left before v0.1.0)
 openspec/         this repo's own specs and changes
+.github/          CI: tests and validate on Windows, macOS and Linux
 ```
