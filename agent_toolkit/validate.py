@@ -5,7 +5,8 @@ Rules (see openspec/specs/toolkit-validation): skills follow the Agent Skills sp
 frontmatter; links work where the content is installed; the standard library only (ADR 0002);
 vendored content records its provenance and carries its license; the `core` fragment and the
 consumer templates that `install` relies on exist and work; the generated Claude plugin files
-are current and nothing at the root leaks into the plugin; adapter notes record their sources.
+are current and nothing at the root leaks into the plugin; adapter notes record their sources;
+MCP definitions name environment variables, never values.
 """
 
 from __future__ import annotations
@@ -19,7 +20,7 @@ from dataclasses import dataclass, field
 from datetime import date
 from pathlib import Path
 
-from agent_toolkit import generate
+from agent_toolkit import generate, mcp
 from agent_toolkit.args import ArgumentParser, parse
 from agent_toolkit.errors import CheckFailed, UsageError
 from agent_toolkit.frontmatter import FrontmatterError, parse_frontmatter
@@ -120,6 +121,7 @@ def validate_tree(root: Path, pyproject: dict) -> Report:
     check_dependencies(report, pyproject)
     check_imports(report)
     check_vendor(report)
+    check_mcp(report)
     check_templates(report)
     check_claude_plugin(report, pyproject)
     check_plugin_root(report)
@@ -496,6 +498,37 @@ def check_templates(report: Report) -> None:
     for kind, name, relative in wanted:
         if not (report.root / relative).is_file():
             report.error(manifest_path, f'selects {kind} "{name}", but {relative} does not exist')
+    defined = mcp_servers(report.root)
+    for name in selected["mcp"]:
+        if name not in defined:
+            report.error(manifest_path, f'selects MCP server "{name}", but {mcp.SERVERS_PATH} does not define it')
+
+
+# -- MCP definitions -------------------------------------------------------------------------
+
+
+def mcp_servers(root: Path) -> dict:
+    """The server definitions in mcp/servers.json, or {} when it is missing or unreadable."""
+    path = root / mcp.SERVERS_PATH
+    try:
+        data = json.loads(read_text(path)) if path.is_file() else {}
+    except (json.JSONDecodeError, UnicodeDecodeError):
+        return {}
+    servers = data.get("servers") if isinstance(data, dict) else None
+    return servers if isinstance(servers, dict) else {}
+
+
+def check_mcp(report: Report) -> None:
+    path = report.root / mcp.SERVERS_PATH
+    if not path.is_file():
+        return
+    try:
+        data = json.loads(read_text(path))
+    except json.JSONDecodeError as error:
+        report.error(path, f"not valid JSON: {error.msg}", error.lineno)
+        return
+    for server, message in mcp.problems(data):
+        report.error(path, f'server "{server}": {message}' if server else message)
 
 
 # -- Claude plugin and adapter notes ---------------------------------------------------------

@@ -40,3 +40,10 @@ for consumer repos. Versions follow semantic versioning; consumer repos pin a ta
 - Adapter notes: Claude (paths, scopes, installed copies vs. plugin, settings snippet, Superpowers
   as an optional add-on), the generic `.agents/` target, and stubs for Codex, Cursor, Copilot and
   Gemini with their checked paths.
+- MCP servers: tool-neutral definitions in `mcp/servers.json` (format in `mcp/README.md`) that name
+  environment variables, never values; `validate` refuses literal credentials and token-like
+  strings. The manifest's `mcp` list selects servers (with the `claude` target), and `install`
+  merges them into `.mcp.json`. It changes only the entries it owns, which the lock records under
+  `mcpServers`; the repository's own servers are left alone. `check` verifies the owned entries.
+  `install --adopt <name>` also takes MCP server names. No servers ship yet.
+  Migration: none. Locks of consumers without MCP servers are unchanged.

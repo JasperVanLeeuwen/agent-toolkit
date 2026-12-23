@@ -17,9 +17,9 @@
 
 ## 4. Validate, content and docs
 
-- [ ] 4.1 Write failing tests in `tests/test_validate.py` for an invalid `mcp/servers.json`, a token-like argument, and a manifest template selecting an undefined server; verify they fail
-- [ ] 4.2 Implement them in `validate.py`; add `mcp/servers.json` (empty) and `mcp/README.md`; add the MCP section to `adapters/claude/README.md`; verify the tests pass
-- [ ] 4.3 `CHANGELOG.md`, `docs/roadmap.md`
+- [x] 4.1 Write failing tests in `tests/test_validate.py` for an invalid `mcp/servers.json`, a token-like argument, and a manifest template selecting an undefined server; verify they fail
+- [x] 4.2 Implement them in `validate.py`; add `mcp/servers.json` (empty) and `mcp/README.md`; add the MCP section to `adapters/claude/README.md`; verify the tests pass
+- [x] 4.3 `CHANGELOG.md`, `docs/roadmap.md`
 
 ## 5. Evidence
 

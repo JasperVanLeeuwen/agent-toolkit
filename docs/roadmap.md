@@ -14,24 +14,14 @@ Last updated: 2026-12-23.
 | `add-install-and-check` | `install` and `check` for consumer repos: manifest and lock, git cache, generated-file markers, managed `AGENTS.md` block, `CLAUDE.md` import, OpenSpec content left alone, handover to the pinned version |
 | `add-seed-content` | `vendor add` / `vendor update`; the `core`, `workflow`, `testing`, `git`, `architecture-docs` and `openspec` fragments; the `reviewer` role; vendored `c4-architecture` (MIT, license included); consumer templates; validate checks for licenses, `core.md` and templates |
 | `add-claude-adapter` | `generate` for the Claude marketplace, plugin manifest and settings snippet (pinned to the release tag); `validate` checks for stale manifests, plugin-root paths and dated adapter notes; notes for Claude (with Superpowers) and `.agents`, and stubs for Codex, Cursor, Copilot and Gemini |
+| `add-mcp` (in review) | Neutral MCP definitions in `mcp/servers.json` (variables named, never values; `validate` refuses token-like strings); `install` merges selected servers into `.mcp.json`, owning only its own entries; `check` verifies them |
 
 ## Still to do
 
-### 1. MCP servers (`add-mcp`)
+### 1. Finish `add-mcp`
 
-Split out of the Claude adapter change because it needs its own format and install rules.
-
-- A neutral `mcp/servers.json` format: stdio (`command`, `args`) and HTTP (`url`, headers) servers,
-  with environment variables named, never their values. `validate` rejects anything that looks
-  like a literal secret.
-- `install` merges the selected servers into the consumer's `.mcp.json` (`mcpServers`, `${VAR}`
-  references). It owns only the servers it wrote, recorded in the lock, and never touches the
-  consumer's own servers. `check` verifies the toolkit's servers. Lift the "`mcp` must be empty"
-  rule in the manifest loader.
-- `.mcp.json` is also read by Copilot in VS Code; Codex (`config.toml`) and Gemini CLI
-  (`settings.json`) use other files. Their notes are in `adapters/`.
-- The toolkit repository itself must never have a root `.mcp.json`, because it would load into
-  the Claude plugin (`validate` already enforces this).
+- Independent code review, then merge, archive and sync its specs (`mcp-servers`, and the changes
+  to `consumer-manifest`, `consumer-install`, `drift-check` and `toolkit-validation`).
 
 ### 2. Release preparation (`prepare-v0.1.0`)
 
