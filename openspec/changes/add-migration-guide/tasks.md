@@ -43,7 +43,7 @@
   - it has a stop-for-approval line covering merge, push and deletion.
 
   Verify the tests fail.
-- [ ] 4.2 Write `docs/pilot-migration-prompt.md` (design D1 and D2). Verify the tests pass.
+- [x] 4.2 Write `docs/pilot-migration-prompt.md` (design D1 and D2). Verify the tests pass.
 - [x] 4.3 Dry run the guide by hand in a scratch copy of a pilot-shaped repository, against a
   local clone of this branch. The repository has:
   - a `CLAUDE.md` with test, Superpowers and repository rules;
@@ -55,7 +55,7 @@
 
 ## 5. Release v0.2.0
 
-- [ ] 5.1 Make the release changes, then verify that `validate --strict` passes and that
+- [x] 5.1 Make the release changes, then verify that `validate --strict` passes and that
   `claude plugin validate .` shows no new warnings:
   - set `pyproject.toml` to `0.2.0`, set the template's `ref` to `v0.2.0`, and run `generate`;
   - move `## Unreleased` to `## v0.2.0 - <date>`, adding this change's lines;

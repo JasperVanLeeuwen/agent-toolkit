@@ -5,6 +5,11 @@ for consumer repos. Versions follow semantic versioning; consumer repos pin a ta
 
 ## Unreleased
 
+## v0.2.0 - 2026-12-23
+
+Tested: Windows 11 with Python 3.14 and 3.13; Linux (Docker) with Python 3.11 and 3.14.
+Not run: macOS, and Python 3.11 on Windows.
+
 ### Added
 
 - Superpowers guidance: an opt-in `superpowers` instruction fragment names the Superpowers skill
@@ -22,6 +27,14 @@ for consumer repos. Versions follow semantic versioning; consumer repos pin a ta
   use it, add `"superpowers"` to `instructions` in `.agents/toolkit.json` and run `install`;
   Claude users may paste the new snippet entries. Anyone who already has Superpowers from another
   marketplace must uninstall that copy first, or every skill loads twice.
+- `docs/migrating.md`: how to move a repository with hand-written agent setup onto the toolkit:
+  inventory, setup, replacing hand copies with `--adopt`, sorting the old `CLAUDE.md` rule by rule
+  (covered by a fragment, a repository fact, or a repository rule; Superpowers rules onto the
+  `superpowers` fragment), leaving OpenSpec's files alone with a command that proves it, MCP
+  servers, `check` and the CI template, a no-rule-lost checklist, and roll back.
+- `docs/pilot-migration-prompt.md`: a ready-to-paste prompt for the pilot repository's agent,
+  pinned to this release (a test keeps it pinned). The agent works in a worktree as an OpenSpec
+  change and stops for approval before merging, pushing or deleting.
 
 ### Changed
 
