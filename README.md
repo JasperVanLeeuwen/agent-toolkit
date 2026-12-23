@@ -107,6 +107,26 @@ instead.
    python ~/agent-toolkit-v0.3.0/agent-toolkit.py check
    ```
 
+   To make it automatic, install the toolkit's pre-push hook, which refuses a push when `check`
+   fails. It checks the working tree, so commit or undo edits to generated files before pushing.
+   Add the hook once, in a POSIX shell (Git Bash on Windows), and commit it:
+
+   ```sh
+   mkdir -p .githooks
+   cp ~/agent-toolkit-v0.3.0/templates/consumer/hooks/pre-push .githooks/pre-push
+   echo '.githooks/* text eol=lf' >> .gitattributes
+   git add .gitattributes .githooks/pre-push && git update-index --chmod=+x .githooks/pre-push
+   ```
+
+   Then each person, once per clone, runs `git config core.hooksPath .githooks` and sets
+   `AGENT_TOOLKIT` permanently to the path of their `agent-toolkit.py`. Set it where every git
+   client sees it, not only in one shell: in the shell profile (`export
+   AGENT_TOOLKIT="$HOME/agent-toolkit-v0.3.0/agent-toolkit.py"`), or on Windows in the user
+   environment (in PowerShell:
+   `setx AGENT_TOOLKIT "$env:USERPROFILE\agent-toolkit-v0.3.0\agent-toolkit.py"`).
+   The hook uses the first Python 3.11+ among `python3`, `python` and `py`; set
+   `AGENT_TOOLKIT_PYTHON` to use another one.
+
    `check` exits 1 when a generated file, the managed block, the `CLAUDE.md` import, a managed
    `.mcp.json` entry or the lock differs from what the pinned commit produces. To change a
    generated file, change it here in the toolkit, release, and upgrade.

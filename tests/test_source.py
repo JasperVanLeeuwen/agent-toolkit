@@ -97,5 +97,17 @@ class Fetching(TreeCase):
         self.assertFalse(tree.exists("skills/b/SKILL.md"))
 
 
+class InheritedGitEnvironment(TreeCase):
+    """Git hooks export GIT_DIR and friends; the toolkit's own git calls must ignore them."""
+
+    def test_git_dir_from_the_environment_is_ignored(self):
+        from agent_toolkit.source import git
+        mine = self.make_git_repo({"a.txt": "a\n"})
+        other = self.make_git_repo({"b.txt": "b\n"})
+        with mock.patch.dict(os.environ, {"GIT_DIR": str(other.path / ".git"), "GIT_WORK_TREE": str(other.path)}):
+            top = git("rev-parse", "--show-toplevel", cwd=mine.path)
+        self.assertEqual(Path(top).resolve(), mine.path.resolve())
+
+
 if __name__ == "__main__":
     unittest.main()

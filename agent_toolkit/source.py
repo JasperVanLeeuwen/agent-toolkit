@@ -55,9 +55,22 @@ def cache_dir(option: str | None, env) -> Path:
 # -- git -------------------------------------------------------------------------------------
 
 
+# Variables that point git at a repository (from `git rev-parse --local-env-vars`, plus
+# GIT_NAMESPACE). Git exports some of them to hooks, so `check` run from a hook would otherwise
+# work on the consumer's repo instead of the cache. The config variables in that list
+# (GIT_CONFIG, GIT_CONFIG_PARAMETERS, GIT_CONFIG_COUNT) are kept on purpose, so a person's `-c`
+# settings, such as a proxy, still apply.
+REPOSITORY_ENV = (
+    "GIT_ALTERNATE_OBJECT_DIRECTORIES", "GIT_COMMON_DIR", "GIT_DIR", "GIT_GRAFT_FILE",
+    "GIT_IMPLICIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_NAMESPACE", "GIT_NO_REPLACE_OBJECTS",
+    "GIT_OBJECT_DIRECTORY", "GIT_PREFIX", "GIT_REPLACE_REF_BASE", "GIT_SHALLOW_FILE", "GIT_WORK_TREE",
+)
+
+
 def git(*args, cwd: Path | None = None, binary: bool = False):
     """Runs git with an argument list (never a shell). Raises ToolkitEnvironmentError on failure."""
-    env = dict(os.environ, GIT_TERMINAL_PROMPT="0")
+    env = {k: v for k, v in os.environ.items() if k.upper() not in REPOSITORY_ENV}
+    env["GIT_TERMINAL_PROMPT"] = "0"
     try:
         result = subprocess.run(["git", *map(str, args)], cwd=cwd, capture_output=True, env=env)
     except FileNotFoundError:
