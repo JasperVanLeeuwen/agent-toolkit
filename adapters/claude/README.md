@@ -74,7 +74,7 @@ skill would load twice, once plugin-namespaced.
 For yourself, in every repository (user scope), pinned to a release tag:
 
 ```
-claude plugin marketplace add JasperVanLeeuwen/coding#v0.1.0
+claude plugin marketplace add JasperVanLeeuwen/agent-toolkit#v0.1.0
 claude plugin install team-workflow@agent-toolkit
 ```
 
@@ -89,7 +89,7 @@ new after v0.1.0; the v0.1.0 snippet has only the toolkit's own entries.
     "agent-toolkit": {
       "source": {
         "source": "github",
-        "repo": "JasperVanLeeuwen/coding",
+        "repo": "JasperVanLeeuwen/agent-toolkit",
         "ref": "v0.1.0"
       }
     },

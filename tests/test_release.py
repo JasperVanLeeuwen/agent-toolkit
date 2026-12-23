@@ -1,6 +1,9 @@
 """This repository's release content, checked in place (openspec/specs/toolkit-release, toolkit-docs)."""
 
+import json
+import os
 import re
+import subprocess
 import tomllib
 import unittest
 
@@ -76,6 +79,28 @@ class DecisionRecords(unittest.TestCase):
                 self.assertEqual(list(parts), ADR_HEADINGS)
                 for alternative in alternatives:
                     self.assertIn(alternative.lower(), parts["Alternatives considered"].lower())
+
+
+class RepositoryName(unittest.TestCase):
+    """The repository moved to JasperVanLeeuwen/agent-toolkit; only history and change records keep the old name."""
+
+    OLD = "JasperVanLeeuwen/" + "coding"  # split, so this file does not match itself
+
+    def test_no_current_file_names_the_old_repository(self):
+        env = {k: v for k, v in os.environ.items() if not k.upper().startswith("GIT_")}
+        listed = subprocess.run(["git", "ls-files", "-z"], cwd=REPO_ROOT, env=env, capture_output=True, check=True)
+        for relative in listed.stdout.decode("utf-8").split("\0"):
+            if not relative or relative == "CHANGELOG.md" or relative.startswith("openspec/changes/"):
+                continue
+            path = REPO_ROOT / relative
+            if not path.is_file():
+                continue
+            with self.subTest(path=relative):
+                self.assertNotIn(self.OLD, path.read_text(encoding="utf-8", errors="replace"))
+
+    def test_template_source(self):
+        source = json.loads(read("templates/consumer/toolkit.json"))["source"]
+        self.assertEqual(source, "https://github.com/JasperVanLeeuwen/agent-toolkit.git")
 
 
 if __name__ == "__main__":

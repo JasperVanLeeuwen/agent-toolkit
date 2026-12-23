@@ -65,7 +65,7 @@ instead.
    copy only runs the commands; `install` fetches the pinned ref into its own cache.
 
    ```sh
-   git clone --quiet --depth 1 --branch v0.3.0 https://github.com/JasperVanLeeuwen/coding.git ~/agent-toolkit-v0.3.0
+   git clone --quiet --depth 1 --branch v0.3.0 https://github.com/JasperVanLeeuwen/agent-toolkit.git ~/agent-toolkit-v0.3.0
    ```
 
    The examples below write `python ~/agent-toolkit-v0.3.0/agent-toolkit.py`. On Windows,
@@ -135,12 +135,12 @@ instead.
 agents as the `team-workflow` plugin, without `install`:
 
 ```
-/plugin marketplace add JasperVanLeeuwen/coding#v0.3.0
+/plugin marketplace add JasperVanLeeuwen/agent-toolkit#v0.3.0
 /plugin install team-workflow@agent-toolkit
 ```
 
 On Claude Code 2.1.275 or later, one line does both:
-`/plugin install team-workflow --marketplace JasperVanLeeuwen/coding#v0.3.0`. To offer the plugin
+`/plugin install team-workflow --marketplace JasperVanLeeuwen/agent-toolkit#v0.3.0`. To offer the plugin
 to everyone who opens a repository, merge `adapters/claude/settings.json` into its
 `.claude/settings.json`. The plugin carries no `AGENTS.md` instructions and `check` cannot see it,
 so `install` stays the supported route. See `adapters/claude/README.md`.
@@ -148,7 +148,7 @@ so `install` stays the supported route. See `adapters/claude/README.md`.
 ## Upgrading
 
 ```sh
-git clone --quiet --depth 1 --branch v0.4.0 https://github.com/JasperVanLeeuwen/coding.git ~/agent-toolkit-v0.4.0
+git clone --quiet --depth 1 --branch v0.4.0 https://github.com/JasperVanLeeuwen/agent-toolkit.git ~/agent-toolkit-v0.4.0
 python ~/agent-toolkit-v0.4.0/agent-toolkit.py upgrade v0.4.0 --dry-run
 python ~/agent-toolkit-v0.4.0/agent-toolkit.py upgrade v0.4.0
 ```
