@@ -21,10 +21,10 @@ from agent_toolkit.args import ArgumentParser, parse
 from agent_toolkit.errors import CheckFailed, UsageError
 from agent_toolkit.frontmatter import FrontmatterError, parse_frontmatter
 from agent_toolkit.markdown_links import find_links, is_relative_target, link_path
+from agent_toolkit.names import is_valid_name
 
 SUMMARY = "Check this toolkit repository's content and code (run in the toolkit repo)."
 
-NAME_RULE = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*\Z")
 SPEC_FIELDS = ("name", "description", "license", "compatibility", "metadata", "allowed-tools")
 MIN_DESCRIPTION = 40
 MAX_DESCRIPTION = 1024
@@ -175,7 +175,7 @@ def check_name(report, path, text, data, expected, what):
     if not isinstance(name, str):
         report.error(path, '"name" must be a string', line)
         return
-    if len(name) > 64 or not NAME_RULE.match(name):
+    if not is_valid_name(name):
         report.error(
             path,
             f'name "{name}" must be 1-64 lowercase letters, digits and single hyphens, '

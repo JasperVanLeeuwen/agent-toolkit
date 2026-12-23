@@ -1,0 +1,145 @@
+"""The consumer manifest (`.agents/toolkit.json`) and lock (`.agents/toolkit.lock.json`)."""
+
+from __future__ import annotations
+
+import json
+from dataclasses import dataclass, field
+from pathlib import Path
+
+from agent_toolkit.errors import UsageError
+from agent_toolkit.names import is_valid_name
+
+MANIFEST_PATH = ".agents/toolkit.json"
+LOCK_PATH = ".agents/toolkit.lock.json"
+TARGETS = ("agents", "claude")
+LIST_KEYS = ("instructions", "skills", "roles", "mcp", "targets")
+KEYS = ("source", "ref", *LIST_KEYS)
+LOCK_VERSION = 1
+
+
+@dataclass(frozen=True)
+class Manifest:
+    source: str
+    ref: str
+    instructions: tuple[str, ...] = ()
+    skills: tuple[str, ...] = ()
+    roles: tuple[str, ...] = ()
+    mcp: tuple[str, ...] = ()
+    targets: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True)
+class Lock:
+    source: str
+    ref: str
+    commit: str
+    selected: dict
+    files: dict = field(default_factory=dict)  # repo-relative path -> "sha256:<hex>"
+    agents_md: str | None = None  # hash of the managed AGENTS.md block
+
+
+def load_manifest(path: Path) -> Manifest:
+    if not path.is_file():
+        raise UsageError(f"no manifest at {path}; create it (see templates/consumer/toolkit.json in the toolkit)")
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as error:
+        raise UsageError(f"{path} is not valid JSON: {error.msg} (line {error.lineno})") from None
+    if not isinstance(data, dict):
+        raise UsageError(f"{path} must be a JSON object")
+    for key in data:
+        if key not in KEYS:
+            raise UsageError(f'{path}: unknown key "{key}"; allowed keys are {", ".join(KEYS)}')
+    for key in ("source", "ref"):
+        if not isinstance(data.get(key), str) or not data[key].strip():
+            raise UsageError(f'{path}: "{key}" must be a non-empty string')
+    lists = {key: _names(path, data, key) for key in LIST_KEYS}
+    if not lists["targets"]:
+        raise UsageError(f'{path}: "targets" must list at least one of {", ".join(TARGETS)}')
+    for target in lists["targets"]:
+        if target not in TARGETS:
+            raise UsageError(f'{path}: "{target}" is not a supported target; supported: {", ".join(TARGETS)}')
+    for skill in lists["skills"]:
+        if skill.startswith("openspec"):
+            raise UsageError(
+                f'{path}: skill "{skill}": OpenSpec skills come from `openspec update`, not the toolkit; '
+                "remove it from the manifest"
+            )
+    if lists["mcp"]:
+        raise UsageError(
+            f'{path}: MCP server installation is not supported by this version of agent-toolkit; leave "mcp" empty'
+        )
+    return Manifest(data["source"], data["ref"], **{k: tuple(v) for k, v in lists.items()})
+
+
+def _names(path: Path, data: dict, key: str) -> list[str]:
+    value = data.get(key, [])
+    if not isinstance(value, list):
+        raise UsageError(f'{path}: "{key}" must be a list')
+    seen = []
+    for item in value:
+        if not isinstance(item, str):
+            raise UsageError(f'{path}: "{key}" must be a list of names')
+        if key != "targets" and not is_valid_name(item):
+            raise UsageError(f'{path}: "{item}" in "{key}" is not a valid name (lowercase letters, digits, hyphens)')
+        if item in seen:
+            raise UsageError(f'{path}: "{key}" lists "{item}" twice')
+        seen.append(item)
+    return seen
+
+
+def effective_selections(manifest: Manifest) -> dict:
+    """What install acts on: the manifest's lists, with `core` always first among instructions."""
+    instructions = ["core", *[name for name in manifest.instructions if name != "core"]]
+    return {
+        "instructions": instructions,
+        "skills": list(manifest.skills),
+        "roles": list(manifest.roles),
+        "mcp": list(manifest.mcp),
+        "targets": list(manifest.targets),
+    }
+
+
+def load_lock(path: Path) -> Lock | None:
+    if not path.exists():
+        return None
+    problem = f"lock file {path} is not valid; restore it from git or delete it and run install"
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (json.JSONDecodeError, UnicodeDecodeError):
+        raise UsageError(problem) from None
+    try:
+        lock = Lock(
+            source=data["source"],
+            ref=data["ref"],
+            commit=data["commit"],
+            selected=data["selected"],
+            files=data["files"],
+            agents_md=data.get("agentsMd"),
+        )
+    except (KeyError, TypeError):
+        raise UsageError(problem) from None
+    valid = (
+        all(isinstance(v, str) for v in (lock.source, lock.ref, lock.commit))
+        and isinstance(lock.selected, dict)
+        and isinstance(lock.files, dict)
+        and all(isinstance(k, str) and isinstance(v, str) for k, v in lock.files.items())
+        and (lock.agents_md is None or isinstance(lock.agents_md, str))
+    )
+    if not valid:
+        raise UsageError(problem)
+    return lock
+
+
+def dump_lock(lock: Lock) -> bytes:
+    data = {
+        "lockVersion": LOCK_VERSION,
+        "generatedBy": "agent-toolkit: do not edit; run install",
+        "source": lock.source,
+        "ref": lock.ref,
+        "commit": lock.commit,
+        "selected": lock.selected,
+        "files": dict(sorted(lock.files.items())),
+        "agentsMd": lock.agents_md,
+    }
+    return (json.dumps(data, indent=2, sort_keys=True, ensure_ascii=False) + "\n").encode("utf-8")

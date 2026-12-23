@@ -1,0 +1,122 @@
+import json
+import unittest
+
+from agent_toolkit.errors import UsageError
+from agent_toolkit.manifest import Lock, dump_lock, effective_selections, load_lock, load_manifest
+from tests.fixtures import TreeCase
+
+BASE = {"source": "https://example.invalid/toolkit.git", "ref": "v1.0.0", "targets": ["agents"]}
+
+
+class ManifestCase(TreeCase):
+    def load(self, data):
+        root = self.make_tree({".agents/toolkit.json": data if isinstance(data, str) else json.dumps(data)}, toolkit=False)
+        return load_manifest(root / ".agents" / "toolkit.json")
+
+    def refuses(self, data, pattern):
+        with self.assertRaises(UsageError) as caught:
+            self.load(data)
+        self.assertRegex(str(caught.exception), pattern)
+
+
+class Manifest(ManifestCase):
+    def test_minimal(self):
+        manifest = self.load(BASE)
+        self.assertEqual(manifest.source, BASE["source"])
+        self.assertEqual(manifest.ref, "v1.0.0")
+        self.assertEqual(manifest.targets, ("agents",))
+        self.assertEqual(manifest.skills, ())
+
+    def test_full(self):
+        manifest = self.load(dict(BASE, instructions=["workflow", "core"], skills=["c4"], roles=["reviewer"], mcp=[], targets=["agents", "claude"]))
+        self.assertEqual(manifest.instructions, ("workflow", "core"))
+        self.assertEqual(manifest.targets, ("agents", "claude"))
+
+    def test_missing_file(self):
+        root = self.make_tree({}, toolkit=False)
+        with self.assertRaisesRegex(UsageError, r"no manifest at .*toolkit\.json"):
+            load_manifest(root / ".agents" / "toolkit.json")
+
+    def test_invalid_json_names_line(self):
+        self.refuses('{\n  "source": \n}', r"not valid JSON.*line 3")
+
+    def test_not_an_object(self):
+        self.refuses("[]", "must be a JSON object")
+
+    def test_unknown_key(self):
+        self.refuses(dict(BASE, skils=["x"]), 'unknown key "skils"')
+
+    def test_required_strings(self):
+        for key in ("source", "ref"):
+            with self.subTest(key=key):
+                self.refuses({k: v for k, v in BASE.items() if k != key}, f'"{key}"')
+                self.refuses(dict(BASE, **{key: ""}), f'"{key}"')
+
+    def test_targets(self):
+        self.refuses(dict(BASE, targets=[]), '"targets" must list at least one')
+        self.refuses(dict(BASE, targets=["agents", "cursor"]), r'"cursor" is not a supported target.*agents, claude')
+        self.refuses(dict(BASE, targets="agents"), '"targets" must be a list')
+
+    def test_lists_of_names(self):
+        self.refuses(dict(BASE, skills="c4"), '"skills" must be a list')
+        self.refuses(dict(BASE, skills=["c4", "c4"]), 'lists "c4" twice')
+        self.refuses(dict(BASE, skills=[1]), '"skills" must be a list of names')
+
+    def test_names_cannot_escape(self):
+        self.refuses(dict(BASE, skills=["../../etc"]), 'not a valid name')
+        self.refuses(dict(BASE, roles=["Reviewer"]), 'not a valid name')
+
+    def test_openspec_skill_refused(self):
+        self.refuses(dict(BASE, skills=["openspec-propose"]), "OpenSpec skills come from `openspec update`")
+
+    def test_mcp_not_supported_yet(self):
+        self.refuses(dict(BASE, mcp=["github"]), "MCP server installation is not supported")
+
+    def test_effective_selections_put_core_first_once(self):
+        manifest = self.load(dict(BASE, instructions=["workflow", "core", "git"], skills=["c4"]))
+        self.assertEqual(effective_selections(manifest), {
+            "instructions": ["core", "workflow", "git"],
+            "skills": ["c4"],
+            "roles": [],
+            "mcp": [],
+            "targets": ["agents"],
+        })
+
+
+class LockFile(TreeCase):
+    LOCK = Lock(
+        source="s", ref="v1", commit="a" * 40,
+        selected={"instructions": ["core"], "skills": ["c4"], "roles": [], "mcp": [], "targets": ["agents"]},
+        files={".agents/skills/c4/SKILL.md": "sha256:" + "0" * 64},
+        agents_md="sha256:" + "1" * 64,
+    )
+
+    def test_round_trip(self):
+        root = self.make_tree({}, toolkit=False)
+        path = root / "toolkit.lock.json"
+        path.write_bytes(dump_lock(self.LOCK))
+        self.assertEqual(load_lock(path), self.LOCK)
+
+    def test_dump_is_stable_and_sorted(self):
+        first = dump_lock(self.LOCK)
+        self.assertEqual(first, dump_lock(self.LOCK))
+        self.assertTrue(first.endswith(b"\n"))
+        self.assertNotIn(b"\r\n", first)
+        data = json.loads(first)
+        self.assertEqual(list(data), sorted(data))
+
+    def test_missing_lock_is_none(self):
+        root = self.make_tree({}, toolkit=False)
+        self.assertIsNone(load_lock(root / "nope.json"))
+
+    def test_corrupt_lock_is_refused(self):
+        root = self.make_tree({"lock.json": "{not json"}, toolkit=False)
+        with self.assertRaisesRegex(UsageError, "lock file .* is not valid"):
+            load_lock(root / "lock.json")
+        root = self.make_tree({"lock.json": '{"files": 3}'}, toolkit=False)
+        with self.assertRaisesRegex(UsageError, "lock file .* is not valid"):
+            load_lock(root / "lock.json")
+
+
+if __name__ == "__main__":
+    unittest.main()

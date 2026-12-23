@@ -1,0 +1,101 @@
+import os
+import shutil
+import unittest
+from pathlib import Path
+from unittest import mock
+
+from agent_toolkit.errors import ToolkitEnvironmentError, UsageError
+from agent_toolkit.source import cache_dir, default_cache_dir, open_toolkit
+from tests.fixtures import TreeCase
+
+
+class CacheLocation(unittest.TestCase):
+    HOME = Path("/home/me")
+
+    def test_windows(self):
+        self.assertEqual(default_cache_dir({"LOCALAPPDATA": r"C:\Users\me\AppData\Local"}, "win32", self.HOME),
+                         Path(r"C:\Users\me\AppData\Local") / "agent-toolkit")
+        self.assertEqual(default_cache_dir({}, "win32", self.HOME), self.HOME / "AppData" / "Local" / "agent-toolkit")
+
+    def test_macos(self):
+        self.assertEqual(default_cache_dir({}, "darwin", self.HOME), self.HOME / "Library" / "Caches" / "agent-toolkit")
+
+    def test_linux(self):
+        self.assertEqual(default_cache_dir({}, "linux", self.HOME), self.HOME / ".cache" / "agent-toolkit")
+        self.assertEqual(default_cache_dir({"XDG_CACHE_HOME": "/xdg"}, "linux", self.HOME), Path("/xdg") / "agent-toolkit")
+
+    def test_overrides(self):
+        self.assertEqual(cache_dir(None, {"AGENT_TOOLKIT_CACHE": "/env"}), Path("/env"))
+        self.assertEqual(cache_dir("/opt", {"AGENT_TOOLKIT_CACHE": "/env"}), Path("/opt"))
+
+
+class Fetching(TreeCase):
+    def setUp(self):
+        self.cache = self.make_tree({}, toolkit=False)
+        self.consumer = self.make_tree({"README.md": "consumer\n"}, toolkit=False)
+        self.repo = self.make_git_repo({"skills/a/SKILL.md": "v1\n"}, tag="v1.0.0")
+
+    def open(self, ref, source=None):
+        return open_toolkit(self.cache, str(source or self.repo.path), ref, self.consumer)
+
+    def test_tag(self):
+        tree = self.open("v1.0.0")
+        self.assertEqual(tree.read("skills/a/SKILL.md"), b"v1\n")
+        self.assertEqual(tree.commit, self.repo.git("rev-parse", "v1.0.0"))
+        self.assertEqual(tree.ref, "v1.0.0")
+
+    def test_branch_is_refetched(self):
+        self.assertEqual(self.open("main").read("skills/a/SKILL.md"), b"v1\n")
+        second = self.repo.commit({"skills/a/SKILL.md": "v2\n"})
+        tree = self.open("main")
+        self.assertEqual(tree.commit, second)
+        self.assertEqual(tree.read("skills/a/SKILL.md"), b"v2\n")
+
+    def test_full_commit_id(self):
+        commit = self.repo.git("rev-parse", "HEAD")
+        self.assertEqual(self.open(commit).commit, commit)
+
+    def test_unknown_ref_is_an_environment_error(self):
+        with self.assertRaisesRegex(ToolkitEnvironmentError, r'ref "v9" was not found'):
+            self.open("v9")
+
+    def test_unreachable_source(self):
+        with self.assertRaises(ToolkitEnvironmentError):
+            self.open("v1.0.0", source=self.consumer / "no-such-repo")
+
+    def test_ref_that_looks_like_an_option_is_refused(self):
+        with self.assertRaises(UsageError):
+            self.open("--upload-pack=evil")
+
+    def test_cached_tag_works_offline(self):
+        self.open("v1.0.0")
+        shutil.rmtree(self.repo.path, ignore_errors=True)
+        self.assertEqual(self.open("v1.0.0").read("skills/a/SKILL.md"), b"v1\n")
+
+    def test_nothing_is_written_into_the_consumer(self):
+        before = sorted(p.relative_to(self.consumer) for p in self.consumer.rglob("*"))
+        self.open("v1.0.0")
+        after = sorted(p.relative_to(self.consumer) for p in self.consumer.rglob("*"))
+        self.assertEqual(after, before)
+
+    def test_relative_local_source_is_resolved_against_the_consumer(self):
+        relative = os.path.relpath(self.repo.path, self.consumer)
+        self.assertEqual(self.open("v1.0.0", source=relative).read("skills/a/SKILL.md"), b"v1\n")
+
+    def test_snapshot_text_has_lf_even_with_autocrlf(self):
+        self.repo.commit({"skills/a/SKILL.md": "line 1\r\nline 2\r\n"}, tag="v1.1.0")
+        env = {"GIT_CONFIG_COUNT": "1", "GIT_CONFIG_KEY_0": "core.autocrlf", "GIT_CONFIG_VALUE_0": "true"}
+        with mock.patch.dict(os.environ, env):
+            tree = self.open("v1.1.0")
+        self.assertEqual(tree.read("skills/a/SKILL.md"), b"line 1\nline 2\n")
+
+    def test_tree_listing_skips_dotfiles(self):
+        self.repo.commit({"skills/a/.hidden": "x", "skills/a/references/r.md": "r\n", "skills/a/.cache/x.md": "x"}, tag="v1.2.0")
+        tree = self.open("v1.2.0")
+        self.assertEqual(tree.files_under("skills/a"), ["SKILL.md", "references/r.md"])
+        self.assertTrue(tree.exists("skills/a/SKILL.md"))
+        self.assertFalse(tree.exists("skills/b/SKILL.md"))
+
+
+if __name__ == "__main__":
+    unittest.main()
