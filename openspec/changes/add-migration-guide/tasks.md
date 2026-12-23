@@ -33,7 +33,7 @@
 
 ## 4. Pilot prompt
 
-- [ ] 4.1 Write failing tests in `tests/test_migration_docs.py` for
+- [x] 4.1 Write failing tests in `tests/test_migration_docs.py` for
   `docs/pilot-migration-prompt.md`:
   - exactly one fenced block;
   - every `vX.Y.Z` in it equals `v<project.version>`;
@@ -44,7 +44,7 @@
 
   Verify the tests fail.
 - [ ] 4.2 Write `docs/pilot-migration-prompt.md` (design D1 and D2). Verify the tests pass.
-- [ ] 4.3 Dry run the guide by hand in a scratch copy of a pilot-shaped repository, against a
+- [x] 4.3 Dry run the guide by hand in a scratch copy of a pilot-shaped repository, against a
   local clone of this branch. The repository has:
   - a `CLAUDE.md` with test, Superpowers and repository rules;
   - hand copies of `c4-architecture` in both folders, one of them edited;

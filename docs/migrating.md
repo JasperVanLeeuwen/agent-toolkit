@@ -119,7 +119,9 @@ Now go through `## Migrated from CLAUDE.md` rule by rule. Each rule goes to exac
    Commands, Architecture or Conventions, above the managed block.
 3. **A repository rule that no fragment covers**: move it to Conventions.
 
-When the section is empty, delete its heading.
+The old file comes across as it was, its own headings included (such as `# My app` or
+`## Rules`), so they now sit inside the migrated section. Remove them as you go. When the section is
+empty, delete its heading too.
 
 What each fragment covers:
 

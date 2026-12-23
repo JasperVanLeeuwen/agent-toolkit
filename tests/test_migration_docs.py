@@ -80,5 +80,44 @@ class Guide(unittest.TestCase):
         self.assertIn("docs/migrating.md", adoption)
 
 
+class PilotPrompt(unittest.TestCase):
+    def setUp(self):
+        blocks = re.findall(r"(?ms)^(`{3,})[^\n]*\n(.*?)^\1[ \t]*$", read(PROMPT))
+        self.assertEqual(len(blocks), 1, "the prompt file holds exactly one fenced block to paste")
+        self.prompt = blocks[0][1]
+
+    def test_pins_this_release(self):
+        refs = set(re.findall(r"\bv\d+\.\d+\.\d+\b", self.prompt))
+        self.assertEqual(refs, {f"v{VERSION}"}, f"{PROMPT} must pin v{VERSION} and nothing else")
+
+    def test_names_the_pilot_starting_state_and_steps(self):
+        for needle in ("worktree", "OpenSpec change", "docs/migrating.md", "CLAUDE.md", "Superpowers",
+                       "`superpowers`", ".claude/skills/", ".agents/skills/", "c4-architecture",
+                       "--adopt c4-architecture", "--migrate-claude-md", ".openspec-target", "check",
+                       "openspec update"):
+            with self.subTest(needle=needle):
+                self.assertIn(needle, self.prompt)
+
+    def test_names_every_openspec_skill(self):
+        for name in OPENSPEC_SKILLS:
+            with self.subTest(name=name):
+                self.assertRegex(self.prompt, rf"`{re.escape(name)}`")
+
+    def test_stops_for_approval(self):
+        stop = [line for line in self.prompt.splitlines() if re.search(r"(?i)\bstop\b", line)]
+        joined = " ".join(stop).lower()
+        for action in ("merg", "push", "delet"):
+            with self.subTest(action=action):
+                self.assertIn(action, joined, "the stop rule covers merging, pushing and deleting")
+
+    def test_commands_and_options_exist(self):
+        for command, options in command_options(self.prompt).items():
+            with self.subTest(command=command):
+                code, out = help_text(command)
+                self.assertEqual(code, 0, f"{command} is not a command")
+                for option in options:
+                    self.assertIn(option, out, f"{command} has no {option}")
+
+
 if __name__ == "__main__":
     unittest.main()
