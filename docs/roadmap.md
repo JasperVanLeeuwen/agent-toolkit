@@ -15,13 +15,13 @@ Last updated: 2026-12-23.
 | `add-seed-content` | `vendor add` / `vendor update`; the `core`, `workflow`, `testing`, `git`, `architecture-docs` and `openspec` fragments; the `reviewer` role; vendored `c4-architecture` (MIT, license included); consumer templates; validate checks for licenses, `core.md` and templates |
 | `add-claude-adapter` | `generate` for the Claude marketplace, plugin manifest and settings snippet (pinned to the release tag); `validate` checks for stale manifests, plugin-root paths and dated adapter notes; notes for Claude (with Superpowers) and `.agents`, and stubs for Codex, Cursor, Copilot and Gemini |
 | `add-mcp` | Neutral MCP definitions in `mcp/servers.json` (variables named, never values; `validate` refuses token-like strings); `install` merges selected servers into `.mcp.json`, owning only its own entries; `check` verifies them |
-| `prepare-v0-1-0` (in review) | `init` and `upgrade`; the consumer CI template; toolkit CI on three systems and two Pythons; `validate` checks the template pins this release; ADRs 0001-0003; README; version 0.1.0 and the changelog entry |
+| `prepare-v0-1-0` | `init` and `upgrade`; the consumer CI template; toolkit CI on three systems and two Pythons; `validate` checks the template pins this release; ADRs 0001-0003; README; version 0.1.0 and the changelog entry |
 
 ## Still to do
 
 ### 1. Publish v0.1.0
 
-- After review and merge, and only with the owner's approval: push `main`, watch the first CI
+- With the owner's approval: push `main`, watch the first CI
   run (the first run on macOS and on Python 3.11 under Windows), and tag `v0.1.0` only when every
   job passes. Release tags are never moved; a broken release is fixed by `v0.1.1`.
 
