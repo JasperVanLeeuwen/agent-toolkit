@@ -255,12 +255,15 @@ def decide(state: State, result: Plan, adopt: set[str]) -> tuple[list[Change], l
     return sorted(removes, key=lambda c: c.path) + writes, diffs, notes
 
 
+BOM = "\ufeff"  # some Windows editors start JSON files with one; kept as found
+
+
 def read_mcp_json(text: str | None) -> tuple[dict | None, str | None]:
     """(parsed .mcp.json or {} when missing, problem). Shared with check."""
     if text is None:
         return {}, None
     try:
-        data = json.loads(text)
+        data = json.loads(text.removeprefix(BOM))
     except json.JSONDecodeError as error:
         return None, f"{MCP_JSON}: is not valid JSON ({error.msg}, line {error.lineno}); fix it by hand, then run install"
     if not isinstance(data, dict) or not isinstance(data.get("mcpServers", {}), dict):
@@ -320,6 +323,8 @@ def decide_mcp(state: State, result: Plan, adopt: set[str]):
     data["mcpServers"] = servers
     eol = _eol(state.mcp_json) if state.mcp_json else "\n"
     text = (json.dumps(data, indent=2, ensure_ascii=False) + "\n").replace("\n", eol)
+    if state.mcp_json and state.mcp_json.startswith(BOM):
+        text = BOM + text
     return Change("create" if state.mcp_json is None else "update", MCP_JSON, text.encode("utf-8")), diffs, notes, problems
 
 

@@ -89,6 +89,14 @@ class Install(McpCase):
         self.assertIn(b"\r\n", raw)
         self.assertNotIn(b"\n", raw.replace(b"\r\n", b""))
 
+    def test_keeps_utf8_bom(self):
+        root = self.consumer({".mcp.json": "\ufeff" + mcp_json({"local-db": LOCAL_DB})})
+        self.install(root)
+        raw = (root / ".mcp.json").read_bytes()
+        self.assertTrue(raw.startswith(b"\xef\xbb\xbf"))
+        self.assertIn("github", json.loads(raw.decode("utf-8-sig"))["mcpServers"])
+        self.check(root, 0)
+
     def test_second_install_leaves_file_alone(self):
         root = self.consumer({".mcp.json": '{"mcpServers": {"local-db": {"command": "x"}}}'})
         self.install(root)
