@@ -2,36 +2,48 @@
 
 ### Requirement: Settings snippet
 `generate` SHALL write `adapters/claude/settings.json`: an `extraKnownMarketplaces` entry for the
-marketplace with a `github` source naming the repository and `ref` set to `v<version>`, and an
-`enabledPlugins` object with `<plugin>@<marketplace>` set to `true` first, followed by each
-recommended plugin, in the order listed, set to `true`.
+marketplace with a `github` source naming the repository and `ref` set to `v<version>`, followed by
+one entry per recommended plugin's marketplace with a `github` source naming its repository and
+ref; and an `enabledPlugins` object with `<plugin>@<marketplace>` set to `true` first, followed by
+each recommended plugin, in the order listed, set to `true`.
 
 #### Scenario: Pinned to the release tag
 - **WHEN** the project version is `0.1.0`
 - **THEN** the snippet's marketplace source has `"ref": "v0.1.0"`
 
 #### Scenario: Recommended plugin enabled
-- **WHEN** `recommended-plugins` is `["superpowers@claude-plugins-official"]`
-- **THEN** `enabledPlugins` holds the toolkit's plugin and then
-  `"superpowers@claude-plugins-official": true`, and `extraKnownMarketplaces` holds only the
-  toolkit's marketplace
+- **WHEN** `recommended-plugins` holds plugin `superpowers`, marketplace `superpowers-dev`,
+  repository `obra/superpowers` and ref `v7.1.0`
+- **THEN** `extraKnownMarketplaces` holds the toolkit's marketplace and then `superpowers-dev`
+  with `{"source": "github", "repo": "obra/superpowers", "ref": "v7.1.0"}`, and `enabledPlugins`
+  holds the toolkit's plugin and then `"superpowers@superpowers-dev": true`
 
 #### Scenario: No recommended plugins
 - **WHEN** `recommended-plugins` is missing or empty
-- **THEN** `enabledPlugins` holds only the toolkit's plugin
+- **THEN** the snippet holds only the toolkit's marketplace and plugin
 
 ## ADDED Requirements
 
 ### Requirement: Recommended plugins
-`generate` SHALL read the optional key `recommended-plugins` from `[tool.agent-toolkit.claude]`: a
-list of `<plugin>@claude-plugins-official` strings, where `<plugin>` is lowercase letters, digits
-and single hyphens. It SHALL exit 2, writing nothing, when the key is not such a list.
+`generate` SHALL read the optional `recommended-plugins` from `[tool.agent-toolkit.claude]`: an
+array of tables, each with the string keys `plugin`, `marketplace`, `repository` (`owner/name` on
+GitHub) and `ref`. It SHALL exit 2, writing nothing, when an entry breaks the rules in this
+requirement's scenarios.
 
-#### Scenario: Recommended plugin from another marketplace
-- **WHEN** `recommended-plugins` holds `superpowers@superpowers-marketplace`
-- **THEN** it exits 2 saying only plugins from `claude-plugins-official` can be recommended,
-  because only that marketplace needs no `extraKnownMarketplaces` entry
+#### Scenario: Key missing from an entry
+- **WHEN** an entry has no `ref`, or `recommended-plugins` is not an array of tables
+- **THEN** it exits 2 naming `recommended-plugins` and the keys each entry needs
 
-#### Scenario: Recommended plugin malformed
-- **WHEN** `recommended-plugins` is a string, or holds `Superpowers` or `superpowers@`
-- **THEN** it exits 2 naming the key and the expected `<plugin>@claude-plugins-official` form
+#### Scenario: Invalid names
+- **WHEN** an entry's `plugin` or `marketplace` is not lowercase letters, digits and single
+  hyphens, or its `repository` is not `owner/name`
+- **THEN** it exits 2 naming the entry and the key
+
+#### Scenario: Marketplace clashes
+- **WHEN** an entry's `marketplace` is a name Claude Code reserves, or is the toolkit's own
+  marketplace, or two entries name the same marketplace with different repositories or refs
+- **THEN** it exits 2 naming the marketplace and the clash
+
+#### Scenario: Same plugin twice
+- **WHEN** two entries name the same `plugin` and `marketplace`
+- **THEN** it exits 2 naming the duplicate

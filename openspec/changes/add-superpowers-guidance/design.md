@@ -13,9 +13,10 @@ See proposal.md for the why. Today:
   and hands over to `writing-plans`, which writes `docs/superpowers/plans/<date>-<name>.md`.
   `using-git-worktrees` first looks for a worktree folder that the instructions declare, and
   `finishing-a-development-branch` cleans up only worktrees in that folder or in its own defaults.
-- Superpowers is in Claude's official marketplace (`superpowers@claude-plugins-official`) and has
-  its own install route for Codex, Cursor, Copilot CLI, Gemini CLI and others (its README, read
-  2026-12-23).
+- The `obra/superpowers` repository is itself a Claude marketplace named `superpowers-dev`, with
+  one plugin `superpowers` at its root; releases are tagged (`v7.1.0` on 2026-12-12). Superpowers
+  is also in Claude's official marketplace, and has its own install route for Codex, Cursor,
+  Copilot CLI, Gemini CLI and others (its README, read 2026-12-23).
 
 ## Goals / Non-Goals
 
@@ -27,7 +28,7 @@ See proposal.md for the why. Today:
 **Non-Goals:**
 - Blocking anything (hooks, CI gates on the workflow).
 - Changing `install`, `check` or `validate` code.
-- Pinning a Superpowers version: the official marketplace cannot be pinned by `ref`.
+- Detecting a second Superpowers copy on a person's machine.
 
 ## Decisions
 
@@ -53,12 +54,16 @@ See proposal.md for the why. Today:
    fragment says that is the declared folder, and cleanup by `finishing-a-development-branch`
    then applies to it too.
 
-5. **Snippet: `recommended-plugins`, official marketplace only.** Claude only enables a plugin
-   from a project's `enabledPlugins` without an `extraKnownMarketplaces` entry when it comes from
-   `claude-plugins-official`. Accepting other marketplaces would mean also configuring their
-   sources; that is not needed now, so `generate` refuses them with a clear message. The entries
-   follow the toolkit's own plugin in `enabledPlugins`, in the listed order, so output stays
-   stable.
+5. **Snippet: `recommended-plugins` from the upstream repository, pinned.** Each entry names a
+   plugin, its marketplace, the GitHub repository and a ref, and becomes an
+   `extraKnownMarketplaces` entry plus an `enabledPlugins` entry, after the toolkit's own, in the
+   listed order, so output stays stable. The toolkit recommends `superpowers@superpowers-dev`
+   from `obra/superpowers` at `v7.1.0`: the source is the author's repository, and a tag pins
+   it the way the toolkit pins itself. The ref is required, so nothing tracks a moving branch.
+   Alternatives: Claude's official marketplace (`superpowers@claude-plugins-official`) needs no
+   marketplace entry but cannot be pinned; `obra/superpowers-marketplace` adds a second
+   repository between the toolkit and the source and tracks the default branch. Moving the pin
+   is a hand edit in `pyproject.toml` followed by `generate`.
 
 6. **Template selects the fragment, last.** `superpowers` refers to the rules before it, so it is
    last in `templates/consumer/toolkit.json`. Existing consumer manifests are not touched; they
@@ -72,8 +77,14 @@ See proposal.md for the why. Today:
 - [Superpowers renames a skill or changes its default paths] → the fragment names skills and
   paths that may go stale. Mitigation: the adapter note records the date the skills were checked;
   the release checklist re-reads the Superpowers README.
-- [The official marketplace cannot be pinned] → consumers get whatever Superpowers version is
-  current. Accepted: the fragment avoids relying on version-specific behaviour beyond skill names.
+- [Two copies of Superpowers] → a person who installed it from Claude's official marketplace (or
+  `superpowers-marketplace`) and then enables `superpowers@superpowers-dev` loads every skill
+  twice. Mitigation: the Claude notes say to remove the other copy first; the toolkit cannot see
+  a person's plugins.
+- [The pin goes stale] → consumers stay on `v7.1.0` until the toolkit moves it. Accepted: that
+  is the point of a pin; the release checklist re-reads the Superpowers tags.
+- [The marketplace is named `superpowers-dev`] → the name suggests a development channel, but it
+  is the repository's own marketplace and the tag pins a release. The Claude notes say so.
 - [Enabling in project settings does not install] → the snippet alone does nothing for a person
   who has not installed the plugin. Mitigation: the Claude notes say each person installs once.
 - [Narrowing the product-name rule] → a later fragment could start naming tools. Mitigation: the
