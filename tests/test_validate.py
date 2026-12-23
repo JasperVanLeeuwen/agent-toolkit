@@ -396,6 +396,86 @@ class Templates(ValidateCase):
                 self.assertProblem(out, "templates/consumer/toolkit.json", "error", missing)
 
 
+class ClaudePlugin(ValidateCase):
+    def plugin_tree(self):
+        from tests.test_generate import PYPROJECT, role
+
+        root = self.make_tree({"skills/c4-architecture/SKILL.md": skill_md("c4-architecture"),
+                               "roles/reviewer.md": role("reviewer"),
+                               "adapters/claude/README.md": ADAPTER_README})
+        (root / "pyproject.toml").write_text(PYPROJECT, encoding="utf-8", newline="\n")
+        code, out, err = self.cli(root, "generate")
+        self.assertEqual(code, 0, out + err)
+        return root
+
+    def run_validate(self, root):
+        return self.cli(root, "validate", "--strict")
+
+    def test_current_files_pass(self):
+        code, out, err = self.run_validate(self.plugin_tree())
+        self.assertEqual(code, 0, out + err)
+
+    def test_stale_plugin_manifest(self):
+        from tests.test_generate import role
+
+        root = self.plugin_tree()
+        (root / "roles/tester.md").write_text(role("tester"), encoding="utf-8")
+        code, out, _ = self.run_validate(root)
+        self.assertEqual(code, 1)
+        self.assertProblem(out, ".claude-plugin/plugin.json", "error", "run `generate`")
+
+    def test_missing_generated_file(self):
+        root = self.plugin_tree()
+        (root / "adapters/claude/settings.json").unlink()
+        _, out, _ = self.run_validate(root)
+        self.assertProblem(out, "adapters/claude/settings.json", "error", "run `generate`")
+
+    def test_crlf_copy_is_current(self):
+        root = self.plugin_tree()
+        path = root / ".claude-plugin/marketplace.json"
+        path.write_bytes(path.read_bytes().replace(b"\n", b"\r\n"))
+        code, out, err = self.run_validate(root)
+        self.assertEqual(code, 0, out + err)
+
+    def test_plugin_folder_without_settings_table(self):
+        _, out, _ = self.validate({".claude-plugin/marketplace.json": "{}\n"})
+        self.assertProblem(out, "pyproject.toml", "error", "[tool.agent-toolkit.claude]")
+
+
+class PluginRootReserved(ValidateCase):
+    def test_each_reserved_path(self):
+        for name in ("hooks/hooks.json", "commands/x.md", "agents/x.md", "output-styles/x.md", "bin/tool",
+                     "monitors/monitors.json", ".mcp.json", ".lsp.json"):
+            with self.subTest(name=name):
+                _, out, _ = self.validate({name: "{}\n"})
+                self.assertProblem(out, name.split("/")[0], "error", "plugin")
+
+
+ADAPTER_README = "# Tool\n\nDocs checked: 2026-12-23\n\nSource: https://example.invalid/docs\n"
+
+
+class AdapterNotes(ValidateCase):
+    def test_good_readme(self):
+        self.assertClean({"adapters/tool/README.md": ADAPTER_README})
+
+    def test_missing_date(self):
+        _, out, _ = self.validate({"adapters/tool/README.md": "# Tool\n\nSource: https://example.invalid/docs\n"})
+        self.assertProblem(out, "adapters/tool/README.md", "error", "Docs checked")
+
+    def test_bad_date(self):
+        text = ADAPTER_README.replace("2026-12-23", "2026-13-40")
+        _, out, _ = self.validate({"adapters/tool/README.md": text})
+        self.assertProblem(out, "adapters/tool/README.md", "error", "Docs checked")
+
+    def test_missing_link(self):
+        _, out, _ = self.validate({"adapters/tool/README.md": "# Tool\n\nDocs checked: 2026-12-23\n"})
+        self.assertProblem(out, "adapters/tool/README.md", "error", "https://")
+
+    def test_folder_without_readme(self):
+        _, out, _ = self.validate({"adapters/tool/notes.txt": "x\n"})
+        self.assertProblem(out, "adapters/tool", "error", "README.md")
+
+
 class ThisRepository(ValidateCase):
     def test_this_repository_validates_strictly(self):
         code, out, err = self.cli(REPO_ROOT, "validate", "--strict")

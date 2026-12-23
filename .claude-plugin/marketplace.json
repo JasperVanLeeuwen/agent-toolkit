@@ -1,0 +1,14 @@
+{
+  "name": "agent-toolkit",
+  "owner": {
+    "name": "Jasper van Leeuwen"
+  },
+  "description": "Tool-neutral agent instructions, skills and role briefs, with an installer and drift checker.",
+  "plugins": [
+    {
+      "name": "team-workflow",
+      "source": "./",
+      "description": "Tool-neutral agent instructions, skills and role briefs, with an installer and drift checker."
+    }
+  ]
+}

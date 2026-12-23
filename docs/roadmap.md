@@ -13,27 +13,25 @@ Last updated: 2026-12-23.
 | `add-validate` | `validate [--strict]`: Agent Skills rules, no OpenSpec skills, role briefs, links, standard library only, vendor provenance |
 | `add-install-and-check` | `install` and `check` for consumer repos: manifest and lock, git cache, generated-file markers, managed `AGENTS.md` block, `CLAUDE.md` import, OpenSpec content left alone, handover to the pinned version |
 | `add-seed-content` | `vendor add` / `vendor update`; the `core`, `workflow`, `testing`, `git`, `architecture-docs` and `openspec` fragments; the `reviewer` role; vendored `c4-architecture` (MIT, license included); consumer templates; validate checks for licenses, `core.md` and templates |
+| `add-claude-adapter` | `generate` for the Claude marketplace, plugin manifest and settings snippet (pinned to the release tag); `validate` checks for stale manifests, plugin-root paths and dated adapter notes; notes for Claude (with Superpowers) and `.agents`, and stubs for Codex, Cursor, Copilot and Gemini |
 
 ## Still to do
 
-### 1. Claude adapter (`add-claude-adapter`)
+### 1. MCP servers (`add-mcp`)
 
-- Check the current Claude Code docs for the exact JSON shape of `extraKnownMarketplaces` and
-  `enabledPlugins` (https://code.claude.com/docs/en/settings-reference). Record the URL and the
-  date checked in `adapters/claude/README.md`.
-- `generate` command: write `.claude-plugin/marketplace.json` and one plugin (for example
-  `team-workflow`) from `skills/` and `roles/`. `validate` fails when the generated manifests are
-  stale. `AGENTS.md` already lists `generate`, but the command does not exist yet.
-- A settings snippet for consumers (`extraKnownMarketplaces` and `enabledPlugins`), and notes on
-  Claude's scopes (managed, CLI, local, project, user). Org-enforced managed settings are noted
-  only.
-- MCP: a neutral `mcp/servers.json` format that names environment variables, never their values.
-  Install it into `.mcp.json`, and lift the "`mcp` must be empty" rule in the manifest loader.
-- `adapters/agents/README.md` for the generic `.agents/` target.
-- Stub READMEs for Codex, Cursor, Copilot and Gemini, each with its discovery paths, source URL
-  and date checked.
-- Superpowers appears only in the Claude adapter notes, as an optional add-on and as "how
-  Claude follows these rules". Nothing is vendored from it.
+Split out of the Claude adapter change because it needs its own format and install rules.
+
+- A neutral `mcp/servers.json` format: stdio (`command`, `args`) and HTTP (`url`, headers) servers,
+  with environment variables named, never their values. `validate` rejects anything that looks
+  like a literal secret.
+- `install` merges the selected servers into the consumer's `.mcp.json` (`mcpServers`, `${VAR}`
+  references). It owns only the servers it wrote, recorded in the lock, and never touches the
+  consumer's own servers. `check` verifies the toolkit's servers. Lift the "`mcp` must be empty"
+  rule in the manifest loader.
+- `.mcp.json` is also read by Copilot in VS Code; Codex (`config.toml`) and Gemini CLI
+  (`settings.json`) use other files. Their notes are in `adapters/`.
+- The toolkit repository itself must never have a root `.mcp.json`, because it would load into
+  the Claude plugin (`validate` already enforces this).
 
 ### 2. Release preparation (`prepare-v0.1.0`)
 
@@ -50,6 +48,8 @@ Last updated: 2026-12-23.
 - A consumer CI template in `templates/consumer/ci/` that runs `check`.
 - `.github/workflows/ci.yml`: Windows, macOS and Linux; Python 3.11 and the latest version; runs
   `python -m unittest` and `validate --strict`; no install step.
+- Run `generate` after the version bump and `claude plugin validate .` (by hand), and add the
+  plugin install line to the README.
 - Set `pyproject.toml` to version `0.1.0`, add the CHANGELOG v0.1.0 entry, push to GitHub, and tag
   `v0.1.0`. Release tags are never moved.
 
@@ -73,5 +73,9 @@ Last updated: 2026-12-23.
 - **Edits to vendored files are not detected** unless `localChanges` records them.
   `vendor update` to the recorded commit shows such edits and undoes them; `validate` cannot see
   them. Possible fix: store a hash per vendored file.
+- **Cursor is unverified.** Its docs URLs redirected to another domain on 2026-12-23; see
+  `adapters/cursor/README.md`.
+- **Gemini CLI may be gone.** Its docs say it was replaced by Antigravity CLI; see
+  `adapters/gemini/README.md`.
 - **Cosmetic:** the `CLAUDE.md` usage error during `install` prints a redundant
   "Run `agent-toolkit --help` for usage." line.

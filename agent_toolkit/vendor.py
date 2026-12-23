@@ -19,7 +19,7 @@ from agent_toolkit.licenses import first_line, is_license_name, license_files
 from agent_toolkit.names import is_valid_name
 from agent_toolkit.source import SNAPSHOT_MARKER, absolute_source, cache_dir, resolve, snapshot
 from agent_toolkit.textfiles import is_text, normalize
-from agent_toolkit.validate import load_toolkit_pyproject
+from agent_toolkit.toolkit_root import load_toolkit_pyproject
 
 SUMMARY = "Vendor third-party content: `vendor add` brings it in, `vendor update` refreshes it."
 

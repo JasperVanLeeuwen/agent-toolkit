@@ -1,0 +1,14 @@
+{
+  "extraKnownMarketplaces": {
+    "agent-toolkit": {
+      "source": {
+        "source": "github",
+        "repo": "JasperVanLeeuwen/coding",
+        "ref": "v0.0.0"
+      }
+    }
+  },
+  "enabledPlugins": {
+    "team-workflow@agent-toolkit": true
+  }
+}
