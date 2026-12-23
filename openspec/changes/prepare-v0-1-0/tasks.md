@@ -29,7 +29,7 @@
 
 ## 3. `upgrade`
 
-- [ ] 3.1 Write failing tests in `tests/test_upgrade.py`, using two tags in a fixture toolkit.
+- [x] 3.1 Write failing tests in `tests/test_upgrade.py`, using two tags in a fixture toolkit.
   Cases:
   - an upgrade gives a new lock, new files and a passing `check`;
   - upgrading to the same ref behaves like `install`;
@@ -42,7 +42,7 @@
   - the handover to the new ref's launcher happens.
 
   Verify the tests fail.
-- [ ] 3.2 Implement `agent_toolkit/upgrade.py` (design D1) and register it in `cli.py`. Verify
+- [x] 3.2 Implement `agent_toolkit/upgrade.py` (design D1) and register it in `cli.py`. Verify
   the tests pass.
 
 ## 4. Template ref rule
