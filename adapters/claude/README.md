@@ -22,8 +22,27 @@ Sources:
 | Instructions | `CLAUDE.md` | Claude reads `AGENTS.md` by itself only when there is no `CLAUDE.md`, so `install` makes `CLAUDE.md` import it with `@AGENTS.md`. The docs prefer an import to a symlink, especially on Windows. |
 | Skills | `.claude/skills/<name>/SKILL.md` | `install` copies selected skills here. |
 | Subagents | `.claude/agents/*.md` | Frontmatter needs only `name` and `description`; `install` copies role briefs here. |
-| MCP servers | `.mcp.json`, key `mcpServers` | `${VAR}` and `${VAR:-default}` expand in `command`, `args`, `env`, `url` and `headers`. The toolkit does not ship MCP servers yet (planned change `add-mcp`). |
+| MCP servers | `.mcp.json`, key `mcpServers` | `${VAR}` and `${VAR:-default}` expand in `command`, `args`, `env`, `url` and `headers`. `install` writes the selected servers here (see below). |
 | Settings | `.claude/settings.json` (shared), `.claude/settings.local.json` (personal, gitignored) | See scopes below. |
+
+## MCP servers
+
+`install` writes each server the manifest's `mcp` list selects into `.mcp.json`, from the
+neutral definitions in `mcp/servers.json` (format in `mcp/README.md`):
+
+- **Entry shape.** Stdio servers get `"type": "stdio"`; HTTP servers get `"type": "http"`.
+  Claude reads an entry without `type` as stdio, and treats a `url` without `type` as an error.
+- **Ownership.** The repository's own servers and other keys stay as they are. The lock records
+  only the toolkit's entries, and `check` verifies only those.
+- **Approval.** Claude Code asks each person to approve project servers before using them. A
+  repository cannot approve its own: `enableAllProjectMcpServers` and `enabledMcpjsonServers`
+  committed in `.claude/settings.json` are ignored in a folder the user has not trusted.
+  `disabledMcpjsonServers` rejects a server from any settings file.
+- **Credentials.** In a remote server's `url` and `headers`, Claude reads credential variables as
+  empty rather than expanding them, so a repository cannot send a user's Claude credentials to a
+  server it names. Use a dedicated variable per service.
+- **Other readers.** Copilot in VS Code reads the same workspace `.mcp.json`
+  (see `adapters/copilot/README.md`).
 
 ## Scopes and precedence
 

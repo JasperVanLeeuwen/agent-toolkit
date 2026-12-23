@@ -476,6 +476,41 @@ class AdapterNotes(ValidateCase):
         self.assertProblem(out, "adapters/tool", "error", "README.md")
 
 
+MCP_OK = json.dumps({"servers": {"github": {"description": "GitHub issues.", "command": "npx",
+                                             "env": {"GITHUB_PERSONAL_ACCESS_TOKEN": "GITHUB_TOKEN"}}}})
+
+
+class McpDefinitions(ValidateCase):
+    def test_valid_file(self):
+        self.assertClean({"mcp/servers.json": MCP_OK})
+
+    def test_rule_violation_names_the_server(self):
+        bad = json.dumps({"servers": {"github": {"description": "x", "command": "npx", "env": {"T": "abc"}}}})
+        _, out, _ = self.validate({"mcp/servers.json": bad})
+        self.assertProblem(out, "mcp/servers.json", "error", "github")
+
+    def test_token_like_argument(self):
+        bad = json.dumps({"servers": {"github": {"description": "x", "command": "npx",
+                                                 "args": ["--token=ghp_abcdefghijklmnop1234"]}}})
+        _, out, _ = self.validate({"mcp/servers.json": bad})
+        self.assertProblem(out, "mcp/servers.json", "error", "secret")
+
+    def test_invalid_json(self):
+        _, out, _ = self.validate({"mcp/servers.json": "{\n  nope\n}"})
+        self.assertProblem(out, "mcp/servers.json:2", "error", "not valid JSON")
+
+    def test_manifest_template_selects_undefined_server(self):
+        files = dict(Templates.CONTENT, **{"mcp/servers.json": MCP_OK,
+                                           "templates/consumer/toolkit.json": manifest_template(mcp=["docs"])})
+        _, out, _ = self.validate(files)
+        self.assertProblem(out, "templates/consumer/toolkit.json", "error", "docs")
+
+    def test_manifest_template_selects_defined_server(self):
+        files = dict(Templates.CONTENT, **{"mcp/servers.json": MCP_OK,
+                                           "templates/consumer/toolkit.json": manifest_template(mcp=["github"])})
+        self.assertClean(files)
+
+
 class ThisRepository(ValidateCase):
     def test_this_repository_validates_strictly(self):
         code, out, err = self.cli(REPO_ROOT, "validate", "--strict")

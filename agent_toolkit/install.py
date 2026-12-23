@@ -1,7 +1,7 @@
 """`install`: writes the generated copies a consumer's manifest asks for.
 
 Safety rules (openspec/specs/consumer-install): only files listed in the lock are ever
-updated or removed; OpenSpec skills and dotfiles the toolkit did not generate are never
+updated or removed, and only `.mcp.json` entries listed in the lock are changed; OpenSpec skills and dotfiles the toolkit did not generate are never
 touched; unmanaged or hand-edited files stop the install unless their item is adopted.
 All problems are collected first, and nothing is changed when there is any.
 """
@@ -9,15 +9,17 @@ All problems are collected first, and nothing is changed when there is any.
 from __future__ import annotations
 
 import difflib
+import json
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 
 from agent_toolkit.args import ArgumentParser, parse
 from agent_toolkit.errors import CheckFailed, UsageError
 from agent_toolkit.manifest import LOCK_PATH, MANIFEST_PATH, Lock, Manifest, dump_lock, load_lock, load_manifest
+from agent_toolkit.mcp import MCP_JSON, entry_hash
 from agent_toolkit.openspec import is_openspec_skill_dir
 from agent_toolkit.plan import (AGENTS_MD, CLAUDE_MD, MANAGED_ROOTS, ROLE_ROOTS, SKILL_ROOTS, Plan, PlanOptions,
-                                plan)
+                                _eol, plan)
 from agent_toolkit.source import ToolkitTree, cache_dir, handover, open_toolkit
 from agent_toolkit.textfiles import content_hash, is_text, normalize
 
@@ -36,6 +38,7 @@ class State:
     lock: Lock | None
     agents_md: str | None
     claude_md: str | None
+    mcp_json: str | None = None
 
 
 def add_common_options(parser: ArgumentParser) -> None:
@@ -63,6 +66,7 @@ def load_state(ctx, args, ref: str | None = None) -> State:
         lock=load_lock(root / LOCK_PATH),
         agents_md=read_optional_text(root / AGENTS_MD),
         claude_md=read_optional_text(root / CLAUDE_MD),
+        mcp_json=read_optional_text(root / MCP_JSON),
     )
 
 
@@ -121,18 +125,20 @@ def run(ctx) -> int | None:
     handed_over = handover("install", ctx, state.tree, state.cache)
     if handed_over is not None:
         return handed_over
-    selected_items = set(state.manifest.skills) | set(state.manifest.roles)
+    selected_items = set(state.manifest.skills) | set(state.manifest.roles) | set(state.manifest.mcp)
     for name in args.adopt:
         if name not in selected_items:
-            raise UsageError(f'--adopt: "{name}" is not a selected skill or role in the manifest')
+            raise UsageError(f'--adopt: "{name}" is not a selected skill, role or MCP server in the manifest')
     options = PlanOptions("migrate" if args.migrate_claude_md else "keep" if args.keep_claude_md else None)
     result = plan(state.manifest, state.tree, state.agents_md, state.claude_md, options)
-    changes, diffs = decide(state, result, set(args.adopt))
+    changes, diffs, notes = decide(state, result, set(args.adopt))
 
     tree = state.tree
     ctx.stdout.write(f"install: agent-toolkit {tree.ref} ({tree.commit[:7]}) from {tree.source}\n")
     for text in diffs:
         ctx.stdout.write(text)
+    for note in notes:
+        ctx.stdout.write(f"  {note}\n")
     for change in changes:
         ctx.stdout.write(f"  {change.kind} {change.path}\n")
     if not changes:
@@ -147,8 +153,8 @@ def run(ctx) -> int | None:
     return 0
 
 
-def decide(state: State, result: Plan, adopt: set[str]) -> tuple[list[Change], list[str]]:
-    """The changes install would make, or CheckFailed listing every reason it must not."""
+def decide(state: State, result: Plan, adopt: set[str]) -> tuple[list[Change], list[str], list[str]]:
+    """(changes, diffs, notes) install would make, or CheckFailed listing every reason it must not."""
     root = state.root
     old = state.lock.files if state.lock else {}
     problems: list[str] = []
@@ -226,6 +232,12 @@ def decide(state: State, result: Plan, adopt: set[str]) -> tuple[list[Change], l
         if all(change.path != path for change in removes):
             removes.append(Change("remove", path))
 
+    mcp_change, mcp_diffs, notes, mcp_problems = decide_mcp(state, result, adopt)
+    diffs.extend(mcp_diffs)
+    problems.extend(mcp_problems)
+    if mcp_change is not None:
+        (removes if mcp_change.kind == "remove" else writes).append(mcp_change)
+
     if result.agents_md != state.agents_md:
         kind = "create" if state.agents_md is None else "update"
         writes.append(Change(kind, AGENTS_MD, result.agents_md.encode("utf-8")))
@@ -240,7 +252,90 @@ def decide(state: State, result: Plan, adopt: set[str]) -> tuple[list[Change], l
 
     if problems:
         raise CheckFailed("install stopped; nothing was changed:\n  " + "\n  ".join(problems))
-    return sorted(removes, key=lambda c: c.path) + writes, diffs
+    return sorted(removes, key=lambda c: c.path) + writes, diffs, notes
+
+
+BOM = "\ufeff"  # some Windows editors start JSON files with one; kept as found
+
+
+def read_mcp_json(text: str | None) -> tuple[dict | None, str | None]:
+    """(parsed .mcp.json or {} when missing, problem). Shared with check."""
+    if text is None:
+        return {}, None
+    try:
+        data = json.loads(text.removeprefix(BOM))
+    except json.JSONDecodeError as error:
+        return None, f"{MCP_JSON}: is not valid JSON ({error.msg}, line {error.lineno}); fix it by hand, then run install"
+    if not isinstance(data, dict) or not isinstance(data.get("mcpServers", {}), dict):
+        return None, f'{MCP_JSON}: must be a JSON object whose "mcpServers" is an object; fix it by hand'
+    return data, None
+
+
+def decide_mcp(state: State, result: Plan, adopt: set[str]):
+    """(change to .mcp.json or None, diffs, notes, problems) for the MCP entries the toolkit owns."""
+    owned = state.lock.mcp_servers if state.lock else {}
+    if not result.mcp and not owned:
+        return None, [], [], []
+    data, problem = read_mcp_json(state.mcp_json)
+    if problem:
+        return None, [], [], [problem]
+    servers = dict(data.get("mcpServers", {}))
+    diffs, notes, problems = [], [], []
+    for name, wanted in result.mcp.items():
+        current = servers.get(name)
+        if current is None:
+            notes.append(f'add MCP server "{name}" to {MCP_JSON}')
+        elif entry_hash(current) == entry_hash(wanted):
+            continue
+        elif name in adopt:
+            diffs.append(_entry_diff(name, current, wanted))
+            notes.append(f'update MCP server "{name}" in {MCP_JSON}')
+        elif name in owned and entry_hash(current) == owned[name]:
+            notes.append(f'update MCP server "{name}" in {MCP_JSON}')
+        elif name in owned:
+            problems.append(
+                f'{MCP_JSON}: MCP server "{name}" was edited by hand since the last install. Move your edit '
+                f"upstream into the toolkit (or discard it), or run `install --adopt {name}` to overwrite it."
+            )
+            continue
+        else:
+            problems.append(
+                f'{MCP_JSON}: MCP server "{name}" exists, was not written by agent-toolkit and differs from the '
+                f"toolkit's. Run `install --adopt {name}` to replace it (the differences are shown first)."
+            )
+            continue
+        servers[name] = wanted
+    for name, locked in sorted(owned.items()):
+        if name in result.mcp or name not in servers:
+            continue
+        if entry_hash(servers[name]) != locked:
+            problems.append(
+                f'{MCP_JSON}: MCP server "{name}" was edited by hand since the last install, so it is not '
+                "removed. Move the edit upstream or delete the entry yourself, then run install."
+            )
+            continue
+        del servers[name]
+        notes.append(f'remove MCP server "{name}" from {MCP_JSON}')
+    if not notes or problems:
+        return None, diffs, notes, problems
+    if not servers and set(data) <= {"mcpServers"}:
+        return Change("remove", MCP_JSON), diffs, notes, problems
+    data["mcpServers"] = servers
+    eol = _eol(state.mcp_json) if state.mcp_json else "\n"
+    text = (json.dumps(data, indent=2, ensure_ascii=False) + "\n").replace("\n", eol)
+    if state.mcp_json and state.mcp_json.startswith(BOM):
+        text = BOM + text
+    return Change("create" if state.mcp_json is None else "update", MCP_JSON, text.encode("utf-8")), diffs, notes, problems
+
+
+def _entry_diff(name: str, current, wanted) -> str:
+    lines = difflib.unified_diff(
+        (json.dumps(current, indent=2, sort_keys=True) + "\n").splitlines(keepends=True),
+        (json.dumps(wanted, indent=2, sort_keys=True) + "\n").splitlines(keepends=True),
+        fromfile=f'{MCP_JSON} "{name}" (current)',
+        tofile=f'{MCP_JSON} "{name}" (toolkit)',
+    )
+    return "".join(lines)
 
 
 def unified_diff(path: str, current: bytes, new: bytes) -> str:
