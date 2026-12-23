@@ -19,6 +19,7 @@ and checks them for drift. See `README.md` and `docs/adr/` for the why.
 | Run all tests | `python -m unittest` |
 | Validate content and manifests | `python agent-toolkit.py validate` |
 | Regenerate the Claude plugin manifests | `python agent-toolkit.py generate` |
+| Vendor a new skill | `python agent-toolkit.py vendor add <name> --source <url> --subpath <path> --commit <sha> --license <spdx>` |
 | Refresh a vendored skill | `python agent-toolkit.py vendor update <name> --commit <sha>` |
 
 On Windows, `py` works in place of `python`. There is no install step: the repo uses
