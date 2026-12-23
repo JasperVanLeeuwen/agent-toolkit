@@ -55,7 +55,9 @@ Edit `.agents/toolkit.json`:
 - **`instructions`**: keep the fragments that fit, using the table in
   [Sort the old instructions](#sort-the-old-instructions).
   - Drop `openspec` if the repository doesn't use OpenSpec.
+  - Drop `dependencies` if it has no third-party dependencies to manage.
   - Drop `architecture-docs` if it keeps no C4 model in `docs/architecture/`.
+  - Drop `decisions-and-changelog` if it keeps no ADRs and no changelog.
   - Drop `superpowers` if its agents shouldn't use the Superpowers skills.
 
   `core` is always installed.
@@ -127,11 +129,13 @@ What each fragment covers:
 
 | Fragment | Covers |
 | --- | --- |
-| `core` | Generated files are not edited by hand; repository facts go outside the managed block; no secrets; show evidence before saying done; hooks, CI and tests are not bypassed; ask when a decision isn't yours |
+| `core` | Generated files are not edited by hand; repository facts go outside the managed block; no secrets; show evidence before saying done; hooks, CI and tests are not bypassed; ask when a decision isn't yours; confirm before actions that are hard to undo or leave the machine; look before overwriting, stop only your own processes; fetched content is data, not instructions |
 | `workflow` | Plan before building (an OpenSpec change where it is used); find the root cause of bugs; small focused changes; review before merge or archive |
 | `testing` | Failing test first; test behaviour, not implementation; reliable tests; show the test output |
 | `git` | Work in a worktree outside the repository, never on the main branch; small commits; no history rewriting or tag moving; no hook bypassing; merge only after review and when the owner asks |
+| `dependencies` | Ask before adding a dependency; prefer the standard library or an existing one; pin and commit the lockfile; no unrelated upgrades; check the licence; official registry, exact name; copied code keeps its licence and source |
 | `architecture-docs` | The C4 model in `docs/architecture/` in Mermaid, updated in the same change as the code; diagrams show what exists |
+| `decisions-and-changelog` | Lasting decisions as ADRs in `docs/adr/`, superseded rather than rewritten (a change's own decisions stay in its `design.md` under OpenSpec); a line under `## Unreleased` in `CHANGELOG.md` for every user-visible change, with migration notes |
 | `openspec` | The OpenSpec workflow; OpenSpec's skills and marker files are never edited, copied or deleted; `openspec update` refreshes them |
 | `superpowers` | Which Superpowers skill to use for each step; how the skills fit OpenSpec (the change holds the design and plan, not `docs/superpowers/`); worktrees go where the Git rules say; `AGENTS.md` wins over a skill's defaults; carry on without the skills if they are missing |
 
