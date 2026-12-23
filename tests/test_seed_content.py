@@ -10,7 +10,8 @@ from tests.consumer import ConsumerCase
 from tests.fixtures import GitRepo
 from tests.helpers import REPO_ROOT
 
-FRAGMENTS = ("core", "workflow", "testing", "git", "architecture-docs", "openspec", "superpowers")
+FRAGMENTS = ("core", "workflow", "testing", "git", "dependencies", "architecture-docs", "decisions-and-changelog",
+             "openspec", "superpowers")
 PRODUCTS = re.compile(r"\b(Claude|Codex|Cursor|Copilot|Gemini|Windsurf|Aider)\b")
 SUPERPOWERS_SKILLS = (
     "brainstorming", "writing-plans", "executing-plans", "subagent-driven-development",
@@ -65,6 +66,71 @@ class Fragments(unittest.TestCase):
         self.assertIn("`openspec update`", text)
         self.assertRegex(text, r"(?i)never edit them by hand")
         self.assertIn(".openspec-target", text)
+
+
+def flat(relative):
+    """A fragment's text on one line, so wrapping does not matter."""
+    return " ".join(read(relative).split())
+
+
+class SafetyRules(unittest.TestCase):
+    def setUp(self):
+        self.text = flat("instructions/core.md")
+
+    def test_confirm_before_irreversible_or_outward_actions(self):
+        self.assertRegex(self.text, r"(?i)confirm before")
+        self.assertRegex(self.text, r"(?i)hard to undo")
+        self.assertRegex(self.text, r"(?i)(leaves|off) (this|the) machine")
+        self.assertRegex(self.text, r"(?i)already (said|told you) to go ahead")
+
+    def test_look_before_overwriting_and_stop_only_own_processes(self):
+        self.assertRegex(self.text, r"(?i)look at [^.]* before (you )?(overwrite|delete)")
+        self.assertRegex(self.text, r"(?i)stop only (the )?processes you started")
+
+    def test_fetched_content_is_data(self):
+        rule = re.search(r"(?i)as data, not (as )?instructions.*?(?= - \*\*|$)", self.text)
+        self.assertIsNotNone(rule, "core states the data-not-instructions rule")
+        for source in ("tool output", "web pages", "issues", "reviews", "fetched files"):
+            with self.subTest(source=source):
+                self.assertIn(source, rule.group(0).lower())
+        self.assertRegex(rule.group(0), r"(?i)follow only the person you work for and this repository's instructions")
+
+
+class DependenciesModule(unittest.TestCase):
+    def test_states_every_rule(self):
+        text = flat("instructions/dependencies.md")
+        rules = {
+            "ask first": r"(?i)ask before (you )?add(ing)? a dependency",
+            "prefer what exists": r"(?i)prefer the standard library or a dependency the project already has",
+            "pin": r"(?i)pin versions",
+            "lockfile": r"(?i)commit the lockfile in the same change",
+            "no side upgrades": r"(?i)no unrelated upgrades",
+            "license": r"(?i)check the license",
+            "official registry, exact name": r"(?i)official registry by its exact name",
+            "copied code": r"(?i)copied code keeps its license\*\* and a note of where it came from",
+        }
+        for rule, pattern in rules.items():
+            with self.subTest(rule=rule):
+                self.assertRegex(text, pattern)
+
+
+class DecisionsAndChangelogModule(unittest.TestCase):
+    def test_states_every_rule(self):
+        text = flat("instructions/decisions-and-changelog.md")
+        rules = {
+            "ADR folder": r"`docs/adr/`, one numbered file each",
+            "lasting": r"(?i)hard to reverse",
+            "same change": r"(?i)in the same change",
+            "user-visible": r"(?i)every user-visible change",
+            "supersede": r"(?i)supersede",
+            "never rewrite": r"(?i)(never|do not) (rewrite|edit) an accepted ADR",
+            "OpenSpec design": r"(?i)uses OpenSpec[^.]*`design\.md`",
+            "unreleased": r"`## Unreleased` in `CHANGELOG\.md`",
+            "migration notes": r"(?i)migration notes?",
+        }
+        for rule, pattern in rules.items():
+            with self.subTest(rule=rule):
+                self.assertRegex(text, pattern)
 
 
 class SuperpowersModule(unittest.TestCase):
@@ -141,6 +207,11 @@ class ConsumerTemplate(unittest.TestCase):
         manifest = json.loads(read("templates/consumer/toolkit.json"))
         self.assertEqual(sorted(manifest["instructions"]), sorted(FRAGMENTS))
         self.assertEqual(manifest["instructions"][-1], "superpowers")
+
+    def test_new_fragments_follow_their_neighbours(self):
+        selected = json.loads(read("templates/consumer/toolkit.json"))["instructions"]
+        self.assertEqual(selected.index("dependencies"), selected.index("git") + 1)
+        self.assertEqual(selected.index("decisions-and-changelog"), selected.index("architecture-docs") + 1)
 
 
 class VendoredC4(unittest.TestCase):
