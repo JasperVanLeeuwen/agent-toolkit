@@ -23,4 +23,4 @@
 
 ## 5. Evidence
 
-- [ ] 5.1 Run `python -m unittest` and `python agent-toolkit.py validate --strict` on Windows and in Docker on Linux (Python 3.11 and latest), and `openspec validate add-mcp --strict`
+- [x] 5.1 Run `python -m unittest` and `python agent-toolkit.py validate --strict` on Windows and in Docker on Linux (Python 3.11 and latest), and `openspec validate add-mcp --strict`
