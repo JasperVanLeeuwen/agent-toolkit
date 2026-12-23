@@ -7,8 +7,8 @@
 
 ## 2. Recommended plugins in the settings snippet
 
-- [ ] 2.1 Write failing tests in `tests/test_generate.py`: each `recommended-plugins` entry adds a pinned `github` marketplace and an `enabledPlugins` entry after the toolkit's own, in order; two plugins from one marketplace share one marketplace entry; missing or empty changes nothing; a missing key, invalid names, a reserved or toolkit marketplace name, one marketplace with two sources and a duplicate plugin each exit 2 with the message the `claude-plugin` spec gives, writing nothing. Verify they fail
-- [ ] 2.2 Implement `recommended-plugins` in `agent_toolkit/generate.py`; add the `superpowers` / `superpowers-dev` / `obra/superpowers` / `v7.1.0` entry to `pyproject.toml`; run `python agent-toolkit.py generate` and verify `adapters/claude/settings.json` gains both entries and `validate` reports no stale files
+- [x] 2.1 Write failing tests in `tests/test_generate.py`: each `recommended-plugins` entry adds a pinned `github` marketplace and an `enabledPlugins` entry after the toolkit's own, in order; two plugins from one marketplace share one marketplace entry; missing or empty changes nothing; a missing key, invalid names, a reserved or toolkit marketplace name, one marketplace with two sources and a duplicate plugin each exit 2 with the message the `claude-plugin` spec gives, writing nothing. Verify they fail
+- [x] 2.2 Implement `recommended-plugins` in `agent_toolkit/generate.py`; add the `superpowers` / `superpowers-dev` / `obra/superpowers` / `v7.1.0` entry to `pyproject.toml`; run `python agent-toolkit.py generate` and verify `adapters/claude/settings.json` gains both entries and `validate` reports no stale files
 
 ## 3. Adapter notes, changelog and roadmap
 
