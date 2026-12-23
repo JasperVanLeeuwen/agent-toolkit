@@ -19,4 +19,4 @@
 ## 4. Wrap up
 
 - [x] 4.1 Add the changes to `CHANGELOG.md` under `## Unreleased`; update `AGENTS.md` if a command changed
-- [ ] 4.2 Run `python -m unittest` and `python agent-toolkit.py validate --strict` on Windows and in Docker on Linux (Python 3.11 and latest), and `openspec validate add-seed-content --strict`
+- [x] 4.2 Run `python -m unittest` and `python agent-toolkit.py validate --strict` on Windows and in Docker on Linux (Python 3.11 and latest), and `openspec validate add-seed-content --strict`

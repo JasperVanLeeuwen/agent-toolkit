@@ -25,6 +25,7 @@ from agent_toolkit.licenses import license_files
 from agent_toolkit.manifest import effective_selections, load_manifest
 from agent_toolkit.markdown_links import find_links, is_relative_target, link_path
 from agent_toolkit.names import is_valid_name
+from agent_toolkit.plan import find_block
 
 SUMMARY = "Check this toolkit repository's content and code (run in the toolkit repo)."
 
@@ -479,8 +480,6 @@ MANIFEST_TEMPLATE = "templates/consumer/toolkit.json"
 
 
 def check_templates(report: Report) -> None:
-    from agent_toolkit.plan import find_block  # plan imports much of the toolkit; keep it local
-
     agents = report.root / AGENTS_TEMPLATE
     if agents.is_file():
         try:

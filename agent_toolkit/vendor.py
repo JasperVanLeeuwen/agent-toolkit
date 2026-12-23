@@ -77,6 +77,8 @@ def local_folder(root: Path, path: str) -> Path:
     resolved = (root / path).resolve()
     if resolved == root.resolve() or not resolved.is_relative_to(root.resolve()):
         raise UsageError(f'path "{path}" must be a folder inside the repository')
+    if ".git" in resolved.relative_to(root.resolve()).parts:
+        raise UsageError(f'path "{path}" must not be inside .git, where git would run or read the files')
     return resolved
 
 

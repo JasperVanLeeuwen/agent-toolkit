@@ -168,6 +168,9 @@ class AddRefusals(VendorCase):
     def test_path_escapes(self):
         self.assert_refused(lambda: self.add("--path", "../outside"), 2, "inside the repository")
 
+    def test_path_inside_git_folder(self):
+        self.assert_refused(lambda: self.add("--path", ".git/hooks"), 2, ".git")
+
     def test_unknown_ref(self):
         self.assert_refused(lambda: self.add(ref="v9"), 3, "v9")
 
