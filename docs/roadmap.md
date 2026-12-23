@@ -19,6 +19,7 @@ Last updated: 2026-12-23.
 | `add-superpowers-guidance` | Opt-in `superpowers` fragment: which Superpowers skill for each workflow step, and how the skills fit OpenSpec; `generate` adds pinned `recommended-plugins` to the Claude settings snippet (Superpowers `v7.1.0` from `obra/superpowers`); Superpowers recommended in the Claude notes and noted in the stubs |
 | `add-migration-guide` | `docs/migrating.md` (inventory, setup, hand copies, sorting the old `CLAUDE.md`, OpenSpec left alone, MCP, check, verification, roll back); `docs/pilot-migration-prompt.md`, pinned to the release by a test; release rule: tag after a recorded local run (`Tested:` line), toolkit CI workflow removed |
 | `remove-consumer-ci-template` | The consumer CI template (a GitHub Actions workflow) removed; the README, the guide and the pilot prompt say to run `check` before every merge, by hand or in a git hook |
+| `add-plan-and-security-reviewer-roles` | `plan-reviewer` and `security-reviewer` role briefs, selected by the template and listed in the Claude plugin; `workflow` says when to use each |
 
 ## Releases
 

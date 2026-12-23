@@ -4,6 +4,8 @@
   change and why before changing code, and agree on it with the person who owns the decision.
   Where this repository uses OpenSpec, the plan is an OpenSpec change: explore, propose, apply,
   archive, with the change's `tasks.md` as the plan you work through in order.
+  Have a large or risky plan reviewed before you build it (the `plan-reviewer` role brief
+  describes how).
 - **Find the root cause before fixing a bug.** Reproduce it, read the whole error and the code
   path, and test one hypothesis at a time. Fix the cause, not the symptom, and add a test that
   fails without the fix.
@@ -12,3 +14,5 @@
 - **Get a review before merging or archiving.** When a branch or change is ready, have it
   reviewed (the `reviewer` role brief describes how), fix the blocking findings, and only then
   merge it or archive its plan.
+  When a change touches authentication, secrets, permissions or untrusted input, also get a
+  security review (the `security-reviewer` role brief).

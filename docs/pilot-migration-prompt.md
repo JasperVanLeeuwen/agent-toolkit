@@ -43,7 +43,7 @@ Steps
 4. After I approve, in the worktree root, run:
    python <toolkit>/agent-toolkit.py init
    Keep every fragment in the manifest, `superpowers` included, plus the c4-architecture skill,
-   the reviewer role and both targets, unless this repository's rules call for less. Say why for
+   the role briefs and both targets, unless this repository's rules call for less. Say why for
    anything you drop.
 5. Compare both hand copies of c4-architecture with <toolkit>/skills/c4-architecture
    (git diff --no-index). For each difference, record in the change whether it moves upstream,
