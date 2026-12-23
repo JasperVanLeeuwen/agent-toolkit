@@ -11,6 +11,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from typing import Callable, Mapping, TextIO
 
+from agent_toolkit import validate
 from agent_toolkit.errors import ToolkitError, UsageError
 
 PYPROJECT = Path(__file__).resolve().parent.parent / "pyproject.toml"
@@ -49,6 +50,7 @@ def _help(ctx: Context) -> int:
 
 DEFAULT_COMMANDS: dict[str, Command] = {
     "help": Command("Show this help.", _help),
+    "validate": Command(validate.SUMMARY, validate.run),
 }
 
 
@@ -93,14 +95,22 @@ def run(argv: list[str], io, commands: Mapping[str, Command] | None = None) -> i
         code = command.run(ctx)
         return 0 if code is None else code
     except ToolkitError as error:
+        _flush(io.stdout)  # so a command's report comes out before the failure line
         io.stderr.write(f"agent-toolkit: {error}\n")
         if isinstance(error, UsageError) and "--help" not in str(error):
             io.stderr.write("Run `agent-toolkit --help` for usage.\n")
         return error.exit_code
     except Exception:  # anything else is a bug in the toolkit
+        _flush(io.stdout)
         io.stderr.write("agent-toolkit: unexpected error (this is a bug):\n")
         io.stderr.write(traceback.format_exc())
         return 3
+
+
+def _flush(stream) -> None:
+    flush = getattr(stream, "flush", None)
+    if flush is not None:
+        flush()
 
 
 def main(argv: list[str] | None = None) -> int:

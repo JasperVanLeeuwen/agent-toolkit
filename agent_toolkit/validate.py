@@ -1,0 +1,459 @@
+"""`validate`: checks the toolkit repository's own content and code.
+
+Rules (see openspec/specs/toolkit-validation): skills follow the Agent Skills specification
+(https://agentskills.io/specification); no OpenSpec skills (ADR 0003); role briefs have
+frontmatter; links work where the content is installed; the standard library only (ADR 0002);
+vendored content records its provenance.
+"""
+
+from __future__ import annotations
+
+import ast
+import json
+import os
+import re
+import sys
+import tomllib
+from dataclasses import dataclass, field
+from pathlib import Path
+
+from agent_toolkit.args import ArgumentParser, parse
+from agent_toolkit.errors import CheckFailed, UsageError
+from agent_toolkit.frontmatter import FrontmatterError, parse_frontmatter
+from agent_toolkit.markdown_links import find_links, is_relative_target, link_path
+
+SUMMARY = "Check this toolkit repository's content and code (run in the toolkit repo)."
+
+NAME_RULE = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*\Z")
+SPEC_FIELDS = ("name", "description", "license", "compatibility", "metadata", "allowed-tools")
+MIN_DESCRIPTION = 40
+MAX_DESCRIPTION = 1024
+MAX_COMPATIBILITY = 500
+MAX_SKILL_LINES = 500
+FORBIDDEN_FILES = ("requirements*.txt", "Pipfile", "Pipfile.lock", "poetry.lock", "uv.lock")
+LOCAL_MODULES = {"agent_toolkit", "tests"}
+STDLIB_ONLY = "the toolkit must use only the standard library (ADR 0002)"
+OPENSPEC = (
+    "OpenSpec skills are managed by `openspec update` in each repo and must not be in the "
+    "toolkit (ADR 0003)"
+)
+
+
+@dataclass(frozen=True, order=True)
+class Problem:
+    path: str  # relative to the root, with /
+    line: int  # 0 when there is no line
+    severity: str  # "error" or "warning"
+    message: str
+
+    def format(self) -> str:
+        where = f"{self.path}:{self.line}" if self.line else self.path
+        return f"{where}: {self.severity}: {self.message}"
+
+
+@dataclass
+class Report:
+    root: Path
+    problems: list[Problem] = field(default_factory=list)
+    skills: int = 0
+    roles: int = 0
+
+    def rel(self, path: Path) -> str:
+        return path.relative_to(self.root).as_posix()
+
+    def error(self, path: Path | str, message: str, line: int = 0) -> None:
+        self._add(path, line, "error", message)
+
+    def warning(self, path: Path | str, message: str, line: int = 0) -> None:
+        self._add(path, line, "warning", message)
+
+    def _add(self, path, line, severity, message):
+        where = path if isinstance(path, str) else self.rel(path)
+        self.problems.append(Problem(where, line or 0, severity, message))
+
+    def count(self, severity: str) -> int:
+        return sum(1 for p in self.problems if p.severity == severity)
+
+
+# -- command ---------------------------------------------------------------------------------
+
+
+def run(ctx) -> int | None:
+    parser = ArgumentParser("agent-toolkit validate", SUMMARY)
+    parser.add_argument("--root", help="Toolkit repository to check (default: current folder).")
+    parser.add_argument("--strict", action="store_true", help="Fail on warnings too.")
+    args = parse(parser, ctx)
+    if args is None:
+        return 0
+    root = (ctx.cwd / args.root if args.root else ctx.cwd).resolve()
+    pyproject = load_toolkit_pyproject(root)
+    report = validate_tree(root, pyproject)
+
+    for problem in sorted(report.problems):
+        ctx.stdout.write(problem.format() + "\n")
+    errors, warnings = report.count("error"), report.count("warning")
+    if errors or (args.strict and warnings):
+        raise CheckFailed(f"validate failed: {plural(errors, 'error')}, {plural(warnings, 'warning')}")
+    ctx.stdout.write(
+        f"validate: ok ({plural(report.skills, 'skill')}, {plural(report.roles, 'role')} checked; "
+        f"{plural(warnings, 'warning')})\n"
+    )
+    return 0
+
+
+def plural(n: int, word: str) -> str:
+    return f"{n} {word}" + ("" if n == 1 else "s")
+
+
+def load_toolkit_pyproject(root: Path) -> dict:
+    path = root / "pyproject.toml"
+    message = (
+        f"{root} is not the agent-toolkit repository (no pyproject.toml with "
+        'project.name = "agent-toolkit"). `validate` checks the toolkit itself; '
+        "consumer repos use `check`."
+    )
+    if not path.is_file():
+        raise UsageError(message)
+    try:
+        data = tomllib.loads(read_text(path))
+    except (tomllib.TOMLDecodeError, UnicodeDecodeError) as error:
+        raise UsageError(f"{message} ({path.name}: {error})") from None
+    if data.get("project", {}).get("name") != "agent-toolkit":
+        raise UsageError(message)
+    return data
+
+
+def validate_tree(root: Path, pyproject: dict) -> Report:
+    report = Report(root)
+    check_skills(report)
+    check_roles(report)
+    check_instructions(report)
+    check_dependencies(report, pyproject)
+    check_imports(report)
+    check_vendor(report)
+    return report
+
+
+def read_text(path: Path) -> str:
+    """Reads UTF-8 text with its original line endings."""
+    with path.open(encoding="utf-8", newline="") as handle:
+        return handle.read()
+
+
+def field_line(text: str, key: str) -> int:
+    """Line number of a top-level frontmatter key, or 0."""
+    pattern = re.compile(rf"{re.escape(key)}\s*:")
+    for number, line in enumerate(text.splitlines(), start=1):
+        if pattern.match(line):
+            return number
+    return 0
+
+
+def read_frontmatter(report: Report, path: Path):
+    """(text, Frontmatter) or None after reporting why the file cannot be read."""
+    try:
+        text = read_text(path)
+    except UnicodeDecodeError:
+        report.error(path, "not valid UTF-8")
+        return None
+    try:
+        return text, parse_frontmatter(text)
+    except FrontmatterError as error:
+        report.error(path, error.reason, error.line)
+        return None
+
+
+# -- skills and roles ------------------------------------------------------------------------
+
+
+def check_name(report, path, text, data, expected, what):
+    if "name" not in data:
+        report.error(path, 'missing required field "name"')
+        return
+    name = data["name"]
+    line = field_line(text, "name")
+    if not isinstance(name, str):
+        report.error(path, '"name" must be a string', line)
+        return
+    if len(name) > 64 or not NAME_RULE.match(name):
+        report.error(
+            path,
+            f'name "{name}" must be 1-64 lowercase letters, digits and single hyphens, '
+            "not starting or ending with a hyphen",
+            line,
+        )
+    if name != expected:
+        report.error(path, f'name "{name}" must equal the {what} "{expected}"', line)
+
+
+def check_description(report, path, text, data):
+    if "description" not in data:
+        report.error(path, 'missing required field "description"')
+        return
+    description = data["description"]
+    line = field_line(text, "description")
+    if not isinstance(description, str):
+        report.error(path, '"description" must be a string', line)
+        return
+    length = len(description.strip())
+    if length == 0:
+        report.error(path, '"description" must not be empty', line)
+        return
+    if len(description) > MAX_DESCRIPTION:
+        report.error(path, f"description is {len(description)} characters; it must be at most {MAX_DESCRIPTION} characters", line)
+    if length < MIN_DESCRIPTION:
+        report.warning(
+            path,
+            f"description is too short ({length} characters); say what it does and when to use it",
+            line,
+        )
+    if not re.search(r"\bwhen\b", description, re.IGNORECASE):
+        report.warning(path, 'description does not say when to use it (no "when")', line)
+
+
+def check_skill_fields(report, path, text, data):
+    for key in ("license", "allowed-tools"):
+        if key in data and not isinstance(data[key], str):
+            report.error(path, f'"{key}" must be a string', field_line(text, key))
+    if "compatibility" in data:
+        value, line = data["compatibility"], field_line(text, "compatibility")
+        if not isinstance(value, str) or not value.strip():
+            report.error(path, '"compatibility" must be a non-empty string', line)
+        elif len(value) > MAX_COMPATIBILITY:
+            report.error(path, f'"compatibility" is {len(value)} characters; it must be at most {MAX_COMPATIBILITY} characters', line)
+    if "metadata" in data:
+        metadata, line = data["metadata"], field_line(text, "metadata")
+        if not isinstance(metadata, dict):
+            report.error(path, '"metadata" must be a map from strings to strings', line)
+        else:
+            for key, value in metadata.items():
+                if not isinstance(value, str):
+                    report.error(path, f'metadata "{key}" must be a string; quote it', line)
+    for key in data:
+        if key not in SPEC_FIELDS:
+            report.warning(
+                path,
+                f'field "{key}" is not part of the Agent Skills specification; other agents may ignore it',
+                field_line(text, key),
+            )
+
+
+def is_openspec_skill(folder_name: str, data: dict | None) -> bool:
+    if folder_name.startswith("openspec"):
+        return True
+    if not data:
+        return False
+    name = data.get("name")
+    metadata = data.get("metadata")
+    return (isinstance(name, str) and name.startswith("openspec")) or (
+        isinstance(metadata, dict) and metadata.get("author") == "openspec"
+    )
+
+
+def check_skills(report: Report) -> None:
+    skills_dir = report.root / "skills"
+    if not skills_dir.is_dir():
+        return
+    for entry in sorted(skills_dir.iterdir()):
+        if entry.name.startswith("."):
+            continue
+        if not entry.is_dir():
+            report.error(entry, "skills/ may hold only skill folders")
+            continue
+        report.skills += 1
+        skill_md = entry / "SKILL.md"
+        if not skill_md.is_file():
+            report.error(entry, "no SKILL.md in this skill folder")
+            continue
+        loaded = read_frontmatter(report, skill_md)
+        if loaded is None:
+            continue
+        text, fm = loaded
+        if is_openspec_skill(entry.name, fm.data):
+            report.error(entry, OPENSPEC)
+        if fm.data is None:
+            report.error(skill_md, "SKILL.md must start with YAML frontmatter (--- ... ---)")
+            continue
+        check_name(report, skill_md, text, fm.data, entry.name, "folder name")
+        check_description(report, skill_md, text, fm.data)
+        check_skill_fields(report, skill_md, text, fm.data)
+        lines = len(text.splitlines())
+        if lines > MAX_SKILL_LINES:
+            report.warning(
+                skill_md,
+                f"SKILL.md has {lines} lines; the Agent Skills specification recommends under "
+                f"{MAX_SKILL_LINES} lines (move detail into references/)",
+            )
+        check_skill_links(report, entry)
+
+
+def check_roles(report: Report) -> None:
+    roles_dir = report.root / "roles"
+    if not roles_dir.is_dir():
+        return
+    for path in sorted(roles_dir.glob("*.md")):
+        report.roles += 1
+        loaded = read_frontmatter(report, path)
+        if loaded is None:
+            continue
+        text, fm = loaded
+        if fm.data is None:
+            report.error(path, "role briefs need frontmatter with name and description")
+            continue
+        check_name(report, path, text, fm.data, path.stem, "file name")
+        check_description(report, path, text, fm.data)
+        for line, target in relative_links(text, fm.body_offset):
+            report.error(
+                path,
+                f'relative link "{target}": role briefs are copied into other repos '
+                "(.agents/roles/, .claude/agents/), where it would break; write the path in a code span",
+                line,
+            )
+
+
+# -- links -----------------------------------------------------------------------------------
+
+
+def relative_links(text: str, body_offset: int = 0):
+    """(line, target) for each relative link in the body, with line numbers in the whole file."""
+    skipped = text[:body_offset].count("\n")
+    for link in find_links(text[body_offset:]):
+        if is_relative_target(link.target) and link_path(link.target):
+            yield skipped + link.line, link.target
+
+
+def check_skill_links(report: Report, skill_dir: Path) -> None:
+    skill_root = skill_dir.resolve()
+    for path in sorted(skill_dir.rglob("*.md")):
+        try:
+            text = read_text(path)
+        except UnicodeDecodeError:
+            report.error(path, "not valid UTF-8")
+            continue
+        try:
+            offset = parse_frontmatter(text).body_offset
+        except FrontmatterError:
+            offset = 0  # SKILL.md errors are reported elsewhere; other files may hold any text
+        for line, target in relative_links(text, offset):
+            relative = link_path(target)
+            resolved = (path.parent / relative).resolve()
+            if relative.startswith(("/", "\\")) or not resolved.is_relative_to(skill_root):
+                report.error(
+                    path,
+                    f'link "{target}" must stay inside the skill folder, because skills are '
+                    "installed one folder at a time",
+                    line,
+                )
+            elif not resolved.exists():
+                report.error(path, f'link target "{target}" does not exist', line)
+
+
+def check_instructions(report: Report) -> None:
+    folder = report.root / "instructions"
+    if not folder.is_dir():
+        return
+    for path in sorted(folder.glob("*.md")):
+        text = read_text(path)
+        for line, target in relative_links(text):
+            report.error(
+                path,
+                f"relative link \"{target}\": fragments are merged into a consumer's AGENTS.md, "
+                "so relative links would point into the consumer repo; write the path in a code span",
+                line,
+            )
+
+
+# -- standard library only -------------------------------------------------------------------
+
+
+def check_dependencies(report: Report, pyproject: dict) -> None:
+    project = pyproject.get("project", {})
+    if project.get("dependencies"):
+        report.error("pyproject.toml", f"project.dependencies lists {project['dependencies']}; {STDLIB_ONLY}")
+    if project.get("optional-dependencies"):
+        report.error("pyproject.toml", f"project.optional-dependencies is not allowed; {STDLIB_ONLY}")
+    if "dependency-groups" in pyproject:
+        report.error("pyproject.toml", f"[dependency-groups] is not allowed; {STDLIB_ONLY}")
+    for pattern in FORBIDDEN_FILES:
+        for path in sorted(report.root.glob(pattern)):
+            report.error(path, f"{path.name} is not allowed; {STDLIB_ONLY}")
+
+
+def python_files(root: Path):
+    for folder, dirs, files in os.walk(root):
+        dirs[:] = sorted(d for d in dirs if not d.startswith(".") and d != "__pycache__")
+        for name in sorted(files):
+            if name.endswith(".py"):
+                yield Path(folder, name)
+
+
+def check_imports(report: Report) -> None:
+    allowed = set(sys.stdlib_module_names) | LOCAL_MODULES
+    for path in python_files(report.root):
+        try:
+            tree = ast.parse(read_text(path), filename=str(path))
+        except SyntaxError as error:
+            report.error(path, f"does not parse: {error.msg}", error.lineno or 0)
+            continue
+        except UnicodeDecodeError:
+            report.error(path, "not valid UTF-8")
+            continue
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Import):
+                modules = [alias.name for alias in node.names]
+            elif isinstance(node, ast.ImportFrom) and node.level == 0 and node.module:
+                modules = [node.module]
+            else:
+                continue
+            for module in modules:
+                top = module.split(".")[0]
+                if top not in allowed:
+                    report.error(path, f'imports "{top}", which is not in the standard library; {STDLIB_ONLY}', node.lineno)
+
+
+# -- vendored content ------------------------------------------------------------------------
+
+VENDOR_FIELDS = ("name", "path", "source", "commit", "license")
+COMMIT = re.compile(r"[0-9a-f]{7,40}\Z")
+
+
+def check_vendor(report: Report) -> None:
+    path = report.root / "vendor" / "vendor.json"
+    if not path.is_file():
+        return
+    try:
+        data = json.loads(read_text(path))
+    except json.JSONDecodeError as error:
+        report.error(path, f"not valid JSON: {error.msg}", error.lineno)
+        return
+    if not isinstance(data, dict) or not isinstance(data.get("vendored"), list):
+        report.error(path, 'must be an object with a "vendored" list')
+        return
+    names = set()
+    for index, entry in enumerate(data["vendored"], start=1):
+        if not isinstance(entry, dict):
+            report.error(path, f"vendored entry {index} must be an object")
+            continue
+        label = entry.get("name") if isinstance(entry.get("name"), str) else f"entry {index}"
+        for key in VENDOR_FIELDS:
+            value = entry.get(key)
+            if not isinstance(value, str) or not value.strip():
+                report.error(path, f'vendored "{label}": "{key}" must be a non-empty string')
+        changes = entry.get("localChanges")
+        if not isinstance(changes, list) or not all(isinstance(c, str) for c in changes):
+            report.error(path, f'vendored "{label}": "localChanges" must be a list of strings (empty when unchanged)')
+        if "subpath" in entry and not isinstance(entry["subpath"], str):
+            report.error(path, f'vendored "{label}": "subpath" must be a string')
+        commit = entry.get("commit")
+        if isinstance(commit, str) and commit and not COMMIT.match(commit):
+            report.error(path, f'vendored "{label}": "commit" must be 7 to 40 lowercase hex characters, not "{commit}"')
+        local = entry.get("path")
+        if isinstance(local, str) and local:
+            resolved = (report.root / local).resolve()
+            if not resolved.is_relative_to(report.root):
+                report.error(path, f'vendored "{label}": path "{local}" must be inside the repository')
+            elif not resolved.exists():
+                report.error(path, f'vendored "{label}": path "{local}" does not exist')
+        if label in names:
+            report.error(path, f'vendored "{label}" is listed twice')
+        names.add(label)
