@@ -14,7 +14,6 @@ import json
 import os
 import re
 import sys
-import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -26,6 +25,7 @@ from agent_toolkit.manifest import effective_selections, load_manifest
 from agent_toolkit.markdown_links import find_links, is_relative_target, link_path
 from agent_toolkit.names import is_valid_name
 from agent_toolkit.plan import find_block
+from agent_toolkit.toolkit_root import load_toolkit_pyproject
 
 SUMMARY = "Check this toolkit repository's content and code (run in the toolkit repo)."
 
@@ -107,24 +107,6 @@ def run(ctx) -> int | None:
 
 def plural(n: int, word: str) -> str:
     return f"{n} {word}" + ("" if n == 1 else "s")
-
-
-def load_toolkit_pyproject(root: Path) -> dict:
-    path = root / "pyproject.toml"
-    message = (
-        f"{root} is not the agent-toolkit repository (no pyproject.toml with "
-        'project.name = "agent-toolkit"). `validate` checks the toolkit itself; '
-        "consumer repos use `check`."
-    )
-    if not path.is_file():
-        raise UsageError(message)
-    try:
-        data = tomllib.loads(read_text(path))
-    except (tomllib.TOMLDecodeError, UnicodeDecodeError) as error:
-        raise UsageError(f"{message} ({path.name}: {error})") from None
-    if data.get("project", {}).get("name") != "agent-toolkit":
-        raise UsageError(message)
-    return data
 
 
 def validate_tree(root: Path, pyproject: dict) -> Report:

@@ -2,8 +2,8 @@
 
 ## 1. Generate
 
-- [ ] 1.1 Write failing tests in `tests/test_generate.py` with fixture toolkit trees: the three files' exact JSON (key order, two-space indent, LF, final newline), roles listed in name order as `./roles/<name>.md`, no `agents` key without roles, snippet pinned to `v<version>`, second run reports nothing changed, missing table or key (exit 2, nothing written), invalid and reserved names (exit 2), outside a toolkit tree (exit 2); verify they fail
-- [ ] 1.2 Implement `agent_toolkit/generate.py` and register `generate` in `cli.py`; verify the tests pass
+- [x] 1.1 Write failing tests in `tests/test_generate.py` with fixture toolkit trees: the three files' exact JSON (key order, two-space indent, LF, final newline), roles listed in name order as `./roles/<name>.md`, no `agents` key without roles, snippet pinned to `v<version>`, second run reports nothing changed, missing table or key (exit 2, nothing written), invalid and reserved names (exit 2), outside a toolkit tree (exit 2); verify they fail
+- [x] 1.2 Implement `agent_toolkit/generate.py` and register `generate` in `cli.py`; verify the tests pass
 
 ## 2. Validate additions
 
