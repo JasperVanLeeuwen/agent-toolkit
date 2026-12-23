@@ -3,7 +3,9 @@
 Who uses agent-toolkit and which systems it works with. This is the outermost level; the
 [container diagram](c4-containers.md) opens up the agent-toolkit box. On the user's machine the
 toolkit runs only one other program, git, to fetch refs and snapshots
-([ADR 0002](../adr/0002-python-standard-library-only.md)); git appears in the container diagram.
+([ADR 0002](../adr/0002-python-standard-library-only.md)). git is the technology of the git
+cache in the [container diagram](c4-containers.md), and a box in the
+[install flow](c4-dynamic-install.md).
 
 ```mermaid
 C4Context
@@ -37,8 +39,9 @@ C4Context
 - **Toolkit maintainer.** Works in this repository. Changes [content](../../instructions/),
   [vendors](../../vendor/vendor.json) third-party skills, regenerates the Claude plugin files and
   tags releases. The rules are in [AGENTS.md](../../AGENTS.md).
-- **Consumer developer.** Runs the CLI in their own repository, from a toolkit checkout of the
-  release they pin. They own the manifest; everything else the toolkit writes there is generated.
+- **Consumer developer.** Runs the CLI in their own repository, from any toolkit copy: the
+  commands that work on a pinned release hand over to that release's own code. They own the
+  manifest; everything else the toolkit writes there is generated.
 - **Consumer repository.** Holds `.agents/toolkit.json` (the manifest), `.agents/toolkit.lock.json`
   (the lock), the managed block in `AGENTS.md`, and the installed skills, roles and `.mcp.json`
   entries. Its own CI runs `check` from the consumer CI template.

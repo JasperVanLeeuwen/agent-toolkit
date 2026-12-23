@@ -49,11 +49,12 @@ The numbers match the diagram's.
 6. **Handover.** If the code that is running is not the snapshot's, `source.handover` runs the
    same command with the snapshot's own launcher and returns its exit code. The child starts
    again from step 1 with `AGENT_TOOLKIT_HANDOVER` set to the commit, so it never hands over
-   again. The result never depends on which toolkit copy the developer started.
+   again. The result never depends on which toolkit copy the developer started. If the
+   snapshot has no launcher, the code that is running carries on.
 7. `plan()` builds every expected file, the managed `AGENTS.md` block, the `CLAUDE.md` import and
    the `.mcp.json` entries. It uses only the snapshot and the text read in step 5. If `CLAUDE.md`
-   has content and does not import `AGENTS.md`, it stops here until the developer chooses
-   `--migrate-claude-md` or `--keep-claude-md`.
+   has content and does not import `AGENTS.md`, and the manifest selects the `claude` target, it
+   stops here until the developer chooses `--migrate-claude-md` or `--keep-claude-md`.
 8. `install` collects every problem first: a hand-edited or unmanaged copy that is not adopted, a
    lock entry outside the managed folders, an `.mcp.json` it cannot read. If there is any
    problem it changes nothing. Otherwise it writes, updates and removes files (only files the
@@ -62,10 +63,17 @@ The numbers match the diagram's.
 
 ## `check` and `upgrade`
 
-- **`check`** ([check.py](../../agent_toolkit/check.py)) runs steps 1 to 7 the same way, with two
-  differences: it opens the commit recorded in the lock, and it fails if the pinned ref has moved
-  since. It then compares the disk with the plan, reports every difference and writes nothing.
-  Because both commands use one `plan()`, they cannot disagree.
+- **`check`** ([check.py](../../agent_toolkit/check.py)) follows the same path with these
+  differences:
+  - it loads the manifest and the lock first, and fails before touching the cache if there is no
+    lock or if the lock's source, ref or selections differ from the manifest's;
+  - it opens the commit recorded in the lock, hands over as in step 6, and then fails if the
+    pinned ref has moved since;
+  - it plans without the `CLAUDE.md` choice, and checks the `@AGENTS.md` import line on its own;
+  - it reads `.mcp.json` only after planning, to compare the entries the lock records.
+
+  It then compares the disk with the plan, reports every difference and writes nothing. Because
+  both commands use one `plan()`, they cannot disagree about what the files should be.
 - **`upgrade <ref>`** ([upgrade.py](../../agent_toolkit/upgrade.py)) writes the new ref into the
   manifest and then runs this flow. Step 6 hands over to the new ref's code. If `install` refuses
   or fails, or this is a dry run, the manifest's original bytes are put back.

@@ -27,7 +27,8 @@ checkout. The decisions behind the structure are in the [ADRs](../adr/).
   ([AGENTS.md](../../AGENTS.md)).
 - `tests/test_architecture.py` checks that the required diagrams exist, that each has a title,
   that this index links to every diagram, and that relative links resolve. It also checks that
-  the component diagrams show every module in `agent_toolkit/` and no module that is gone. It
+  the component diagrams show every module in `agent_toolkit/`, and that no diagram names a
+  module that is gone. It
   cannot check the arrows: those are kept right by review.
 - **Order matters when you edit a diagram.** Mermaid (11 and 12) lays out C4 diagrams as a
   two-column grid, filled in the order the elements are declared, and ignores

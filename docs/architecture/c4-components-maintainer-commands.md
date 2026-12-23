@@ -4,13 +4,17 @@ The modules of the [CLI](c4-containers.md) that a maintainer runs in this reposi
 `generate` and `vendor`. Each one refuses to run anywhere else: `toolkit_root.py` checks for this
 repository's `pyproject.toml`. The commands consumers run are in
 [the consumer-commands diagram](c4-components-consumer-commands.md). Modules used by both
-kinds of command appear in both diagrams.
+kinds of command appear in both diagrams, except `args.py` and `errors.py`. Every command uses
+those two, and they are drawn only in the consumer diagram.
 
-Every arrow is a real import, but only the main ones are drawn:
+Every arrow is a real import, but only the main ones are drawn, so the diagram stays readable.
+Among those left out:
 - `cli.py` imports every command;
-- every command imports `args.py` and `errors.py`, which are in the consumer diagram;
-- `validate.py` also uses `names.py`, `manifest.py`, `mcp.py` and `plan.py`, and `generate.py` and
-  `vendor.py` also use `names.py`.
+- `validate.py` also uses `names.py`, `manifest.py`, `mcp.py` and `plan.py`;
+- `generate.py` also uses `names.py` and `textfiles.py`, and `vendor.py` also uses `names.py`;
+- between the modules: `textfiles.py` imports `frontmatter.py`, `source.py` imports
+  `textfiles.py`, `manifest.py` and `mcp.py` import `names.py`, and `plan.py` imports
+  `manifest.py`, `mcp.py`, `source.py` and `textfiles.py`.
 
 What the commands read and write is in the [container diagram](c4-containers.md):
 - `validate` checks the toolkit content;
@@ -48,6 +52,7 @@ C4Component
   Rel(validate, licenses, "finds licenses")
   Rel(validate, generate, "compares render()")
   Rel(generate, toolkit_root, "reads pyproject")
+  Rel(vendor, toolkit_root, "checks root")
   Rel(vendor, licenses, "finds license")
   Rel(vendor, source, "fetches upstream")
   Rel(vendor, textfiles, "normalizes")
@@ -61,6 +66,8 @@ C4Component
 - **[validate.py](../../agent_toolkit/validate.py)** checks what ships, following the
   `toolkit-validation` spec:
   - skills follow the Agent Skills specification;
+  - role briefs have frontmatter with a valid name and description, and no relative links;
+  - `instructions/core.md` exists, and fragments have no relative links;
   - there are no OpenSpec skills;
   - links work where the content is installed;
   - the standard library only;
@@ -70,8 +77,8 @@ C4Component
   - adapter notes record their sources;
   - MCP definitions name environment variables, never values.
 - **[generate.py](../../agent_toolkit/generate.py)** builds the marketplace, the plugin manifest
-  and the settings snippet from `pyproject.toml` and the role briefs. Its `render()` is pure, so
-  `validate` can compare it with the files on disk.
+  and the settings snippet from `pyproject.toml` and the role briefs. Its `render()` reads but
+  never writes, so `validate` can compare its output with the files on disk.
 - **[vendor.py](../../agent_toolkit/vendor.py)** copies an upstream folder at a resolved commit
   into `skills/<name>/` and records it in `vendor/vendor.json`. Everything is checked in memory
   first, so a refusal or a dry run writes nothing.

@@ -15,7 +15,8 @@ MERMAID = re.compile(r"^```mermaid[ \t]*\n(.*?)^```[ \t]*$", re.MULTILINE | re.D
 
 PACKAGE = REPO_ROOT / "agent_toolkit"
 NOT_COMPONENTS = {"__init__.py", "__main__.py"}
-COMPONENT = re.compile(r'^\s*Component(?:Db|Queue)?(?:_Ext)?\(\s*\w+\s*,\s*"([^"]+)"', re.MULTILINE)
+# Any alias (up to the first comma), so an unusual one cannot hide a stale label.
+COMPONENT = re.compile(r'^\s*Component(?:Db|Queue)?(?:_Ext)?\(\s*[^,()]+?\s*,\s*"([^"]+)"', re.MULTILINE)
 
 # file -> the diagram type its Mermaid block must start with
 REQUIRED = {
@@ -60,12 +61,13 @@ class Diagrams(unittest.TestCase):
 
 
 class Components(unittest.TestCase):
-    """The component diagrams show exactly the modules of agent_toolkit/, labelled by file name."""
+    """The component diagrams show every module of agent_toolkit/, labelled by file name, and no
+    diagram names a module that is gone."""
 
-    def shown(self):
-        """{module file name: [component diagram files that show it]}"""
+    def shown(self, pattern):
+        """{module file name: [diagram files matching `pattern` that show it]}"""
         found = {}
-        for path in sorted(ARCHITECTURE.glob("c4-components-*.md")):
+        for path in sorted(ARCHITECTURE.glob(pattern)):
             for block in mermaid_blocks(path):
                 for label in COMPONENT.findall(block):
                     if label.endswith(".py"):
@@ -74,17 +76,25 @@ class Components(unittest.TestCase):
 
     def test_every_module_is_a_component(self):
         modules = {path.name for path in PACKAGE.glob("*.py")} - NOT_COMPONENTS
-        missing = sorted(modules - set(self.shown()))
+        missing = sorted(modules - set(self.shown("c4-components-*.md")))
         self.assertEqual(missing, [], "modules of agent_toolkit/ that no c4-components-*.md diagram shows")
 
     def test_every_component_is_a_module(self):
         stale = sorted(
             f"{diagram}: {label}"
-            for label, diagrams in self.shown().items()
+            for label, diagrams in self.shown("c4-*.md").items()
             if label in NOT_COMPONENTS or not (PACKAGE / label).is_file()
             for diagram in diagrams
         )
         self.assertEqual(stale, [], "components that name no module in agent_toolkit/")
+
+    def test_component_diagrams_are_c4component(self):
+        paths = sorted(ARCHITECTURE.glob("c4-components-*.md"))
+        self.assertTrue(paths, "docs/architecture/ has no c4-components-*.md diagrams")
+        for path in paths:
+            with self.subTest(diagram=path.name):
+                types = [diagram_type(block) for block in mermaid_blocks(path)]
+                self.assertIn("C4Component", types, f"{path.name} needs a mermaid block starting C4Component")
 
 
 class Index(unittest.TestCase):

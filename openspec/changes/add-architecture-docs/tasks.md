@@ -17,7 +17,7 @@
 ## 3. Dynamic diagram
 
 - [x] 3.1 Extend the type test so `c4-dynamic-install.md` must hold a `C4Dynamic` block. Verify: it fails.
-- [x] 3.2 Write `docs/architecture/c4-dynamic-install.md` with the seven numbered steps in design.md. Its prose says that `check` follows steps 1 to 5 and then compares instead of writing, and that `upgrade` sets the ref and then runs this flow. Link it from the index. Verify: `python -m unittest tests.test_architecture` passes.
+- [x] 3.2 Write `docs/architecture/c4-dynamic-install.md` with the eight numbered steps in design.md. Its prose says how `check` differs (manifest against lock first, the locked commit, no `CLAUDE.md` choice, compares instead of writing), and that `upgrade` sets the ref and then runs this flow. Link it from the index. Verify: `python -m unittest tests.test_architecture` passes.
 
 ## 4. Contributor rules and docs
 

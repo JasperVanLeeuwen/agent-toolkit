@@ -81,16 +81,19 @@ A module may appear in both diagrams. The arrows follow the real imports listed 
 
 **Dynamic** (`c4-dynamic-install.md`), numbered steps:
 1. the developer runs `install`;
-2. `install` reads the manifest and the lock;
-3. `source` resolves the ref and snapshots the commit into the cache, using git;
-4. `source.handover` re-runs `install` with the snapshot's own launcher if this copy is not that
+2. `install` loads the manifest;
+3. `install` asks `source` for the pinned commit;
+4. `source` resolves the ref and exports the commit with git;
+5. the snapshot is unpacked into the cache, or reused; `install` then reads the lock and the
+   consumer's `AGENTS.md`, `CLAUDE.md` and `.mcp.json`;
+6. `source.handover` re-runs `install` with the snapshot's own launcher if this copy is not that
    commit;
-5. `plan()` builds the expected files from the snapshot and the consumer's `AGENTS.md` and
-   `CLAUDE.md`;
-6. `install` collects every problem and refuses when there is one;
-7. otherwise it writes the files and the lock.
+7. `plan()` builds the expected files from the snapshot and the text read in step 5;
+8. `install` collects every problem and refuses when there is one, or else writes the files and
+   the lock.
 
-The prose then says that `check` runs steps 1 to 5 the same way and compares instead of writing.
+The prose then says how `check` differs (it compares the manifest with the lock first, opens the
+locked commit, plans without the `CLAUDE.md` choice, and compares instead of writing).
 This one diagram explains both commands and the handover, so no separate `check` or `upgrade`
 diagram is needed.
 
@@ -98,9 +101,11 @@ diagram is needed.
 
 New `tests/test_architecture.py`, standard library only:
 - **Module coverage.** It collects the second argument of every
-  `Component(alias, "label", ...)` line in `c4-components-*.md`. The labels that end in `.py`
-  must equal the module files in `agent_toolkit/` minus `__init__.py` and `__main__.py`. A missing
-  module and a stale label each fail with their name.
+  `Component(alias, "label", ...)` line, whatever the alias. Every module file in `agent_toolkit/`
+  except `__init__.py` and `__main__.py` must be a label in some `c4-components-*.md`, and every
+  `.py` label in any `c4-*.md`, the dynamic diagram included, must be such a module. A missing
+  module and a stale label each fail with their name. Component diagrams must be `C4Component`
+  blocks.
 - **Diagram types.** `c4-context.md` and `c4-containers.md` exist, each with a ```` ```mermaid ````
   block whose first non-blank line is `C4Context` or `C4Container`. Every Mermaid block under
   `docs/architecture/` has a `title` line.

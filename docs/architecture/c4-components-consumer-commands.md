@@ -5,15 +5,18 @@ The modules of the [CLI](c4-containers.md) that run in a consumer repository: `i
 [the maintainer-commands diagram](c4-components-maintainer-commands.md). Each component is one
 module in `agent_toolkit/`, labelled with its file name.
 
-Every arrow is a real import, but only the main ones are drawn, so the diagram stays readable:
-- `cli.py` imports every command;
-- every command imports `args.py` and `errors.py`;
-- `plan.py` also uses `mcp.py` and `textfiles.py`, and `install.py` and `check.py` use both
-  directly.
+Every arrow is a real import, but only the main ones are drawn, so the diagram stays readable.
+Among those left out:
+- `cli.py` imports every command, and every command imports `args.py` and `errors.py`;
+- `init.py` imports `source.py` to find the toolkit copy it runs from;
+- `plan.py` imports `manifest.py`, `source.py`, `mcp.py` and `textfiles.py`, and `install.py` and
+  `check.py` also use `mcp.py` and `textfiles.py` directly;
+- `source.py` imports `textfiles.py`, and `manifest.py` and `mcp.py` import `names.py`.
 
-What the commands touch outside the CLI is in the [container diagram](c4-containers.md): the
-consumer repository (read by `install` and `check`, written by `install`) and the git cache
-(owned by `source.py`).
+What the commands touch outside the CLI is in the [container diagram](c4-containers.md):
+- the consumer repository: `init` and `upgrade` write the manifest, `install` writes the generated
+  files and the lock, and `install` and `check` read them;
+- the git cache, owned by `source.py`.
 
 ```mermaid
 C4Component
@@ -29,6 +32,7 @@ C4Component
 
   Boundary(modules, "Modules they use", "") {
     Component(args, "args.py", "Python", "argparse; used by every command")
+    Component(errors, "errors.py", "Python", "Exit codes; used by every command")
     Component(manifest, "manifest.py", "Python", "Manifest and lock")
     Component(source, "source.py", "Python", "Git cache, refs, handover")
     Component(plan, "plan.py", "Pure function", "Expected files")
@@ -36,7 +40,7 @@ C4Component
     Component(frontmatter, "frontmatter.py", "Python", "YAML subset parser")
     Component(textfiles, "textfiles.py", "Python", "Line endings, hashes, markers")
     Component(mcp, "mcp.py", "Python", "servers.json to .mcp.json")
-    Component(errors, "errors.py", "Python", "Exit codes; used by every command")
+    Component(names, "names.py", "Python", "Name rule; via manifest.py, mcp.py")
   }
 
   Rel(init, manifest, "writes")
@@ -47,14 +51,17 @@ C4Component
   Rel(install, plan, "plans")
   Rel(install, openspec, "skips")
   Rel(check, install, "reuses readers")
-  Rel(check, plan, "plans")
+  Rel(check, manifest, "loads manifest, lock")
   Rel(check, source, "opens locked commit")
+  Rel(check, plan, "plans")
   Rel(openspec, frontmatter, "")
   Rel(textfiles, frontmatter, "")
 
-  UpdateRelStyle(check, source, $offsetY="-45")
-  UpdateRelStyle(check, plan, $offsetY="-25")
-  UpdateRelStyle(install, openspec, $offsetY="25")
+  UpdateRelStyle(check, manifest, $offsetY="-45")
+  UpdateRelStyle(check, source, $offsetY="-18")
+  UpdateRelStyle(install, plan, $offsetY="18")
+  UpdateRelStyle(check, plan, $offsetY="-14")
+  UpdateRelStyle(install, openspec, $offsetY="45")
 ```
 
 ## Components
@@ -67,12 +74,15 @@ C4Component
   it.
 - **[install.py](../../agent_toolkit/install.py)** collects every problem first and changes
   nothing when there is one. It only updates or removes files the lock lists, and never touches
-  OpenSpec skills or files it did not generate.
+  OpenSpec skills. It refuses to overwrite a file it did not generate, or one edited by hand,
+  unless that file's skill, role or MCP server is named with `--adopt`. Then it shows the diff,
+  replaces the copy, and removes the extra files in an adopted skill's folder.
 - **[upgrade.py](../../agent_toolkit/upgrade.py)** writes the new ref into the manifest, runs
   `install`, and puts the manifest's original bytes back if `install` refuses, fails, or is a dry
   run.
-- **[check.py](../../agent_toolkit/check.py)** regenerates the expected files with the same
-  `plan()` and compares them with the disk. It writes nothing.
+- **[check.py](../../agent_toolkit/check.py)** loads the manifest and the lock and fails if they
+  disagree. It then regenerates the expected files for the locked commit with the same `plan()`
+  and compares them with the disk. It writes nothing.
 - **[plan.py](../../agent_toolkit/plan.py)** is pure. It reads only the snapshot and the text of
   `AGENTS.md` and `CLAUDE.md` it is given, so `install` and `check` cannot disagree about what
   the files should be.
@@ -85,7 +95,9 @@ C4Component
 - **[mcp.py](../../agent_toolkit/mcp.py)** turns the neutral definitions in `mcp/servers.json`
   into `.mcp.json` entries, and hashes each entry for the lock.
 - **[textfiles.py](../../agent_toolkit/textfiles.py)** compares and hashes text with LF line
-  endings, so a CRLF checkout is not drift, and adds the "generated" marker to each file.
+  endings, so a CRLF checkout is not drift. It adds the "generated" marker as a comment to each
+  file whose type has a comment syntax it knows (Markdown, `#` and `//`), and leaves other files
+  unchanged.
 - **[openspec.py](../../agent_toolkit/openspec.py)** recognises OpenSpec skills by name or by
   `metadata.author` ([ADR 0003](../adr/0003-openspec-skills-stay-out.md)). A `SKILL.md` it cannot
   parse counts as one too, so `install` never overwrites a skill it cannot identify.
@@ -94,3 +106,5 @@ C4Component
 - **[args.py](../../agent_toolkit/args.py)** wraps argparse so that usage errors become
   `UsageError`, and **[errors.py](../../agent_toolkit/errors.py)** defines the errors the CLI
   reports and their exit codes. Every command uses both.
+- **[names.py](../../agent_toolkit/names.py)** holds the naming rule; `manifest.py` and `mcp.py`
+  use it to check the names in a manifest and in `servers.json`.
