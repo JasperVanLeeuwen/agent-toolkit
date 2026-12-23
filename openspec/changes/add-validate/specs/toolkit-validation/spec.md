@@ -1,0 +1,131 @@
+# Spec Delta
+
+## Purpose
+
+`validate` checks the toolkit repository's own content and code against the Agent Skills
+specification and the toolkit's hard rules, so that a broken skill or a forbidden dependency
+fails CI before any consumer installs it.
+
+## ADDED Requirements
+
+### Requirement: Reporting and exit codes
+`validate` SHALL check the toolkit tree at `--root` (default: the current folder), print every
+problem as `<path>[:<line>]: error|warning: <message>` with paths relative to the root using `/`,
+and exit 1 if there is any error, or any warning under `--strict`; otherwise it SHALL print a
+one-line summary and exit 0.
+
+#### Scenario: Clean tree
+- **WHEN** `validate` runs on a tree with no problems
+- **THEN** it prints a summary with the number of skills and roles checked and exits 0
+
+#### Scenario: Warnings only
+- **WHEN** the only problems are warnings
+- **THEN** they are printed and the exit code is 0, or 1 with `--strict`
+
+#### Scenario: Not a toolkit tree
+- **WHEN** the root has no `pyproject.toml` naming the project `agent-toolkit`
+- **THEN** `validate` reports that the folder is not the toolkit repository and exits 2
+
+### Requirement: Skill frontmatter follows the Agent Skills specification
+Each folder in `skills/` SHALL contain a `SKILL.md` whose frontmatter parses and has a `name` of
+1-64 lowercase letters, digits and single hyphens, not starting or ending with a hyphen, equal to
+the folder name, and a `description` string of 1-1024 characters. Optional `license` and
+`allowed-tools` SHALL be strings, `compatibility` a string of at most 500 characters, and
+`metadata` a map from strings to strings.
+
+#### Scenario: Name does not match folder
+- **WHEN** `skills/pdf-tools/SKILL.md` has `name: pdf`
+- **THEN** `validate` reports an error that the name must equal the folder name `pdf-tools`
+
+#### Scenario: Invalid name
+- **WHEN** a skill's name is `PDF--tools`
+- **THEN** `validate` reports an error naming the naming rule
+
+#### Scenario: Unparseable frontmatter
+- **WHEN** a `SKILL.md` frontmatter uses an anchor
+- **THEN** `validate` reports the parser's error with its line number
+
+#### Scenario: Folder without SKILL.md
+- **WHEN** a folder in `skills/` has no `SKILL.md`
+- **THEN** `validate` reports an error for that folder
+
+### Requirement: Description quality warnings
+`validate` SHALL warn when a skill or role description is shorter than 40 characters, when it does
+not contain the word "when", when frontmatter has a field outside the Agent Skills specification,
+and when a `SKILL.md` is longer than 500 lines.
+
+#### Scenario: Short description
+- **WHEN** a skill's description is `Helps with PDFs.`
+- **THEN** `validate` warns that the description is too short and does not say when to use the skill
+
+#### Scenario: Unknown field
+- **WHEN** a skill's frontmatter has `disable-model-invocation: true`
+- **THEN** `validate` warns that the field is not part of the Agent Skills specification
+
+### Requirement: No OpenSpec skills in the toolkit
+`validate` SHALL report an error for any skill in `skills/` whose folder or `name` starts with
+`openspec`, or whose frontmatter has `metadata.author: openspec`.
+
+#### Scenario: OpenSpec skill copied in
+- **WHEN** `skills/openspec-propose/` exists
+- **THEN** `validate` reports an error that OpenSpec skills are managed by `openspec update` and must
+  not be in the toolkit
+
+#### Scenario: Renamed OpenSpec skill
+- **WHEN** a skill named `propose-change` has `metadata.author: openspec`
+- **THEN** `validate` reports the same error
+
+### Requirement: Role briefs
+Each `roles/*.md` file SHALL have frontmatter with a `name` that follows the skill naming rule and
+equals the file name without `.md`, and a `description` of 1-1024 characters.
+
+#### Scenario: Role without frontmatter
+- **WHEN** `roles/reviewer.md` has no frontmatter
+- **THEN** `validate` reports an error that role briefs need `name` and `description`
+
+### Requirement: Links stay valid where content is installed
+Relative markdown links in a skill SHALL resolve to an existing file or folder inside that skill's
+folder. Instruction fragments (`instructions/*.md`) and role briefs SHALL contain no relative links.
+Links inside code spans and fenced code blocks, absolute URLs and same-file anchors are ignored.
+
+#### Scenario: Broken link in a skill
+- **WHEN** `SKILL.md` links to `references/missing.md` that does not exist
+- **THEN** `validate` reports an error with the file and line of the link
+
+#### Scenario: Link escaping the skill
+- **WHEN** a skill links to `../other-skill/SKILL.md`
+- **THEN** `validate` reports an error that links must stay inside the skill, because skills are
+  installed one folder at a time
+
+#### Scenario: Relative link in an instruction fragment
+- **WHEN** `instructions/git.md` links to `docs/branches.md`
+- **THEN** `validate` reports an error that fragments are merged into a consumer's `AGENTS.md`, so
+  relative links would point into the consumer repo
+
+### Requirement: Standard library only
+`validate` SHALL report an error when `pyproject.toml` declares any entry in
+`project.dependencies`, any `project.optional-dependencies` or a `dependency-groups` table; when
+`requirements*.txt`, `Pipfile`, `Pipfile.lock`, `poetry.lock` or `uv.lock` exists at the root;
+and when a Python file in the repository imports a top-level module that is neither in the
+standard library nor `agent_toolkit` or `tests`.
+
+#### Scenario: Third-party import
+- **WHEN** `agent_toolkit/install.py` contains `import yaml`
+- **THEN** `validate` reports an error naming the file, line and module
+
+#### Scenario: Declared dependency
+- **WHEN** `pyproject.toml` has `dependencies = ["requests"]`
+- **THEN** `validate` reports an error that the toolkit must use only the standard library
+
+### Requirement: Vendored content provenance
+When `vendor/vendor.json` exists, each entry in its `vendored` list SHALL have non-empty string
+fields `name`, `path`, `source`, `commit` (7 to 40 hex characters) and `license`, and a
+`localChanges` list of strings; its `path` SHALL exist inside the repository.
+
+#### Scenario: Missing license
+- **WHEN** a vendored entry has no `license`
+- **THEN** `validate` reports an error naming the entry and the missing field
+
+#### Scenario: Path missing
+- **WHEN** a vendored entry's `path` does not exist
+- **THEN** `validate` reports an error naming the entry and the path
