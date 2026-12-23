@@ -3,7 +3,7 @@
 ## 1. Rename
 
 - [x] 1.1 Write a failing test in `tests/test_release.py`: no tracked file outside
-  `openspec/changes/archive/` and `CHANGELOG.md` names `JasperVanLeeuwen/coding`, and the
+  `openspec/changes/` (archived and active change records) and `CHANGELOG.md` names `JasperVanLeeuwen/coding`, and the
   template's `source` is the new URL. Verify it fails.
 - [x] 1.2 Replace the old name in the template, `pyproject.toml`, the README, `adapters/claude/README.md`,
   `docs/migrating.md` and `docs/pilot-migration-prompt.md`. Run `python agent-toolkit.py generate`.
