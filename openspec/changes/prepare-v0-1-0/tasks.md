@@ -47,10 +47,10 @@
 
 ## 4. Template ref rule
 
-- [ ] 4.1 Write failing tests in `tests/test_validate.py`: the manifest template pins
+- [x] 4.1 Write failing tests in `tests/test_validate.py`: the manifest template pins
   `v<version>`, a mismatch is reported naming both refs, and a matching ref gives no error.
   Verify the tests fail.
-- [ ] 4.2 Implement the rule in `validate.py`. Verify the tests pass. `validate` on this repo
+- [x] 4.2 Implement the rule in `validate.py`. Verify the tests pass. `validate` on this repo
   stays red until 6.1 bumps the version, so do 4.2 and 6.1 in the same commit.
 
 ## 5. CI
@@ -68,7 +68,7 @@
 
 ## 6. Version, docs and changelog
 
-- [ ] 6.1 Bump `pyproject.toml` to `0.1.0` and run `generate`. Verify `validate --strict` passes
+- [x] 6.1 Bump `pyproject.toml` to `0.1.0` and run `generate`. Verify `validate --strict` passes
   and `claude plugin validate .` has no new warnings.
 - [ ] 6.2 Write failing tests in `tests/test_release.py`:
   - the README's first seven `##` headings, in order;

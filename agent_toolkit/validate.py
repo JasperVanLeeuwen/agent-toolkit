@@ -122,7 +122,7 @@ def validate_tree(root: Path, pyproject: dict) -> Report:
     check_imports(report)
     check_vendor(report)
     check_mcp(report)
-    check_templates(report)
+    check_templates(report, pyproject)
     check_claude_plugin(report, pyproject)
     check_plugin_root(report)
     check_adapters(report)
@@ -469,7 +469,7 @@ AGENTS_TEMPLATE = "templates/consumer/AGENTS.md"
 MANIFEST_TEMPLATE = "templates/consumer/toolkit.json"
 
 
-def check_templates(report: Report) -> None:
+def check_templates(report: Report, pyproject: dict) -> None:
     agents = report.root / AGENTS_TEMPLATE
     if agents.is_file():
         try:
@@ -491,6 +491,13 @@ def check_templates(report: Report) -> None:
         message = str(error).replace(str(manifest_path) + ": ", "").replace(str(manifest_path), "the template")
         report.error(manifest_path, f"is not a valid consumer manifest: {message}")
         return
+    release = f"v{pyproject.get('project', {}).get('version', '')}"
+    if manifest.ref != release:
+        report.error(
+            manifest_path,
+            f'pins "{manifest.ref}", but this release is {release} (pyproject.toml); '
+            f'set "ref" to "{release}" so `init` pins the release it ships in',
+        )
     selected = effective_selections(manifest)
     wanted = [("instruction", n, f"instructions/{n}.md") for n in selected["instructions"]]
     wanted += [("skill", n, f"skills/{n}/SKILL.md") for n in selected["skills"]]
