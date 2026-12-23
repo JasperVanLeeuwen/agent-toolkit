@@ -1,0 +1,208 @@
+"""The pinned toolkit source: a per-user git cache, ref resolution and content snapshots.
+
+Layout under the cache folder:
+
+    repos/<sha256(source)[:16]>.git   bare repository of the source
+    snapshots/<commit>/               the commit's files, unpacked from `git archive`
+
+Snapshots are written to a temporary folder and renamed into place, with a marker file
+written last, so a half-finished snapshot is never used.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import io
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tarfile
+import uuid
+from dataclasses import dataclass
+from pathlib import Path, PurePosixPath
+
+from agent_toolkit.errors import ToolkitEnvironmentError, UsageError
+from agent_toolkit.textfiles import normalize
+
+SNAPSHOT_MARKER = ".agent-toolkit-snapshot"
+FULL_COMMIT = re.compile(r"[0-9a-f]{40}\Z")
+
+
+# -- cache location --------------------------------------------------------------------------
+
+
+def default_cache_dir(env, platform: str = sys.platform, home: Path | None = None) -> Path:
+    home = Path.home() if home is None else home
+    if platform == "win32":
+        base = env.get("LOCALAPPDATA")
+        return (Path(base) if base else home / "AppData" / "Local") / "agent-toolkit"
+    if platform == "darwin":
+        return home / "Library" / "Caches" / "agent-toolkit"
+    base = env.get("XDG_CACHE_HOME")
+    return (Path(base) if base else home / ".cache") / "agent-toolkit"
+
+
+def cache_dir(option: str | None, env) -> Path:
+    if option:
+        return Path(option)
+    if env.get("AGENT_TOOLKIT_CACHE"):
+        return Path(env["AGENT_TOOLKIT_CACHE"])
+    return default_cache_dir(env)
+
+
+# -- git -------------------------------------------------------------------------------------
+
+
+def git(*args, cwd: Path | None = None, binary: bool = False):
+    """Runs git with an argument list (never a shell). Raises ToolkitEnvironmentError on failure."""
+    env = dict(os.environ, GIT_TERMINAL_PROMPT="0")
+    try:
+        result = subprocess.run(["git", *map(str, args)], cwd=cwd, capture_output=True, env=env)
+    except FileNotFoundError:
+        raise ToolkitEnvironmentError("git was not found on PATH; install git to use agent-toolkit") from None
+    if result.returncode != 0:
+        message = result.stderr.decode("utf-8", "replace").strip()
+        raise ToolkitEnvironmentError(f"git {' '.join(map(str, args[:3]))} failed: {message}")
+    return result.stdout if binary else result.stdout.decode("utf-8", "replace").strip()
+
+
+def _try_git(*args) -> str | None:
+    try:
+        return git(*args)
+    except ToolkitEnvironmentError:
+        return None
+
+
+def absolute_source(source: str, consumer_root: Path) -> str:
+    """Local paths are made absolute against the consumer repo; URLs are left alone."""
+    if "://" in source or re.match(r"[\w.-]+@[\w.-]+:", source):
+        return source
+    path = Path(source)
+    if not path.is_absolute():
+        path = consumer_root / path
+    return str(path.resolve())
+
+
+def _bare_repo(cache: Path, source: str) -> tuple[Path, bool]:
+    """The bare repo for `source`, cloning it first if needed. Returns (path, freshly cloned)."""
+    bare = cache / "repos" / (hashlib.sha256(source.encode("utf-8")).hexdigest()[:16] + ".git")
+    if (bare / "HEAD").is_file():
+        return bare, False
+    bare.parent.mkdir(parents=True, exist_ok=True)
+    temporary = bare.with_name(f".tmp-{uuid.uuid4().hex}.git")
+    try:
+        git("clone", "--bare", "--quiet", source, temporary)
+    except ToolkitEnvironmentError as error:
+        remove_tree(temporary)
+        raise ToolkitEnvironmentError(f"could not fetch the toolkit from {source}: {error}") from None
+    if (bare / "HEAD").is_file():  # another process won the race
+        remove_tree(temporary)
+    else:
+        remove_tree(bare)
+        temporary.rename(bare)
+    return bare, True
+
+
+def _fetch(bare: Path, source: str) -> None:
+    try:
+        git("-C", bare, "fetch", "--quiet", "--prune", "--force", source,
+            "+refs/heads/*:refs/heads/*", "+refs/tags/*:refs/tags/*")
+    except ToolkitEnvironmentError as error:
+        raise ToolkitEnvironmentError(f"could not fetch the toolkit from {source}: {error}") from None
+
+
+def resolve(cache: Path, source: str, ref: str) -> str:
+    """The commit `ref` names in `source`. Cached tags and full commit IDs need no network."""
+    if not ref or ref.startswith("-"):
+        raise UsageError(f'"{ref}" is not a valid ref')
+    bare, fresh = _bare_repo(cache, source)
+    offline = _try_git("-C", bare, "rev-parse", "--verify", "--quiet", f"refs/tags/{ref}^{{commit}}")
+    if offline is None and FULL_COMMIT.match(ref):
+        offline = _try_git("-C", bare, "rev-parse", "--verify", "--quiet", f"{ref}^{{commit}}")
+    if offline:
+        return offline
+    if not fresh:
+        _fetch(bare, source)
+    commit = _try_git("-C", bare, "rev-parse", "--verify", "--quiet", f"{ref}^{{commit}}")
+    if commit is None:
+        raise ToolkitEnvironmentError(f'ref "{ref}" was not found in {source}')
+    return commit
+
+
+def snapshot(cache: Path, source: str, commit: str) -> Path:
+    """The folder holding the files of `commit`, unpacked once and reused."""
+    target = cache / "snapshots" / commit
+    if (target / SNAPSHOT_MARKER).is_file():
+        return target
+    bare, _ = _bare_repo(cache, source)
+    archive = git("-c", "core.autocrlf=false", "-C", bare, "archive", "--format=tar", commit, binary=True)
+    temporary = target.with_name(f".tmp-{commit}-{uuid.uuid4().hex}")
+    temporary.mkdir(parents=True)
+    with tarfile.open(fileobj=io.BytesIO(archive)) as tar:
+        if hasattr(tarfile, "data_filter"):
+            tar.extractall(temporary, filter="data")
+        else:  # Python 3.11 before 3.11.4
+            tar.extractall(temporary)
+    (temporary / SNAPSHOT_MARKER).write_text(commit + "\n", encoding="utf-8")
+    if (target / SNAPSHOT_MARKER).is_file():
+        remove_tree(temporary)
+    else:
+        remove_tree(target)
+        temporary.rename(target)
+    return target
+
+
+def remove_tree(path: Path) -> None:
+    """shutil.rmtree that also removes read-only files (git objects on Windows)."""
+    if not path.exists():
+        return
+
+    def make_writable(function, failed, _info):
+        os.chmod(failed, 0o700)
+        function(failed)
+
+    if sys.version_info >= (3, 12):
+        shutil.rmtree(path, onexc=make_writable)
+    else:
+        shutil.rmtree(path, onerror=make_writable)
+
+
+# -- reading a snapshot ----------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class ToolkitTree:
+    """Read-only view of the toolkit at one commit. Text comes back with LF line endings."""
+
+    root: Path
+    source: str
+    ref: str
+    commit: str
+
+    def _path(self, relative: str) -> Path:
+        return self.root.joinpath(*PurePosixPath(relative).parts)
+
+    def exists(self, relative: str) -> bool:
+        return self._path(relative).exists()
+
+    def read(self, relative: str) -> bytes:
+        return normalize(self._path(relative).read_bytes())
+
+    def files_under(self, relative: str) -> list[str]:
+        """Files below `relative` (posix paths relative to it), sorted, skipping dotfiles and dot-folders."""
+        base = self._path(relative)
+        found = []
+        for folder, dirs, files in os.walk(base):
+            dirs[:] = sorted(d for d in dirs if not d.startswith("."))
+            for name in files:
+                if not name.startswith("."):
+                    found.append(Path(folder, name).relative_to(base).as_posix())
+        return sorted(found)
+
+
+def open_toolkit(cache: Path, source: str, ref: str, consumer_root: Path) -> ToolkitTree:
+    source = absolute_source(source, consumer_root)
+    commit = resolve(cache, source, ref)
+    return ToolkitTree(snapshot(cache, source, commit), source, ref, commit)
