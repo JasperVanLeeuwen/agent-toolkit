@@ -15,6 +15,7 @@ Last updated: 2026-12-23.
 | `add-seed-content` | `vendor add` / `vendor update`; the `core`, `workflow`, `testing`, `git`, `architecture-docs` and `openspec` fragments; the `reviewer` role; vendored `c4-architecture` (MIT, license included); consumer templates; validate checks for licenses, `core.md` and templates |
 | `add-claude-adapter` | `generate` for the Claude marketplace, plugin manifest and settings snippet (pinned to the release tag); `validate` checks for stale manifests, plugin-root paths and dated adapter notes; notes for Claude (with Superpowers) and `.agents`, and stubs for Codex, Cursor, Copilot and Gemini |
 | `add-mcp` (in review) | Neutral MCP definitions in `mcp/servers.json` (variables named, never values; `validate` refuses token-like strings); `install` merges selected servers into `.mcp.json`, owning only its own entries; `check` verifies them |
+| `add-superpowers-guidance` (in review) | Opt-in `superpowers` fragment: which Superpowers skill for each workflow step, and how the skills fit OpenSpec; `generate` adds pinned `recommended-plugins` to the Claude settings snippet (Superpowers `v7.1.0` from `obra/superpowers`); Superpowers recommended in the Claude notes and noted in the stubs |
 
 ## Still to do
 

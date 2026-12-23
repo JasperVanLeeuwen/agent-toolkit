@@ -47,3 +47,17 @@ for consumer repos. Versions follow semantic versioning; consumer repos pin a ta
   `mcpServers`; the repository's own servers are left alone. `check` verifies the owned entries.
   `install --adopt <name>` also takes MCP server names. No servers ship yet.
   Migration: none. Locks of consumers without MCP servers are unchanged.
+- Superpowers guidance: an opt-in `superpowers` instruction fragment names the Superpowers skill
+  for each workflow step and says how the skills fit the repository: where it uses OpenSpec, the
+  design and plan go into the OpenSpec change (`design.md`, `tasks.md`), not `docs/superpowers/`;
+  worktrees go where the Git rules say; `AGENTS.md` wins; without the skills, agents carry on and
+  do not ask for an install. Only this fragment may name Superpowers; agent product names stay
+  banned in all of them. The consumer template selects it.
+- `generate`: `[[tool.agent-toolkit.claude.recommended-plugins]]` entries (plugin, marketplace,
+  GitHub repository, ref) add pinned marketplaces and enabled plugins to the Claude settings
+  snippet. The toolkit recommends `superpowers@superpowers-dev` from `obra/superpowers` at
+  `v7.1.0`. The Claude notes recommend Superpowers; the Codex, Cursor, Copilot and Gemini notes
+  say it is available there.
+  Migration: opt-in. To use it, add `"superpowers"` to `instructions` in `.agents/toolkit.json`
+  and run `install`; Claude users may paste the new snippet entries. Anyone who already has
+  Superpowers from another marketplace must uninstall that copy first, or every skill loads twice.

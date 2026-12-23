@@ -12,9 +12,9 @@
 
 ## 3. Adapter notes, changelog and roadmap
 
-- [ ] 3.1 Rewrite the Superpowers section of `adapters/claude/README.md`: recommended, not required; the skill mapping; the `superpowers` fragment; the snippet entries (`superpowers-dev` is the repository's own marketplace, pinned to a release tag); that each person installs the plugin once and first removes a copy from another marketplace, or every skill loads twice; the Superpowers README link and the date read; refresh the shown snippet. Verify `validate` passes (dated notes, links)
-- [ ] 3.2 Add a Superpowers line to `adapters/codex`, `adapters/cursor`, `adapters/copilot` and `adapters/gemini` READMEs (available or not, link to its README, date read); verify each says it
-- [ ] 3.3 Add the `Unreleased` lines to `CHANGELOG.md` (with the opt-in migration note) and the change to `docs/roadmap.md`; verify by reading them
+- [x] 3.1 Rewrite the Superpowers section of `adapters/claude/README.md`: recommended, not required; the skill mapping; the `superpowers` fragment; the snippet entries (`superpowers-dev` is the repository's own marketplace, pinned to a release tag); that each person installs the plugin once and first removes a copy from another marketplace, or every skill loads twice; the Superpowers README link and the date read; refresh the shown snippet. Verify `validate` passes (dated notes, links)
+- [x] 3.2 Add a Superpowers line to `adapters/codex`, `adapters/cursor`, `adapters/copilot` and `adapters/gemini` READMEs (available or not, link to its README, date read); verify each says it
+- [x] 3.3 Add the `Unreleased` lines to `CHANGELOG.md` (with the opt-in migration note) and the change to `docs/roadmap.md`; verify by reading them
 
 ## 4. Evidence
 

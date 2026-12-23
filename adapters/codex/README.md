@@ -26,3 +26,10 @@ before building a generator.
 
 Candidate work for a real adapter: generate `.codex/agents/<role>.toml` from role briefs, and
 MCP tables from the neutral definitions (after `add-mcp`).
+
+## Superpowers
+
+Available for Codex: the Superpowers README lists the Codex app (official Codex plugin
+marketplace) and Codex CLI (`/plugins`). Superpowers checked: 2026-12-23, in its README
+(https://github.com/obra/superpowers). Install it as that README says; the commands change, so
+they are not copied here. The `superpowers` instruction fragment needs no change for this tool.
