@@ -7,8 +7,8 @@
 
 ## 2. Validate additions
 
-- [ ] 2.1 Write failing tests in `tests/test_validate.py` for a vendored folder without a license file, fragments without `core.md`, an `AGENTS.md` template without or with unbalanced markers, and a manifest template that fails to load or selects missing content; verify they fail
-- [ ] 2.2 Implement the checks in `agent_toolkit/validate.py`, sharing the license rule with `vendor.py`; verify the tests pass
+- [x] 2.1 Write failing tests in `tests/test_validate.py` for a vendored folder without a license file, fragments without `core.md`, an `AGENTS.md` template without or with unbalanced markers, and a manifest template that fails to load or selects missing content; verify they fail
+- [x] 2.2 Implement the checks in `agent_toolkit/validate.py`, sharing the license rule with `vendor.py`; verify the tests pass
 
 ## 3. Seed content
 
