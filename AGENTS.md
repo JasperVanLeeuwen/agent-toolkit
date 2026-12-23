@@ -39,10 +39,16 @@ only the standard library.
   `openspec*` or carry `metadata.author: openspec`. The OpenSpec skills in this repo's
   own `.claude/skills/` and `.agents/skills/` come from `openspec init`/`openspec update`;
   leave them alone. (ADR 0003)
-- **Generated files are never edited by hand.** `.claude-plugin/*.json` come from `generate`.
+- **Generated files are never edited by hand.** `.claude-plugin/*.json` and
+  `adapters/claude/settings.json` come from `generate`; run it after adding or removing a role
+  brief or changing the version. `validate` fails when they are stale.
+- **The repository root is the Claude plugin root.** Never add `hooks/`, `commands/`, `agents/`,
+  `output-styles/`, `bin/`, `monitors/`, `.mcp.json` or `.lsp.json` at the root: Claude would load
+  them into every user's plugin. `validate` enforces this.
 - **No secrets.** MCP definitions name environment variables, never values.
 - **Check the docs before touching an adapter.** Tool discovery paths change. Record the
-  official source URL and the date checked in `adapters/<tool>/README.md`.
+  official source URL and a `Docs checked: YYYY-MM-DD` line in `adapters/<tool>/README.md`;
+  `validate` enforces both.
 
 ## How to work
 

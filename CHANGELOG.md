@@ -31,3 +31,12 @@ for consumer repos. Versions follow semantic versioning; consumer repos pin a ta
   `architecture-docs` and `openspec`; the `reviewer` role brief; the `c4-architecture` skill,
   vendored from softaworks/agent-toolkit at `3027f20` (MIT, license included); consumer templates
   `templates/consumer/AGENTS.md` and `templates/consumer/toolkit.json`.
+- `generate`: writes the Claude plugin marketplace (`.claude-plugin/marketplace.json`, plugin
+  `team-workflow` at the repository root), its manifest (`.claude-plugin/plugin.json`, every role
+  brief as an agent) and a settings snippet (`adapters/claude/settings.json`) pinned to the release
+  tag, from `[tool.agent-toolkit.claude]` in `pyproject.toml`.
+- `validate` also fails on stale generated Claude files, on root paths Claude would load into the
+  plugin, and on adapter notes without a `Docs checked:` date and a source link.
+- Adapter notes: Claude (paths, scopes, installed copies vs. plugin, settings snippet, Superpowers
+  as an optional add-on), the generic `.agents/` target, and stubs for Codex, Cursor, Copilot and
+  Gemini with their checked paths.

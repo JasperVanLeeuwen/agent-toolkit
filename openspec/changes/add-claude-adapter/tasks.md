@@ -18,5 +18,5 @@
 
 ## 4. Wrap up
 
-- [ ] 4.1 `CHANGELOG.md`, `AGENTS.md` (generated files list) and `docs/roadmap.md` (`add-mcp` as its own item)
+- [x] 4.1 `CHANGELOG.md`, `AGENTS.md` (generated files list) and `docs/roadmap.md` (`add-mcp` as its own item)
 - [ ] 4.2 Run `python -m unittest` and `python agent-toolkit.py validate --strict` on Windows and in Docker on Linux (Python 3.11 and latest), and `openspec validate add-claude-adapter --strict`
