@@ -2,12 +2,12 @@
 
 ## 1. Remove the template
 
-- [ ] 1.1 Update the tests first and verify they fail:
+- [x] 1.1 Update the tests first and verify they fail:
   - `tests/test_release.py`: drop `ConsumerWorkflowTemplate`, and have the README Adoption test
     require `check` and forbid `templates/consumer/ci`;
   - `tests/test_migration_docs.py`: forbid `templates/consumer/ci` and `.github/workflows` in the
     guide and in the prompt.
-- [ ] 1.2 Delete `templates/consumer/ci/agent-toolkit.yml`. Update the README (Principle, Layout,
+- [x] 1.2 Delete `templates/consumer/ci/agent-toolkit.yml`. Update the README (Principle, Layout,
   Adoption step 5, the plugin paragraph), `docs/migrating.md` (Check and commit, Roll back) and
   `docs/pilot-migration-prompt.md` (step 7). Verify the tests pass.
 

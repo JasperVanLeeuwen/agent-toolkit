@@ -56,8 +56,8 @@ Steps
    move other rules to Conventions, and delete the empty section. The Superpowers rules are
    covered by the `superpowers` fragment: delete them, and keep only where this repository
    deliberately differs.
-7. Copy <toolkit>/templates/consumer/ci/agent-toolkit.yml to .github/workflows/agent-toolkit.yml.
-   Run python <toolkit>/agent-toolkit.py check and commit the migration as one change.
+7. Run python <toolkit>/agent-toolkit.py check and commit the migration as one change. Do not add
+   a CI workflow file.
 8. Show the evidence:
    - the output of check, with exit code 0;
    - both OpenSpec no-change commands from the guide's "Verify nothing was lost", printing

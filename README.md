@@ -2,7 +2,7 @@
 
 One place for the coding-agent setup that several repositories share: working instructions,
 skills (Agent Skills format), role briefs and MCP server definitions. It comes with a small
-Python tool that installs them into a consumer repository and fails CI when the installed copies
+Python tool that installs them into a consumer repository and reports when the installed copies
 drift.
 
 Requires Python 3.11 or later and git. Nothing else to install. MIT licensed.
@@ -14,12 +14,12 @@ Requires Python 3.11 or later and git. Nothing else to install. MIT licensed.
 - **Consumers hold generated copies only.**
   - `install` writes every toolkit file in a consumer repository from a pinned release, marks it
     as generated, and records its hash in a lock file.
-  - `check` fails in CI when any of them differs.
+  - `check` fails when any of them differs; run it before every merge.
   - A fix is made here, never in the copy.
 - **Consumers pin a release tag.** Upgrading is an explicit change you review: `upgrade <ref>`.
   Release tags never move.
-- **Rules that must hold are enforced outside the agent**, by `check` in CI, by `validate` and by
-  tests, not by asking the agent nicely.
+- **Rules that must hold are enforced outside the agent**, by `check`, `validate` and tests, not by
+  asking the agent nicely.
 - **Each consumer owns its facts.** Commands, architecture and conventions live in its own
   `AGENTS.md`, outside the block the toolkit manages.
 - **Standard library only.** `python agent-toolkit.py` runs from a checkout on Windows, macOS and
@@ -37,7 +37,7 @@ roles/              role briefs (roles/<name>.md), such as the reviewer
 mcp/                servers.json: neutral MCP server definitions (format in mcp/README.md)
 vendor/             vendor.json: where third-party content came from, and its license
 adapters/           per-tool notes (adapters/<tool>/README.md) and generated Claude files
-templates/consumer/ AGENTS.md, toolkit.json and ci/agent-toolkit.yml for consumer repos
+templates/consumer/ AGENTS.md and toolkit.json for consumer repos
 docs/               decision records (docs/adr/), roadmap
 tests/              unittest suite (python -m unittest)
 .claude-plugin/     generated: makes this repository a Claude plugin marketplace
@@ -100,9 +100,8 @@ instead.
 4. **Write your repository's facts** (commands, architecture, conventions) in `AGENTS.md` above
    the managed block. Then commit the manifest, the lock and the generated files together.
 
-5. **Check in CI.** Copy `templates/consumer/ci/agent-toolkit.yml` from the toolkit to
-   `.github/workflows/agent-toolkit.yml`. It reads the pin from your manifest, fetches that ref
-   with git, and runs `check`. It installs nothing. Locally, or in a git hook:
+5. **Run `check` before every merge**, by hand or in a git hook (such as `pre-push`) that your
+   repository sets up:
 
    ```sh
    python ~/agent-toolkit-v0.1.0/agent-toolkit.py check
@@ -123,7 +122,7 @@ agents as the `team-workflow` plugin, without `install`:
 On Claude Code 2.1.275 or later, one line does both:
 `/plugin install team-workflow --marketplace JasperVanLeeuwen/coding#v0.1.0`. To offer the plugin
 to everyone who opens a repository, merge `adapters/claude/settings.json` into its
-`.claude/settings.json`. The plugin carries no `AGENTS.md` instructions and is not checked by CI,
+`.claude/settings.json`. The plugin carries no `AGENTS.md` instructions and `check` cannot see it,
 so `install` stays the supported route. See `adapters/claude/README.md`.
 
 ## Upgrading

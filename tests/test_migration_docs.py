@@ -56,7 +56,7 @@ class Guide(unittest.TestCase):
 
     def test_names_the_steps_it_relies_on(self):
         for needle in ("--migrate-claude-md", "--adopt", "git diff --no-index", "## Migrated from CLAUDE.md",
-                       "superpowers", "templates/consumer/ci/agent-toolkit.yml", "agent-toolkit.py check",
+                       "superpowers", "agent-toolkit.py check",
                        "openspec update"):
             with self.subTest(needle=needle):
                 self.assertIn(needle, self.text)
@@ -75,6 +75,9 @@ class Guide(unittest.TestCase):
                 for option in options:
                     self.assertIn(option, out, f"{command} has no {option}")
 
+    def test_adds_no_ci_workflow(self):
+        for workflow in ("templates/consumer/ci", ".github/workflows"):
+            self.assertNotIn(workflow, self.text)
     def test_readme_links_the_guide(self):
         adoption = read("README.md").split("## Adoption", 1)[1].split("\n## ", 1)[0]
         self.assertIn("docs/migrating.md", adoption)
@@ -103,6 +106,9 @@ class PilotPrompt(unittest.TestCase):
             with self.subTest(name=name):
                 self.assertRegex(self.prompt, rf"`{re.escape(name)}`")
 
+    def test_adds_no_ci_workflow(self):
+        for workflow in ("templates/consumer/ci", ".github/workflows"):
+            self.assertNotIn(workflow, self.prompt)
     def test_stops_for_approval(self):
         stop = [line for line in self.prompt.splitlines() if re.search(r"(?i)\bstop\b", line)]
         joined = " ".join(stop).lower()

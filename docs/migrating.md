@@ -171,15 +171,13 @@ toolkit's definition and replace it with `--adopt <name>`.
 python <toolkit>/agent-toolkit.py check
 ```
 
-`check` must exit 0. Then add the consumer CI workflow: copy
-`<toolkit>/templates/consumer/ci/agent-toolkit.yml` to `.github/workflows/agent-toolkit.yml`. It
-fetches the pinned ref with git and runs `check` on every push and pull request.
+`check` must exit 0. Run it again before every later merge, by hand or in a git hook the repository
+sets up, so a hand edit to a generated file never lands.
 
 Commit everything in one change:
 - the manifest and the lock;
 - `AGENTS.md` and `CLAUDE.md`;
 - the generated skills, roles and `.mcp.json` entries;
-- the CI workflow;
 - the deleted hand copies, which are now generated.
 
 Review it as one diff.
@@ -206,8 +204,7 @@ Before merging, check each of these and put the results in the change descriptio
 
 - **Before merging**, abandon the branch and remove its worktree. Nothing outside it changed.
 - **After merging**, revert the merge commit. That restores the old `CLAUDE.md` and the hand
-  copies, and removes the manifest, the lock and the generated files. `check` and the CI workflow
-  go with them.
+  copies, and removes the manifest, the lock and the generated files.
 
 Later upgrades are one command, `python <toolkit>/agent-toolkit.py upgrade <ref>`; see the
 toolkit's README.
