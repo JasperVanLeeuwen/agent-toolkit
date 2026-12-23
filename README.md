@@ -38,7 +38,7 @@ mcp/                servers.json: neutral MCP server definitions (format in mcp/
 vendor/             vendor.json: where third-party content came from, and its license
 adapters/           per-tool notes (adapters/<tool>/README.md) and generated Claude files
 templates/consumer/ AGENTS.md and toolkit.json for consumer repos
-docs/               decision records (docs/adr/), roadmap
+docs/               decision records (docs/adr/), the C4 model (docs/architecture/), roadmap
 tests/              unittest suite (python -m unittest)
 .claude-plugin/     generated: makes this repository a Claude plugin marketplace
 ```

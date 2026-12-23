@@ -5,6 +5,13 @@ for consumer repos. Versions follow semantic versioning; consumer repos pin a ta
 
 ## Unreleased
 
+### Added
+
+- `docs/architecture/`: the toolkit's own C4 model in Mermaid. It has a system context, the
+  containers, components for the consumer commands and for the maintainer commands, and one
+  `install` run step by step. `tests/test_architecture.py` fails when the component diagrams and
+  `agent_toolkit/`'s modules disagree. No migration: `docs/` is not installed into consumers.
+
 ## v0.3.0 - 2026-12-23
 
 Tested: Windows 11 with Python 3.14 and 3.13; Linux (Docker) with Python 3.11 and 3.14.
