@@ -7,8 +7,8 @@
 
 ## 2. Validate additions
 
-- [ ] 2.1 Write failing tests in `tests/test_validate.py` for stale, missing and CRLF-but-current generated files, each reserved root path, and adapter READMEs without a date, with a bad date, without a link, and an adapter folder without a README; verify they fail
-- [ ] 2.2 Implement the checks in `agent_toolkit/validate.py`, reusing `generate`'s rendering; verify the tests pass
+- [x] 2.1 Write failing tests in `tests/test_validate.py` for stale, missing and CRLF-but-current generated files, each reserved root path, and adapter READMEs without a date, with a bad date, without a link, and an adapter folder without a README; verify they fail
+- [x] 2.2 Implement the checks in `agent_toolkit/validate.py`, reusing `generate`'s rendering; verify the tests pass
 
 ## 3. Adapter notes and generated files
 

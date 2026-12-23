@@ -12,8 +12,8 @@ def load_toolkit_pyproject(root: Path) -> dict:
     path = root / "pyproject.toml"
     message = (
         f"{root} is not the agent-toolkit repository (no pyproject.toml with "
-        'project.name = "agent-toolkit"). `validate` checks the toolkit itself; '
-        "consumer repos use `check`."
+        'project.name = "agent-toolkit"). This command works on the toolkit itself; '
+        "consumer repos use `install` and `check`."
     )
     if not path.is_file():
         raise UsageError(message)

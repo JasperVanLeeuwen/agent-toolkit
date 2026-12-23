@@ -4,7 +4,8 @@ Rules (see openspec/specs/toolkit-validation): skills follow the Agent Skills sp
 (https://agentskills.io/specification); no OpenSpec skills (ADR 0003); role briefs have
 frontmatter; links work where the content is installed; the standard library only (ADR 0002);
 vendored content records its provenance and carries its license; the `core` fragment and the
-consumer templates that `install` relies on exist and work.
+consumer templates that `install` relies on exist and work; the generated Claude plugin files
+are current and nothing at the root leaks into the plugin; adapter notes record their sources.
 """
 
 from __future__ import annotations
@@ -15,8 +16,10 @@ import os
 import re
 import sys
 from dataclasses import dataclass, field
+from datetime import date
 from pathlib import Path
 
+from agent_toolkit import generate
 from agent_toolkit.args import ArgumentParser, parse
 from agent_toolkit.errors import CheckFailed, UsageError
 from agent_toolkit.frontmatter import FrontmatterError, parse_frontmatter
@@ -118,6 +121,9 @@ def validate_tree(root: Path, pyproject: dict) -> Report:
     check_imports(report)
     check_vendor(report)
     check_templates(report)
+    check_claude_plugin(report, pyproject)
+    check_plugin_root(report)
+    check_adapters(report)
     return report
 
 
@@ -490,3 +496,59 @@ def check_templates(report: Report) -> None:
     for kind, name, relative in wanted:
         if not (report.root / relative).is_file():
             report.error(manifest_path, f'selects {kind} "{name}", but {relative} does not exist')
+
+
+# -- Claude plugin and adapter notes ---------------------------------------------------------
+
+# Loaded by Claude Code from a plugin's root, which is this repository's root
+# (code.claude.com/docs/en/plugins-reference, checked 2026-12-23).
+PLUGIN_ROOT_COMPONENTS = ("hooks", "commands", "agents", "output-styles", "bin", "monitors", ".mcp.json", ".lsp.json")
+DOCS_CHECKED = re.compile(r"^Docs checked: (\d{4}-\d{2}-\d{2})\s*$", re.MULTILINE)
+
+
+def check_claude_plugin(report: Report, pyproject: dict) -> None:
+    has_table = "claude" in pyproject.get("tool", {}).get("agent-toolkit", {})
+    if not has_table and not (report.root / ".claude-plugin").exists():
+        return
+    try:
+        files = generate.render(report.root, pyproject)
+    except UsageError as error:
+        report.error(report.root / "pyproject.toml", f"cannot generate the Claude plugin manifests: {error}")
+        return
+    for kind, path in generate.stale(report.root, files):
+        state = "is missing" if kind == "create" else "is out of date"
+        report.error(report.root / path, f"{state}; run `generate` and commit the result")
+
+
+def check_plugin_root(report: Report) -> None:
+    for name in PLUGIN_ROOT_COMPONENTS:
+        if (report.root / name).exists():
+            report.error(
+                report.root / name,
+                "the repository root is the Claude plugin root, so Claude Code would load this into the "
+                "plugin for every user; move it elsewhere",
+            )
+
+
+def check_adapters(report: Report) -> None:
+    folder = report.root / "adapters"
+    if not folder.is_dir():
+        return
+    for tool in sorted(p for p in folder.iterdir() if p.is_dir()):
+        readme = tool / "README.md"
+        if not readme.is_file():
+            report.error(tool, "every adapter needs a README.md recording its sources and the date checked")
+            continue
+        text = read_text(readme)
+        match = DOCS_CHECKED.search(text)
+        valid = False
+        if match:
+            try:
+                date.fromisoformat(match.group(1))
+                valid = True
+            except ValueError:
+                pass
+        if not valid:
+            report.error(readme, "needs a `Docs checked: YYYY-MM-DD` line with the date the tool's docs were read")
+        if "https://" not in text:
+            report.error(readme, "needs at least one https:// link to the tool's official docs")
