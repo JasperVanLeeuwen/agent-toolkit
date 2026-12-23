@@ -12,17 +12,11 @@ Last updated: 2026-12-23.
 | `add-cli-and-frontmatter` | Launcher with the Python 3.11 check, CLI dispatch, exit codes 0/1/2/3, YAML-subset frontmatter parser |
 | `add-validate` | `validate [--strict]`: Agent Skills rules, no OpenSpec skills, role briefs, links, standard library only, vendor provenance |
 | `add-install-and-check` | `install` and `check` for consumer repos: manifest and lock, git cache, generated-file markers, managed `AGENTS.md` block, `CLAUDE.md` import, OpenSpec content left alone, handover to the pinned version |
-| `add-seed-content` (in review) | `vendor add` / `vendor update`; the `core`, `workflow`, `testing`, `git`, `architecture-docs` and `openspec` fragments; the `reviewer` role; vendored `c4-architecture` (MIT, license included); consumer templates; validate checks for licenses, `core.md` and templates |
+| `add-seed-content` | `vendor add` / `vendor update`; the `core`, `workflow`, `testing`, `git`, `architecture-docs` and `openspec` fragments; the `reviewer` role; vendored `c4-architecture` (MIT, license included); consumer templates; validate checks for licenses, `core.md` and templates |
 
 ## Still to do
 
-### 1. Finish `add-seed-content`
-
-- Independent code review (`roles/reviewer.md`); so far only the author has reviewed it.
-- Merge into `main`, archive the change, and sync its specs (`vendored-content`, `seed-content`,
-  and the additions to `toolkit-validation`).
-
-### 2. Claude adapter (`add-claude-adapter`)
+### 1. Claude adapter (`add-claude-adapter`)
 
 - Check the current Claude Code docs for the exact JSON shape of `extraKnownMarketplaces` and
   `enabledPlugins` (https://code.claude.com/docs/en/settings-reference). Record the URL and the
@@ -41,7 +35,7 @@ Last updated: 2026-12-23.
 - Superpowers appears only in the Claude adapter notes, as an optional add-on and as "how
   Claude follows these rules". Nothing is vendored from it.
 
-### 3. Release preparation (`prepare-v0.1.0`)
+### 2. Release preparation (`prepare-v0.1.0`)
 
 - ADRs in `docs/adr/`:
   - 0001: neutral core with thin adapters. Alternatives: Claude plugins only, per-repo copies,
@@ -59,7 +53,7 @@ Last updated: 2026-12-23.
 - Set `pyproject.toml` to version `0.1.0`, add the CHANGELOG v0.1.0 entry, push to GitHub, and tag
   `v0.1.0`. Release tags are never moved.
 
-### 4. Pilot migration (`add-migration-guide`), after v0.1.0 is tagged
+### 3. Pilot migration (`add-migration-guide`), after v0.1.0 is tagged
 
 - `docs/migrating.md`: how to move a repo from hand-written `CLAUDE.md` rules and hand copies of
   skills to an installed toolkit.
@@ -73,9 +67,9 @@ Last updated: 2026-12-23.
 ## Known gaps
 
 - **Not yet tested on macOS**, and not on Python 3.11 on Windows (only 3.13 and 3.14 there).
-  Linux was tested in Docker on 3.11 and 3.14. The CI workflow in item 3 will cover all of these.
+  Linux was tested in Docker on 3.11 and 3.14. The CI workflow in item 2 will cover all of these.
 - **Nothing is pushed yet.** None of this work is on GitHub, so the source URL and the `v0.1.0`
-  ref in `templates/consumer/toolkit.json` do not resolve until item 3 pushes and tags.
+  ref in `templates/consumer/toolkit.json` do not resolve until item 2 pushes and tags.
 - **Edits to vendored files are not detected** unless `localChanges` records them.
   `vendor update` to the recorded commit shows such edits and undoes them; `validate` cannot see
   them. Possible fix: store a hash per vendored file.
