@@ -18,7 +18,7 @@
 
 ## 4. Evidence
 
-- [ ] 4.1 Run `python -m unittest`, `python agent-toolkit.py validate --strict` and `openspec validate add-superpowers-guidance --strict`; verify all pass and record their output
+- [x] 4.1 Run `python -m unittest`, `python agent-toolkit.py validate --strict` and `openspec validate add-superpowers-guidance --strict`; verify all pass and record their output
 
 ## Workflow follow-up
 
