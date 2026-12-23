@@ -2,8 +2,8 @@
 
 ## 1. Superpowers fragment
 
-- [ ] 1.1 Write failing tests in `tests/test_seed_content.py`: `superpowers` is a shipped fragment (exists, second-level headings); it names every skill in the `seed-content` "Superpowers module" scenario; it says `AGENTS.md` wins, puts the design and plan into the OpenSpec change and `tasks.md` rather than `docs/superpowers/`, points worktrees at the Git rules, and says to carry on without asking for an install when the skills are missing; agent product names appear in no fragment or role brief, and "Superpowers" only in `superpowers.md`; the consumer template selects `superpowers`, last. Verify they fail
-- [ ] 1.2 Write `instructions/superpowers.md` (absolute links only) and add `superpowers` last to `templates/consumer/toolkit.json`; verify the tests pass, including the template install-and-check test
+- [x] 1.1 Write failing tests in `tests/test_seed_content.py`: `superpowers` is a shipped fragment (exists, second-level headings); it names every skill in the `seed-content` "Superpowers module" scenario; it says `AGENTS.md` wins, puts the design and plan into the OpenSpec change and `tasks.md` rather than `docs/superpowers/`, points worktrees at the Git rules, and says to carry on without asking for an install when the skills are missing; agent product names appear in no fragment or role brief, and "Superpowers" only in `superpowers.md`; the consumer template selects `superpowers`, last. Verify they fail
+- [x] 1.2 Write `instructions/superpowers.md` (absolute links only) and add `superpowers` last to `templates/consumer/toolkit.json`; verify the tests pass, including the template install-and-check test
 
 ## 2. Recommended plugins in the settings snippet
 

@@ -9,8 +9,14 @@ from tests.consumer import ConsumerCase
 from tests.fixtures import GitRepo
 from tests.helpers import REPO_ROOT
 
-FRAGMENTS = ("core", "workflow", "testing", "git", "architecture-docs", "openspec")
-PRODUCTS = re.compile(r"\b(Claude|Codex|Cursor|Copilot|Gemini|Superpowers|Windsurf|Aider)\b")
+FRAGMENTS = ("core", "workflow", "testing", "git", "architecture-docs", "openspec", "superpowers")
+PRODUCTS = re.compile(r"\b(Claude|Codex|Cursor|Copilot|Gemini|Windsurf|Aider)\b")
+SUPERPOWERS_SKILLS = (
+    "brainstorming", "writing-plans", "executing-plans", "subagent-driven-development",
+    "test-driven-development", "systematic-debugging", "verification-before-completion",
+    "requesting-code-review", "receiving-code-review", "using-git-worktrees",
+    "finishing-a-development-branch",
+)
 C4_COMMIT = "3027f20f3181758385a1bb8c022d4041dfb4de84"
 
 
@@ -59,6 +65,33 @@ class Fragments(unittest.TestCase):
         self.assertIn(".openspec-target", text)
 
 
+class SuperpowersModule(unittest.TestCase):
+    def setUp(self):
+        self.text = read("instructions/superpowers.md")
+
+    def test_names_every_skill(self):
+        for skill in SUPERPOWERS_SKILLS:
+            with self.subTest(skill=skill):
+                self.assertIn(f"`{skill}`", self.text)
+
+    def test_agents_md_wins(self):
+        self.assertRegex(self.text, r"(?i)`AGENTS\.md` wins")
+
+    def test_openspec_holds_design_and_plan(self):
+        self.assertRegex(self.text, r"(?i)uses OpenSpec")
+        self.assertIn("`design.md`", self.text)
+        self.assertIn("`tasks.md`", self.text)
+        self.assertIn("`docs/superpowers/`", self.text)
+        self.assertRegex(self.text, r"(?i)archive")
+
+    def test_worktrees_follow_the_git_rules(self):
+        self.assertRegex(self.text, r"(?i)worktree.*Git rules|Git rules.*worktree")
+
+    def test_never_required(self):
+        self.assertRegex(self.text, r"(?i)not available")
+        self.assertRegex(self.text, r"(?i)do not (stop|ask)[^.]*install")
+
+
 class ToolNeutral(unittest.TestCase):
     def test_no_product_names_in_fragments_and_roles(self):
         paths = [REPO_ROOT / "instructions" / f"{name}.md" for name in FRAGMENTS]
@@ -67,6 +100,13 @@ class ToolNeutral(unittest.TestCase):
             with self.subTest(path=path.name):
                 found = PRODUCTS.findall(path.read_text(encoding="utf-8"))
                 self.assertEqual(found, [], f"{path.name} names {found}; put tool specifics in adapters/")
+
+    def test_superpowers_named_only_in_its_fragment(self):
+        paths = [REPO_ROOT / "instructions" / f"{name}.md" for name in FRAGMENTS if name != "superpowers"]
+        paths += sorted((REPO_ROOT / "roles").glob("*.md"))
+        for path in paths:
+            with self.subTest(path=path.name):
+                self.assertNotRegex(path.read_text(encoding="utf-8"), r"\bSuperpowers\b")
 
 
 class Reviewer(unittest.TestCase):
@@ -80,6 +120,13 @@ class Reviewer(unittest.TestCase):
         for topic in ("plan", "tests", "rules", "security", "changelog"):
             with self.subTest(topic=topic):
                 self.assertRegex(text.lower(), rf"\b{topic}\b")
+
+
+class ConsumerTemplate(unittest.TestCase):
+    def test_selects_every_fragment_with_superpowers_last(self):
+        manifest = json.loads(read("templates/consumer/toolkit.json"))
+        self.assertEqual(sorted(manifest["instructions"]), sorted(FRAGMENTS))
+        self.assertEqual(manifest["instructions"][-1], "superpowers")
 
 
 class VendoredC4(unittest.TestCase):
