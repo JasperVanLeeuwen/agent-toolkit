@@ -9,7 +9,7 @@ for consumer repos. Versions follow semantic versioning; consumer repos pin a ta
 
 - Instruction fragment `dependencies`: ask before adding a dependency, prefer the standard library
   or an existing one, pin versions and commit the lockfile, no unrelated upgrades, check the
-  licence, install from the official registry by exact name, copied code keeps its licence.
+  license, install from the official registry by exact name, copied code keeps its license.
 - Instruction fragment `decisions-and-changelog`: lasting decisions as ADRs in `docs/adr/`,
   superseded rather than rewritten (under OpenSpec a change's own decisions stay in `design.md`);
   a line under `## Unreleased` in `CHANGELOG.md` for every user-visible change.

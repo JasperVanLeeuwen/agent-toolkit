@@ -36,12 +36,13 @@ instructions.
 `instructions/dependencies.md` SHALL tell agents to ask before adding a dependency, preferring
 the standard library or one the project already has. Versions SHALL be pinned the project's way,
 with the lockfile committed in the same change, and no unrelated upgrades made on the side. A
-new dependency's licence SHALL be checked, and it SHALL be installed from the official registry
-by its exact name. Copied code SHALL keep its licence and a note of its source.
+new dependency's license SHALL be checked, and it SHALL be installed from the official registry
+(or the one the project configures) by its exact name. Copied code SHALL keep its license and a
+note of its source.
 
 #### Scenario: Agent wants a new package
 - **WHEN** an agent reads the installed dependencies module and wants to add a package
-- **THEN** it finds that it must ask first, check the licence, pin the version and commit the
+- **THEN** it finds that it must ask first, check the license, pin the version and commit the
   lockfile with the change
 
 ### Requirement: Decisions and changelog module

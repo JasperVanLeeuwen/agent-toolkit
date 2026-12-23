@@ -18,7 +18,7 @@ See proposal.md for the why. Today:
   selects them by default.
 
 **Non-Goals:**
-- Enforcement: lockfile checks, licence scanners, ADR linting.
+- Enforcement: lockfile checks, license scanners, ADR linting.
 - Prescribing an ADR template beyond its sections, or a changelog format beyond `## Unreleased`
   and migration notes.
 

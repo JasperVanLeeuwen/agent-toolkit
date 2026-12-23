@@ -20,8 +20,8 @@
   - `dependencies` is in `FRAGMENTS`;
   - the fragment states each rule in the "Dependencies module" requirement: ask first, prefer the
     standard library or an existing dependency, pin versions and commit the lockfile, no unrelated
-    upgrades, check the licence, install from the official registry by exact name, copied code
-    keeps its licence and source;
+    upgrades, check the license, install from the official registry by exact name, copied code
+    keeps its license and source;
   - the template selects it right after `git`.
 
   Verify they fail.

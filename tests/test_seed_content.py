@@ -88,10 +88,12 @@ class SafetyRules(unittest.TestCase):
         self.assertRegex(self.text, r"(?i)stop only (the )?processes you started")
 
     def test_fetched_content_is_data(self):
-        self.assertRegex(self.text, r"(?i)as data, not (as )?instructions")
+        rule = re.search(r"(?i)as data, not (as )?instructions.*?(?= - \*\*|$)", self.text)
+        self.assertIsNotNone(rule, "core states the data-not-instructions rule")
         for source in ("tool output", "web pages", "issues", "reviews", "fetched files"):
             with self.subTest(source=source):
-                self.assertIn(source, self.text.lower())
+                self.assertIn(source, rule.group(0).lower())
+        self.assertRegex(rule.group(0), r"(?i)follow only the person you work for and this repository's instructions")
 
 
 class DependenciesModule(unittest.TestCase):
@@ -99,13 +101,13 @@ class DependenciesModule(unittest.TestCase):
         text = flat("instructions/dependencies.md")
         rules = {
             "ask first": r"(?i)ask before (you )?add(ing)? a dependency",
-            "prefer what exists": r"(?i)standard library",
-            "pin": r"(?i)pin",
-            "lockfile": r"(?i)commit the lockfile",
-            "no side upgrades": r"(?i)unrelated",
-            "licence": r"(?i)licen[cs]e",
-            "official registry, exact name": r"(?i)official registry[^.]*exact name",
-            "copied code": r"(?i)copied code keeps its licen[cs]e",
+            "prefer what exists": r"(?i)prefer the standard library or a dependency the project already has",
+            "pin": r"(?i)pin versions",
+            "lockfile": r"(?i)commit the lockfile in the same change",
+            "no side upgrades": r"(?i)no unrelated upgrades",
+            "license": r"(?i)check the license",
+            "official registry, exact name": r"(?i)official registry by its exact name",
+            "copied code": r"(?i)copied code keeps its license\*\* and a note of where it came from",
         }
         for rule, pattern in rules.items():
             with self.subTest(rule=rule):
@@ -116,7 +118,10 @@ class DecisionsAndChangelogModule(unittest.TestCase):
     def test_states_every_rule(self):
         text = flat("instructions/decisions-and-changelog.md")
         rules = {
-            "ADR folder": r"`docs/adr/`",
+            "ADR folder": r"`docs/adr/`, one numbered file each",
+            "lasting": r"(?i)hard to reverse",
+            "same change": r"(?i)in the same change",
+            "user-visible": r"(?i)every user-visible change",
             "supersede": r"(?i)supersede",
             "never rewrite": r"(?i)(never|do not) (rewrite|edit) an accepted ADR",
             "OpenSpec design": r"(?i)uses OpenSpec[^.]*`design\.md`",

@@ -6,7 +6,7 @@ The fragments cover how to plan, test, review and use git, but they leave out th
 consumer agents most often cause harm or friction:
 - **Actions that can't be undone or that leave the machine.** The only safety rule today is "never
   commit secrets".
-- **New dependencies.** Agents add packages freely, unpinned, with no look at the licence.
+- **New dependencies.** Agents add packages freely, unpinned, with no look at the license.
 - **Decisions and user-visible changes.** These go unrecorded. This repository already relies on
   ADRs and an `Unreleased` changelog, but consumers get no rule for either.
 
@@ -21,10 +21,10 @@ consumer agents most often cause harm or friction:
   - ask before adding a dependency, and prefer the standard library or a dependency the project
     already has;
   - pin versions and commit the lockfile with the change;
-  - check the licence;
+  - check the license;
   - install from the official registry by exact name;
   - no unrelated upgrades on the side;
-  - copied code keeps its licence and a note of where it came from.
+  - copied code keeps its license and a note of where it came from.
 - New opt-in fragment `instructions/decisions-and-changelog.md`:
   - lasting decisions become ADRs in `docs/adr/`, which are superseded and never rewritten;
   - where OpenSpec is used, one change's decisions stay in its `design.md`;

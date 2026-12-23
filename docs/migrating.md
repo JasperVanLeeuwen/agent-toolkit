@@ -57,7 +57,8 @@ Edit `.agents/toolkit.json`:
   - Drop `openspec` if the repository doesn't use OpenSpec.
   - Drop `dependencies` if it has no third-party dependencies to manage.
   - Drop `architecture-docs` if it keeps no C4 model in `docs/architecture/`.
-  - Drop `decisions-and-changelog` if it keeps no ADRs and no changelog.
+  - Drop `decisions-and-changelog` if it keeps no ADRs and no changelog. If it keeps only one,
+    keep the fragment and say in Conventions which one it does not keep.
   - Drop `superpowers` if its agents shouldn't use the Superpowers skills.
 
   `core` is always installed.
@@ -133,7 +134,7 @@ What each fragment covers:
 | `workflow` | Plan before building (an OpenSpec change where it is used); find the root cause of bugs; small focused changes; review before merge or archive |
 | `testing` | Failing test first; test behaviour, not implementation; reliable tests; show the test output |
 | `git` | Work in a worktree outside the repository, never on the main branch; small commits; no history rewriting or tag moving; no hook bypassing; merge only after review and when the owner asks |
-| `dependencies` | Ask before adding a dependency; prefer the standard library or an existing one; pin and commit the lockfile; no unrelated upgrades; check the licence; official registry, exact name; copied code keeps its licence and source |
+| `dependencies` | Ask before adding a dependency; prefer the standard library or an existing one; pin and commit the lockfile; no unrelated upgrades; check the license; official registry, exact name; copied code keeps its license and source |
 | `architecture-docs` | The C4 model in `docs/architecture/` in Mermaid, updated in the same change as the code; diagrams show what exists |
 | `decisions-and-changelog` | Lasting decisions as ADRs in `docs/adr/`, superseded rather than rewritten (a change's own decisions stay in its `design.md` under OpenSpec); a line under `## Unreleased` in `CHANGELOG.md` for every user-visible change, with migration notes |
 | `openspec` | The OpenSpec workflow; OpenSpec's skills and marker files are never edited, copied or deleted; `openspec update` refreshes them |
