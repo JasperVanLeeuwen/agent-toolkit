@@ -61,7 +61,7 @@
   - move `## Unreleased` to `## v0.2.0 - <date>`, adding this change's lines;
   - mark `add-superpowers-guidance` and this change done in the roadmap, record `v0.1.0` as
     published, and update the known gaps.
-- [ ] 5.2 Run `python -m unittest` and `validate --strict` on Windows (3.14 and 3.13) and in
+- [x] 5.2 Run `python -m unittest` and `validate --strict` on Windows (3.14 and 3.13) and in
   Docker on Linux (3.11 and 3.14). Run `openspec validate add-migration-guide --strict`. Write
   the results into the `v0.2.0` `Tested:` line, naming macOS and Windows 3.11 as not run.
 
