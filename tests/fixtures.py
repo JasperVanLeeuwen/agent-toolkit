@@ -89,8 +89,8 @@ class TreeCase(unittest.TestCase):
             repo.commit(files, "initial", tag=tag)
         return repo
 
-    def cli(self, root, *argv, commands=None):
+    def cli(self, root, *argv, commands=None, env=None):
         """Runs `agent-toolkit <argv>` with cwd=root; returns (exit code, stdout, stderr)."""
-        io = CapturedIo(cwd=root)
+        io = CapturedIo(cwd=root, env=env)
         code = run(list(argv), io, commands=commands or DEFAULT_COMMANDS)
         return code, io.out(), io.err()
