@@ -7,6 +7,28 @@ for consumer repos. Versions follow semantic versioning; consumer repos pin a ta
 
 ### Added
 
+- Superpowers guidance: an opt-in `superpowers` instruction fragment names the Superpowers skill
+  for each workflow step and says how the skills fit the repository: where it uses OpenSpec, the
+  design and plan go into the OpenSpec change (`design.md`, `tasks.md`), not `docs/superpowers/`;
+  worktrees go where the Git rules say; `AGENTS.md` wins; without the skills, agents carry on and
+  do not ask for an install. Only this fragment may name Superpowers; agent product names stay
+  banned in all of them. The consumer template selects it.
+- `generate`: `[[tool.agent-toolkit.claude.recommended-plugins]]` entries (plugin, marketplace,
+  GitHub repository, ref) add pinned marketplaces and enabled plugins to the Claude settings
+  snippet. The toolkit recommends `superpowers@superpowers-dev` from `obra/superpowers` at
+  `v7.1.0`. The Claude notes recommend Superpowers; the Codex, Cursor, Copilot and Gemini notes
+  say it is available there.
+  Migration: opt-in, from the first release after v0.1.0 (v0.1.0 does not have the fragment). To
+  use it, add `"superpowers"` to `instructions` in `.agents/toolkit.json` and run `install`;
+  Claude users may paste the new snippet entries. Anyone who already has Superpowers from another
+  marketplace must uninstall that copy first, or every skill loads twice.
+
+## v0.1.0 - 2026-12-23
+
+First release.
+
+### Added
+
 - Repository scaffold: license, project metadata, agent instructions, OpenSpec setup.
 - `agent-toolkit` launcher (Python 3.11+), `--help`, `--version`, exit codes 0/1/2/3.
 - Frontmatter parser for the YAML subset skills use; unsupported YAML is refused with its line.
@@ -47,17 +69,24 @@ for consumer repos. Versions follow semantic versioning; consumer repos pin a ta
   `mcpServers`; the repository's own servers are left alone. `check` verifies the owned entries.
   `install --adopt <name>` also takes MCP server names. No servers ship yet.
   Migration: none. Locks of consumers without MCP servers are unchanged.
-- Superpowers guidance: an opt-in `superpowers` instruction fragment names the Superpowers skill
-  for each workflow step and says how the skills fit the repository: where it uses OpenSpec, the
-  design and plan go into the OpenSpec change (`design.md`, `tasks.md`), not `docs/superpowers/`;
-  worktrees go where the Git rules say; `AGENTS.md` wins; without the skills, agents carry on and
-  do not ask for an install. Only this fragment may name Superpowers; agent product names stay
-  banned in all of them. The consumer template selects it.
-- `generate`: `[[tool.agent-toolkit.claude.recommended-plugins]]` entries (plugin, marketplace,
-  GitHub repository, ref) add pinned marketplaces and enabled plugins to the Claude settings
-  snippet. The toolkit recommends `superpowers@superpowers-dev` from `obra/superpowers` at
-  `v7.1.0`. The Claude notes recommend Superpowers; the Codex, Cursor, Copilot and Gemini notes
-  say it is available there.
-  Migration: opt-in. To use it, add `"superpowers"` to `instructions` in `.agents/toolkit.json`
-  and run `install`; Claude users may paste the new snippet entries. Anyone who already has
-  Superpowers from another marketplace must uninstall that copy first, or every skill loads twice.
+- `init`: writes a starting `.agents/toolkit.json` from the running release's template, pinning
+  that release; `--source` and `--ref` override it. It never overwrites an existing manifest.
+- `upgrade <ref>`: sets the manifest's `ref` and reinstalls in one step, with the new ref's own
+  code. If `install` refuses or fails, the manifest is left as it was. Only the `ref` value
+  changes in the file. `--dry-run` changes nothing; `install`'s options are passed on.
+- `templates/consumer/ci/agent-toolkit.yml`: a GitHub Actions workflow for consumers. It fetches
+  the pinned ref with git and runs `check`, and installs nothing.
+- CI for the toolkit: tests and `validate --strict` on Windows, macOS and Linux, with Python 3.11
+  and the latest Python.
+- `validate` also fails when the manifest template does not pin `v<version>`.
+- Decision records `docs/adr/0001` (neutral core with thin adapters), `0002` (Python standard
+  library only) and `0003` (OpenSpec skills stay out), and the README.
+
+### Fixed
+
+- `--help` on a command with required arguments (`vendor add`, `vendor update`) printed a usage
+  error instead of the help.
+
+### Migration
+
+None: this is the first release.

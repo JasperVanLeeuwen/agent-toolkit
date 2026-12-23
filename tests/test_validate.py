@@ -353,7 +353,7 @@ TEMPLATE_OK = "# Repo\n\n<!-- agent-toolkit:begin -->\n<!-- agent-toolkit:end --
 
 
 def manifest_template(**changes):
-    data = {"source": "https://example.invalid/toolkit.git", "ref": "v0.1.0", "instructions": ["core"],
+    data = {"source": "https://example.invalid/toolkit.git", "ref": "v0.0.0", "instructions": ["core"],
             "skills": ["c4-architecture"], "roles": ["reviewer"], "mcp": [], "targets": ["agents", "claude"]}
     data.update(changes)
     return json.dumps(data, indent=2) + "\n"
@@ -394,6 +394,23 @@ class Templates(ValidateCase):
                 text = manifest_template(**{key: value})
                 _, out, _ = self.validate(self.files(**{"templates/consumer/toolkit.json": text}))
                 self.assertProblem(out, "templates/consumer/toolkit.json", "error", missing)
+
+    def test_manifest_template_pins_another_release(self):
+        files = self.files(**{"templates/consumer/toolkit.json": manifest_template(ref="v0.1.0"),
+                              "pyproject.toml": TOOLKIT_PYPROJECT.replace('"0.0.0"', '"0.2.0"')})
+        code, out, _ = self.validate(files)
+        self.assertEqual(code, 1, out)
+        self.assertProblem(out, "templates/consumer/toolkit.json", "error", "v0.1.0")
+        self.assertProblem(out, "templates/consumer/toolkit.json", "error", "v0.2.0")
+
+    def test_manifest_template_pins_a_branch(self):
+        _, out, _ = self.validate(self.files(**{"templates/consumer/toolkit.json": manifest_template(ref="main")}))
+        self.assertProblem(out, "templates/consumer/toolkit.json", "error", "v0.0.0")
+
+    def test_manifest_template_pins_this_release(self):
+        files = self.files(**{"templates/consumer/toolkit.json": manifest_template(ref="v0.2.0"),
+                              "pyproject.toml": TOOLKIT_PYPROJECT.replace('"0.0.0"', '"0.2.0"')})
+        self.assertClean(files)
 
 
 class ClaudePlugin(ValidateCase):

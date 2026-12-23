@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -41,9 +42,14 @@ class Lock:
 
 def load_manifest(path: Path) -> Manifest:
     if not path.is_file():
-        raise UsageError(f"no manifest at {path}; create it (see templates/consumer/toolkit.json in the toolkit)")
+        raise UsageError(f"no manifest at {path}; create it with `init` (or see templates/consumer/toolkit.json)")
+    return parse_manifest(path.read_text(encoding="utf-8"), path)
+
+
+def parse_manifest(text: str, path) -> Manifest:
+    """The manifest in `text`; `path` only names it in errors."""
     try:
-        data = json.loads(path.read_text(encoding="utf-8"))
+        data = json.loads(text)
     except json.JSONDecodeError as error:
         raise UsageError(f"{path} is not valid JSON: {error.msg} (line {error.lineno})") from None
     if not isinstance(data, dict):
@@ -150,3 +156,31 @@ def dump_lock(lock: Lock) -> bytes:
     if lock.mcp_servers:  # only when owned, so locks without MCP keep their bytes
         data["mcpServers"] = dict(sorted(lock.mcp_servers.items()))
     return (json.dumps(data, indent=2, sort_keys=True, ensure_ascii=False) + "\n").encode("utf-8")
+
+
+_JSON_STRING = r'"(?:[^"\\]|\\.)*"'
+
+
+def set_json_string(text: str, key: str, value: str) -> tuple[str, bool]:
+    """`text` (a JSON object) with the top-level `key` set to the string `value`.
+
+    Only that value's characters change, so the file keeps its layout, key order and line
+    endings. Returns (new text, reformatted): when no single in-place edit gives exactly the
+    wanted object, the whole object is written again with two-space indents instead.
+    """
+    wanted = dict(json.loads(text), **{key: value})
+    pattern = re.compile(rf'("{re.escape(key)}"\s*:\s*){_JSON_STRING}')
+    new_value = json.dumps(value, ensure_ascii=False)
+    candidates = []
+    for match in pattern.finditer(text):
+        edited = text[: match.start()] + match.group(1) + new_value + text[match.end():]
+        try:
+            if json.loads(edited) == wanted:
+                candidates.append(edited)
+        except json.JSONDecodeError:
+            continue
+    if len(candidates) == 1:
+        return candidates[0], False
+    newline = "\r\n" if "\r\n" in text else "\n"
+    dumped = json.dumps(wanted, indent=2, ensure_ascii=False) + "\n"
+    return dumped.replace("\n", newline), True

@@ -201,3 +201,16 @@ prefix (such as `ghp_`, `github_pat_`, `sk-`, `xoxb-`, `AKIA`) or a private-key 
 #### Scenario: Manifest template selects a missing server
 - **WHEN** the manifest template selects an MCP server that `mcp/servers.json` does not define
 - **THEN** `validate` reports an error naming the template and the server
+
+### Requirement: Manifest template pins the current release
+When `templates/consumer/toolkit.json` exists, `validate` SHALL report an error unless its `ref`
+is `v<project.version>`, using the version in `pyproject.toml`. A release then always ships a
+template, and so an `init`, that pins that same release.
+
+#### Scenario: Template pins an older release
+- **WHEN** `pyproject.toml` says `0.2.0` and the manifest template has `"ref": "v0.1.0"`
+- **THEN** `validate` reports an error naming the template, its ref and `v0.2.0`
+
+#### Scenario: Template matches
+- **WHEN** `pyproject.toml` says `0.1.0` and the manifest template has `"ref": "v0.1.0"`
+- **THEN** `validate` reports no error for the template's ref

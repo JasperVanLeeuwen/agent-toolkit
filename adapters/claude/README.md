@@ -79,8 +79,9 @@ claude plugin install team-workflow@agent-toolkit
 ```
 
 For everyone in one repository, paste `adapters/claude/settings.json` (generated, pinned to the
-tag of the toolkit version it ships in) into that repository's `.claude/settings.json`. For
-v0.1.0 it reads:
+tag of the toolkit version it ships in) into that repository's `.claude/settings.json`. It
+reads as below, with that release's tag in place of `v0.1.0`. The `superpowers-dev` entries are
+new after v0.1.0; the v0.1.0 snippet has only the toolkit's own entries.
 
 ```json
 {

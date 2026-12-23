@@ -1,0 +1,33 @@
+# Tests and validates the toolkit on every platform it supports. No install step: the toolkit
+# and its tests use only the Python standard library.
+#
+# Action versions checked 2026-12-23 on their release pages: actions/checkout v7.0.1 and
+# actions/setup-python v7.1.0. "3.x" asks setup-python for the latest stable Python 3.
+
+name: ci
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: ${{ matrix.os }}, Python ${{ matrix.python }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        python: ["3.11", "3.x"]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python --version
+      - run: python -m unittest
+      - run: python agent-toolkit.py validate --strict

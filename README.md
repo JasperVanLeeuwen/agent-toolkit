@@ -1,7 +1,216 @@
 # agent-toolkit
 
-A tool-neutral source of truth for coding-agent setup: shared instructions, skills,
-role briefs and MCP definitions, plus a standard-library-only Python installer and drift
-checker that put them into consumer repos.
+One place for the coding-agent setup that several repositories share: working instructions,
+skills (Agent Skills format), role briefs and MCP server definitions. It comes with a small
+Python tool that installs them into a consumer repository and fails CI when the installed copies
+drift.
 
-Status: under construction towards v0.1.0. Requires Python 3.11 or later.
+Requires Python 3.11 or later and git. Nothing else to install. MIT licensed.
+
+## Principle
+
+- **Content lives once, here, in tool-neutral formats.** Each agent tool gets a thin adapter that
+  points at the content or is generated from it. ([ADR 0001](docs/adr/0001-neutral-core-with-thin-adapters.md))
+- **Consumers hold generated copies only.**
+  - `install` writes every toolkit file in a consumer repository from a pinned release, marks it
+    as generated, and records its hash in a lock file.
+  - `check` fails in CI when any of them differs.
+  - A fix is made here, never in the copy.
+- **Consumers pin a release tag.** Upgrading is an explicit change you review: `upgrade <ref>`.
+  Release tags never move.
+- **Rules that must hold are enforced outside the agent**, by `check` in CI, by `validate` and by
+  tests, not by asking the agent nicely.
+- **Each consumer owns its facts.** Commands, architecture and conventions live in its own
+  `AGENTS.md`, outside the block the toolkit manages.
+- **Standard library only.** `python agent-toolkit.py` runs from a checkout on Windows, macOS and
+  Linux, with no packages. ([ADR 0002](docs/adr/0002-python-standard-library-only.md))
+- **OpenSpec's own skills are never touched.** ([ADR 0003](docs/adr/0003-openspec-skills-stay-out.md))
+
+## Layout
+
+```
+agent-toolkit.py    launcher: checks the Python version, then runs agent_toolkit.cli
+agent_toolkit/      init, install, upgrade, check, validate, vendor, generate
+instructions/       AGENTS.md fragments; core.md is always installed
+skills/             skills in the Agent Skills format (skills/<name>/SKILL.md)
+roles/              role briefs (roles/<name>.md), such as the reviewer
+mcp/                servers.json: neutral MCP server definitions (format in mcp/README.md)
+vendor/             vendor.json: where third-party content came from, and its license
+adapters/           per-tool notes (adapters/<tool>/README.md) and generated Claude files
+templates/consumer/ AGENTS.md, toolkit.json and ci/agent-toolkit.yml for consumer repos
+docs/               decision records (docs/adr/), roadmap
+tests/              unittest suite (python -m unittest)
+.claude-plugin/     generated: makes this repository a Claude plugin marketplace
+```
+
+In a consumer repository, after `install`:
+
+```
+.agents/toolkit.json        the manifest: source, pinned ref, what to install (yours to edit)
+.agents/toolkit.lock.json   the lock: the commit and a hash of every generated file (generated)
+AGENTS.md                   your facts, then the managed block between agent-toolkit markers
+CLAUDE.md                   imports @AGENTS.md (target "claude")
+.agents/skills/, .agents/roles/       target "agents"
+.claude/skills/, .claude/agents/      target "claude"
+.mcp.json                   only the selected servers' entries are managed (target "claude")
+```
+
+## Adoption
+
+1. **Fetch the toolkit at the release you want.** Put it anywhere outside your repository. This
+   copy only runs the commands; `install` fetches the pinned ref into its own cache.
+
+   ```sh
+   git clone --quiet --depth 1 --branch v0.1.0 https://github.com/JasperVanLeeuwen/coding.git ~/agent-toolkit-v0.1.0
+   ```
+
+   The examples below write `python ~/agent-toolkit-v0.1.0/agent-toolkit.py`. On Windows,
+   `py` works in place of `python`. In Windows PowerShell, write `$HOME` instead of `~`.
+
+2. **Write the manifest**, in the root of your repository:
+
+   ```sh
+   python ~/agent-toolkit-v0.1.0/agent-toolkit.py init
+   ```
+
+   This writes `.agents/toolkit.json`. It pins the release you ran it from and selects all the
+   shipped instructions, the `c4-architecture` skill, the `reviewer` role and both targets
+   (`agents`, `claude`). Remove what you don't want. List MCP servers from `mcp/servers.json`
+   under `mcp`. `--source` and `--ref` pin another source or ref.
+
+3. **Install**, after a preview:
+
+   ```sh
+   python ~/agent-toolkit-v0.1.0/agent-toolkit.py install --dry-run
+   python ~/agent-toolkit-v0.1.0/agent-toolkit.py install
+   ```
+
+   - **Your `AGENTS.md` and `CLAUDE.md`.** `install` creates `AGENTS.md` from the template, or
+     adds the managed block to yours. If you already have a `CLAUDE.md` with content, choose
+     `--migrate-claude-md` (move its content into `AGENTS.md`) or `--keep-claude-md` (keep it
+     and add the `@AGENTS.md` import).
+   - **Hand copies of a selected skill or role.** These are refused until you pass
+     `--adopt <name>`, which shows the diff first.
+   - **OpenSpec skills and marker files.** They are left alone.
+
+4. **Write your repository's facts** (commands, architecture, conventions) in `AGENTS.md` above
+   the managed block. Then commit the manifest, the lock and the generated files together.
+
+5. **Check in CI.** Copy `templates/consumer/ci/agent-toolkit.yml` from the toolkit to
+   `.github/workflows/agent-toolkit.yml`. It reads the pin from your manifest, fetches that ref
+   with git, and runs `check`. It installs nothing. Locally, or in a git hook:
+
+   ```sh
+   python ~/agent-toolkit-v0.1.0/agent-toolkit.py check
+   ```
+
+   `check` exits 1 when a generated file, the managed block, the `CLAUDE.md` import, a managed
+   `.mcp.json` entry or the lock differs from what the pinned commit produces. To change a
+   generated file, change it here in the toolkit, release, and upgrade.
+
+**Claude plugin (optional, per user).** Claude Code users can also get the skills and the role
+agents as the `team-workflow` plugin, without `install`:
+
+```
+/plugin marketplace add JasperVanLeeuwen/coding#v0.1.0
+/plugin install team-workflow@agent-toolkit
+```
+
+On Claude Code 2.1.275 or later, one line does both:
+`/plugin install team-workflow --marketplace JasperVanLeeuwen/coding#v0.1.0`. To offer the plugin
+to everyone who opens a repository, merge `adapters/claude/settings.json` into its
+`.claude/settings.json`. The plugin carries no `AGENTS.md` instructions and is not checked by CI,
+so `install` stays the supported route. See `adapters/claude/README.md`.
+
+## Upgrading
+
+```sh
+git clone --quiet --depth 1 --branch v0.2.0 https://github.com/JasperVanLeeuwen/coding.git ~/agent-toolkit-v0.2.0
+python ~/agent-toolkit-v0.2.0/agent-toolkit.py upgrade v0.2.0 --dry-run
+python ~/agent-toolkit-v0.2.0/agent-toolkit.py upgrade v0.2.0
+```
+
+`upgrade <ref>` sets `ref` in the manifest and reinstalls from it, in one step:
+- **Whose code runs.** The new ref's own code does the install, whichever toolkit copy you start
+  it from.
+- **When it refuses or fails.** The manifest is left exactly as it was. That happens, for
+  example, when a generated file was edited by hand or the ref doesn't exist. `install`'s
+  options (`--adopt`, `--migrate-claude-md`, `--keep-claude-md`, `--manifest`, `--cache-dir`) are
+  passed on.
+- **What changes in the manifest.** Only the `ref` value; your formatting stays.
+
+Before you commit, read the [changelog](CHANGELOG.md) entries between the two releases for
+migration notes. Then commit the manifest, lock and generated files as one change, so the review
+shows exactly what the upgrade does.
+
+## Adding a skill
+
+1. Work in a git worktree of this repository, plan the change with OpenSpec, and write tests
+   first (see `AGENTS.md`).
+2. Create `skills/<name>/SKILL.md`. `<name>` is lowercase letters, digits and hyphens, matches
+   the folder, and does not start with `openspec`. The frontmatter needs `name` and a
+   `description` that says what the skill does and when to use it ("Use when ..."). Only the
+   YAML subset the parser accepts is allowed; `validate` names the line of anything else.
+   Supporting files go beside `SKILL.md` and are linked with relative links.
+3. Run `python agent-toolkit.py validate --strict` and `python -m unittest`.
+4. To offer the skill to new consumers, add it to `templates/consumer/toolkit.json`. Existing
+   consumers add it to their own manifest's `skills` list.
+5. Add a line to `CHANGELOG.md` under `## Unreleased`.
+
+Role briefs work the same way under `roles/<name>.md`. After adding or removing one, run
+`python agent-toolkit.py generate`, which updates the Claude plugin manifest.
+
+## Vendoring a skill
+
+To bring in a skill from another repository, check its license first, then:
+
+```sh
+python agent-toolkit.py vendor add <name> --source <git-url> --subpath <folder> --commit <sha-or-tag> --license <SPDX-id>
+```
+
+- **What it copies.** The folder at that commit goes to `skills/<name>/` (or `--path`). If the
+  folder has no license file, the upstream root license file is copied in.
+- **What it records.** The full commit, the source, the subpath and the license go in
+  `vendor/vendor.json`.
+- **What it shows.** The diff and the upstream license line. `--dry-run` shows them and writes
+  nothing.
+
+To move to a newer upstream commit:
+
+```sh
+python agent-toolkit.py vendor update <name> --commit <sha-or-tag>
+```
+
+Don't edit vendored files in place. If a local change is unavoidable, record it in that entry's
+`localChanges` in `vendor/vendor.json`. `vendor update` then refuses to overwrite it unless you
+pass `--force`. `validate` checks every vendored entry's fields and license file.
+
+## Adding an adapter
+
+An adapter tells one agent tool where the neutral content is.
+
+1. **Check the tool's current official docs** for where it discovers instructions, skills, MCP
+   config and settings. These paths change.
+2. **Write `adapters/<tool>/README.md`.** List the paths, what the tool reads by itself, and what
+   it needs from a consumer. Include a `Docs checked: YYYY-MM-DD` line and an HTTPS link to
+   each source. `validate` requires both.
+3. **If the tool reads files the toolkit must write,** add a target:
+   - add it to `TARGETS` in `agent_toolkit/manifest.py`;
+   - give it its paths in the install plan;
+   - test it with the OpenSpec fixture unchanged;
+   - document the target in the adapter notes and in the changelog.
+
+   If the tool reads `AGENTS.md` or `.agents/skills/` already, the notes are the whole adapter.
+4. **If it needs a generated file in this repository,** as Claude's plugin manifests are, extend
+   `generate`. Don't commit a hand-written copy; `validate` fails when a generated file is stale.
+
+The repository root is also the Claude plugin root. Never add `hooks/`, `commands/`, `agents/`,
+`output-styles/`, `bin/`, `monitors/`, `.mcp.json` or `.lsp.json` there: Claude would load them
+into every user's plugin. `validate` enforces this.
+
+## Development
+
+Run the tests with `python -m unittest` and the content checks with
+`python agent-toolkit.py validate --strict`. CI runs both on Windows, macOS and Linux with Python
+3.11 and the latest Python. `AGENTS.md` has the rules for changing this repository. The
+`docs/roadmap.md` file lists what is planned and the known gaps.
