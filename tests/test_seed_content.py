@@ -3,6 +3,7 @@
 import json
 import re
 import shutil
+import tomllib
 import unittest
 
 from tests.consumer import ConsumerCase
@@ -17,6 +18,7 @@ SUPERPOWERS_SKILLS = (
     "requesting-code-review", "receiving-code-review", "using-git-worktrees",
     "finishing-a-development-branch",
 )
+RELEASE = "v" + tomllib.loads((REPO_ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]["version"]
 C4_COMMIT = "3027f20f3181758385a1bb8c022d4041dfb4de84"
 
 
@@ -170,11 +172,11 @@ class InstallsIntoAConsumer(ConsumerCase):
         self.toolkit = GitRepo(self.make_tree({}, toolkit=False))
         for folder in self.CONTENT:
             shutil.copytree(REPO_ROOT / folder, self.toolkit.path / folder)
-        self.toolkit.commit({}, "seed content", tag="v0.1.0")
+        self.toolkit.commit({}, "seed content", tag=RELEASE)
 
     def test_template_manifest_installs_and_checks(self):
         manifest = json.loads(read("templates/consumer/toolkit.json"))
-        self.assertEqual(manifest["ref"], "v0.1.0")
+        self.assertEqual(manifest["ref"], RELEASE)
         manifest["source"] = str(self.toolkit.path)
         root = self.make_tree({".agents/toolkit.json": json.dumps(manifest, indent=2) + "\n"}, toolkit=False)
         self.install(root)

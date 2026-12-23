@@ -57,6 +57,10 @@ CLAUDE.md                   imports @AGENTS.md (target "claude")
 
 ## Adoption
 
+These steps set up a repository with no agent setup yet. A repository that already has hand-written
+rules in `CLAUDE.md` or hand copies of skills is moved with [docs/migrating.md](docs/migrating.md)
+instead.
+
 1. **Fetch the toolkit at the release you want.** Put it anywhere outside your repository. This
    copy only runs the commands; `install` fetches the pinned ref into its own cache.
 
@@ -211,6 +215,7 @@ into every user's plugin. `validate` enforces this.
 ## Development
 
 Run the tests with `python -m unittest` and the content checks with
-`python agent-toolkit.py validate --strict`. CI runs both on Windows, macOS and Linux with Python
-3.11 and the latest Python. `AGENTS.md` has the rules for changing this repository. The
+`python agent-toolkit.py validate --strict`. There is no CI service: before each release both run
+locally on every system and Python available, Python 3.11 included, and the changelog records
+where (`Tested:`). `AGENTS.md` has the rules for changing this repository. The
 `docs/roadmap.md` file lists what is planned and the known gaps.
