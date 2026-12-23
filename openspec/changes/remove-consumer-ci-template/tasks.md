@@ -16,7 +16,7 @@
 - [x] 2.1 Set `pyproject.toml` to `0.3.0`, set the template's `ref` to `v0.3.0`, and run
   `generate`. Pin the prompt to `v0.3.0`. Add a `## v0.3.0` changelog section with a Removed
   entry and a migration note, and update the roadmap. Verify that `validate --strict` passes.
-- [ ] 2.2 Run `python -m unittest` and `validate --strict` on Windows (3.14 and 3.13) and in
+- [x] 2.2 Run `python -m unittest` and `validate --strict` on Windows (3.14 and 3.13) and in
   Docker on Linux (3.11 and 3.14). Run `openspec validate remove-consumer-ci-template --strict`.
   Verify that the `Tested:` line matches.
 
