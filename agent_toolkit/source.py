@@ -202,6 +202,34 @@ class ToolkitTree:
         return sorted(found)
 
 
+HANDOVER_ENV = "AGENT_TOOLKIT_HANDOVER"
+TOOLKIT_ROOT = Path(__file__).resolve().parent.parent
+LAUNCHER = "agent-toolkit.py"
+
+
+def handover(command: str, ctx, tree: ToolkitTree, cache: Path) -> int | None:
+    """Re-runs `command` with the snapshot's own launcher. None when this code is the right code.
+
+    The pinned ref's code does the work, so the result never depends on which toolkit copy
+    the user happened to start. The child gets AGENT_TOOLKIT_HANDOVER=<commit>, so it never
+    hands over again.
+    """
+    launcher = tree.root / LAUNCHER
+    if not launcher.is_file() or tree.root.resolve() == TOOLKIT_ROOT:
+        return None
+    if ctx.env.get(HANDOVER_ENV) == tree.commit:
+        return None
+    env = dict(os.environ, **{HANDOVER_ENV: tree.commit, "AGENT_TOOLKIT_CACHE": str(cache)})
+    ctx.stdout.write(f"agent-toolkit: handing over to the pinned version {tree.ref} ({tree.commit[:7]})\n")
+    result = subprocess.run(
+        [sys.executable, str(launcher), command, *ctx.argv],
+        cwd=ctx.cwd, env=env, capture_output=True, text=True, encoding="utf-8", errors="replace",
+    )
+    ctx.stdout.write(result.stdout)
+    ctx.stderr.write(result.stderr)
+    return result.returncode
+
+
 def open_toolkit(cache: Path, source: str, ref: str, consumer_root: Path) -> ToolkitTree:
     source = absolute_source(source, consumer_root)
     commit = resolve(cache, source, ref)

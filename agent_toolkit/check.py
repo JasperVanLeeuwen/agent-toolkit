@@ -11,7 +11,7 @@ from agent_toolkit.errors import CheckFailed, UsageError
 from agent_toolkit.install import add_common_options, read_optional_text
 from agent_toolkit.manifest import LOCK_PATH, effective_selections, load_lock, load_manifest
 from agent_toolkit.plan import AGENTS_MD, CLAUDE_IMPORT, CLAUDE_MD, PlanOptions, find_block, plan
-from agent_toolkit.source import ToolkitTree, absolute_source, cache_dir, resolve, snapshot
+from agent_toolkit.source import ToolkitTree, absolute_source, cache_dir, handover, open_toolkit, resolve
 from agent_toolkit.textfiles import content_hash
 
 SUMMARY = "Fail if generated toolkit files differ from the locked ref (for CI and git hooks)."
@@ -45,11 +45,14 @@ def run(ctx) -> int | None:
         fail(ctx, disagreements)
 
     cache = cache_dir(args.cache_dir, ctx.env)
-    source = absolute_source(manifest.source, root)
-    current = resolve(cache, source, manifest.ref)
+    locked = open_toolkit(cache, manifest.source, lock.commit, root)
+    tree = ToolkitTree(locked.root, locked.source, manifest.ref, lock.commit)
+    handed_over = handover("check", ctx, tree, cache)
+    if handed_over is not None:
+        return handed_over
+    current = resolve(cache, absolute_source(manifest.source, root), manifest.ref)
     if current != lock.commit:
         fail(ctx, [f"{manifest.ref} has moved: it now points to {current[:7]} but the lock has {lock.commit[:7]}: {RUN_INSTALL}"])
-    tree = ToolkitTree(snapshot(cache, source, lock.commit), source, manifest.ref, lock.commit)
 
     agents_md = read_optional_text(root / AGENTS_MD)
     try:

@@ -18,7 +18,7 @@ from agent_toolkit.manifest import LOCK_PATH, MANIFEST_PATH, Lock, Manifest, dum
 from agent_toolkit.openspec import is_openspec_skill_dir
 from agent_toolkit.plan import (AGENTS_MD, CLAUDE_MD, MANAGED_ROOTS, ROLE_ROOTS, SKILL_ROOTS, Plan, PlanOptions,
                                 plan)
-from agent_toolkit.source import ToolkitTree, cache_dir, open_toolkit
+from agent_toolkit.source import ToolkitTree, cache_dir, handover, open_toolkit
 from agent_toolkit.textfiles import content_hash, is_text, normalize
 
 SUMMARY = "Install the toolkit content the manifest selects (.agents/toolkit.json)."
@@ -118,6 +118,9 @@ def run(ctx) -> int | None:
         return 0
 
     state = load_state(ctx, args)
+    handed_over = handover("install", ctx, state.tree, state.cache)
+    if handed_over is not None:
+        return handed_over
     selected_items = set(state.manifest.skills) | set(state.manifest.roles)
     for name in args.adopt:
         if name not in selected_items:
