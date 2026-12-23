@@ -11,7 +11,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from typing import Callable, Mapping, TextIO
 
-from agent_toolkit import check, generate, install, validate, vendor
+from agent_toolkit import check, generate, init, install, validate, vendor
 from agent_toolkit.errors import ToolkitError, UsageError
 
 PYPROJECT = Path(__file__).resolve().parent.parent / "pyproject.toml"
@@ -50,6 +50,7 @@ def _help(ctx: Context) -> int:
 
 DEFAULT_COMMANDS: dict[str, Command] = {
     "help": Command("Show this help.", _help),
+    "init": Command(init.SUMMARY, init.run),
     "install": Command(install.SUMMARY, install.run),
     "check": Command(check.SUMMARY, check.run),
     "validate": Command(validate.SUMMARY, validate.run),

@@ -42,9 +42,14 @@ class Lock:
 
 def load_manifest(path: Path) -> Manifest:
     if not path.is_file():
-        raise UsageError(f"no manifest at {path}; create it (see templates/consumer/toolkit.json in the toolkit)")
+        raise UsageError(f"no manifest at {path}; create it with `init` (or see templates/consumer/toolkit.json)")
+    return parse_manifest(path.read_text(encoding="utf-8"), path)
+
+
+def parse_manifest(text: str, path) -> Manifest:
+    """The manifest in `text`; `path` only names it in errors."""
     try:
-        data = json.loads(path.read_text(encoding="utf-8"))
+        data = json.loads(text)
     except json.JSONDecodeError as error:
         raise UsageError(f"{path} is not valid JSON: {error.msg} (line {error.lineno})") from None
     if not isinstance(data, dict):

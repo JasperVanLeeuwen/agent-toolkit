@@ -14,7 +14,7 @@
 
 ## 2. `init`
 
-- [ ] 2.1 Write failing tests in `tests/test_init.py`. Cases:
+- [x] 2.1 Write failing tests in `tests/test_init.py`. Cases:
   - it writes the template;
   - `--source` and `--ref` overrides work, and a blank value gives exit 2;
   - `--manifest` works;
@@ -24,7 +24,7 @@
   - running `install` straight after `init` against a local toolkit repo succeeds.
 
   Verify the tests fail.
-- [ ] 2.2 Implement `agent_toolkit/init.py` and register it in `cli.py`. Verify the tests pass
+- [x] 2.2 Implement `agent_toolkit/init.py` and register it in `cli.py`. Verify the tests pass
   and that `--help` lists `init`.
 
 ## 3. `upgrade`
