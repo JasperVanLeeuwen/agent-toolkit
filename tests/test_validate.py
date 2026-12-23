@@ -219,7 +219,8 @@ class Links(ValidateCase):
         self.assertProblem(out, "instructions/git.md:3", "error", "merged into a consumer's AGENTS.md")
 
     def test_absolute_links_in_fragments_are_fine(self):
-        self.assertClean({"instructions/git.md": "# Git\n\nSee [docs](https://git-scm.com/docs) and `docs/architecture/`.\n"})
+        self.assertClean({"instructions/core.md": "## Core\n",
+                          "instructions/git.md": "# Git\n\nSee [docs](https://git-scm.com/docs) and `docs/architecture/`.\n"})
 
     def test_relative_link_in_role(self):
         role = GOOD_ROLE + "\nSee [workflow](../instructions/workflow.md).\n"
@@ -279,8 +280,31 @@ class Vendored(ValidateCase):
     def vendor_files(self, entries):
         return {
             "skills/c4-architecture/SKILL.md": skill_md("c4-architecture"),
+            "skills/c4-architecture/LICENSE": "MIT License\n",
             "vendor/vendor.json": json.dumps({"vendored": entries}, indent=2),
         }
+
+    def test_license_file_names(self):
+        for name in ("LICENSE", "LICENSE.md", "licence.txt", "COPYING", "LICENSE-MIT"):
+            with self.subTest(name=name):
+                files = self.vendor_files([self.ENTRY])
+                del files["skills/c4-architecture/LICENSE"]
+                files[f"skills/c4-architecture/{name}"] = "MIT License\n"
+                self.assertClean(files)
+
+    def test_missing_license_file(self):
+        files = self.vendor_files([self.ENTRY])
+        del files["skills/c4-architecture/LICENSE"]
+        _, out, _ = self.validate(files)
+        self.assertProblem(out, "vendor/vendor.json", "error", "license file")
+        self.assertProblem(out, "vendor/vendor.json", "error", "vendor update c4-architecture")
+
+    def test_license_in_subfolder_does_not_count(self):
+        files = self.vendor_files([self.ENTRY])
+        del files["skills/c4-architecture/LICENSE"]
+        files["skills/c4-architecture/references/LICENSE"] = "MIT License\n"
+        _, out, _ = self.validate(files)
+        self.assertProblem(out, "vendor/vendor.json", "error", "license file")
 
     def test_valid_entry(self):
         self.assertClean(self.vendor_files([self.ENTRY]))
@@ -311,6 +335,65 @@ class Vendored(ValidateCase):
     def test_wrong_shape(self):
         _, out, _ = self.validate({"vendor/vendor.json": "[]"})
         self.assertProblem(out, "vendor/vendor.json", "error", '"vendored" list')
+
+
+class CoreFragment(ValidateCase):
+    def test_core_present(self):
+        self.assertClean({"instructions/core.md": "## Core\n", "instructions/workflow.md": "## Workflow\n"})
+
+    def test_core_missing(self):
+        _, out, _ = self.validate({"instructions/workflow.md": "## Workflow\n"})
+        self.assertProblem(out, "instructions", "error", "instructions/core.md")
+
+    def test_no_instructions_no_error(self):
+        self.assertClean({})
+
+
+TEMPLATE_OK = "# Repo\n\n<!-- agent-toolkit:begin -->\n<!-- agent-toolkit:end -->\n"
+
+
+def manifest_template(**changes):
+    data = {"source": "https://example.invalid/toolkit.git", "ref": "v0.1.0", "instructions": ["core"],
+            "skills": ["c4-architecture"], "roles": ["reviewer"], "mcp": [], "targets": ["agents", "claude"]}
+    data.update(changes)
+    return json.dumps(data, indent=2) + "\n"
+
+
+class Templates(ValidateCase):
+    CONTENT = {
+        "instructions/core.md": "## Core\n",
+        "skills/c4-architecture/SKILL.md": skill_md("c4-architecture"),
+        "roles/reviewer.md": GOOD_ROLE,
+    }
+
+    def files(self, **extra):
+        return dict(self.CONTENT, **extra)
+
+    def test_good_templates(self):
+        self.assertClean(self.files(**{"templates/consumer/AGENTS.md": TEMPLATE_OK,
+                                        "templates/consumer/toolkit.json": manifest_template()}))
+
+    def test_agents_template_without_markers(self):
+        _, out, _ = self.validate(self.files(**{"templates/consumer/AGENTS.md": "# Repo\n"}))
+        self.assertProblem(out, "templates/consumer/AGENTS.md", "error", "agent-toolkit:begin")
+
+    def test_agents_template_with_unbalanced_markers(self):
+        text = "# Repo\n<!-- agent-toolkit:begin -->\n<!-- agent-toolkit:begin -->\n<!-- agent-toolkit:end -->\n"
+        _, out, _ = self.validate(self.files(**{"templates/consumer/AGENTS.md": text}))
+        self.assertProblem(out, "templates/consumer/AGENTS.md", "error", "agent-toolkit:begin")
+
+    def test_manifest_template_does_not_load(self):
+        _, out, _ = self.validate(self.files(**{"templates/consumer/toolkit.json": manifest_template(extra=1)}))
+        self.assertProblem(out, "templates/consumer/toolkit.json", "error", "unknown key")
+
+    def test_manifest_template_selects_missing_content(self):
+        for key, value, missing in (("skills", ["c4-architecture", "nope"], "nope"),
+                                    ("roles", ["ghost"], "ghost"),
+                                    ("instructions", ["core", "absent"], "absent")):
+            with self.subTest(key=key):
+                text = manifest_template(**{key: value})
+                _, out, _ = self.validate(self.files(**{"templates/consumer/toolkit.json": text}))
+                self.assertProblem(out, "templates/consumer/toolkit.json", "error", missing)
 
 
 class ThisRepository(ValidateCase):

@@ -1,0 +1,138 @@
+"""The content this repository ships (openspec/specs/seed-content), checked in place."""
+
+import json
+import re
+import shutil
+import unittest
+
+from tests.consumer import ConsumerCase
+from tests.fixtures import GitRepo
+from tests.helpers import REPO_ROOT
+
+FRAGMENTS = ("core", "workflow", "testing", "git", "architecture-docs", "openspec")
+PRODUCTS = re.compile(r"\b(Claude|Codex|Cursor|Copilot|Gemini|Superpowers|Windsurf|Aider)\b")
+C4_COMMIT = "3027f20f3181758385a1bb8c022d4041dfb4de84"
+
+
+def read(relative):
+    return (REPO_ROOT / relative).read_text(encoding="utf-8")
+
+
+def outside_code(text):
+    """The text with fenced code blocks removed."""
+    return re.sub(r"^```.*?^```[ \t]*$", "", text, flags=re.MULTILINE | re.DOTALL)
+
+
+class Fragments(unittest.TestCase):
+    def test_every_fragment_exists(self):
+        for name in FRAGMENTS:
+            self.assertTrue((REPO_ROOT / "instructions" / f"{name}.md").is_file(), name)
+
+    def test_no_top_level_headings(self):
+        for name in FRAGMENTS:
+            with self.subTest(name=name):
+                text = outside_code(read(f"instructions/{name}.md"))
+                self.assertRegex(text, r"^## ", "a fragment starts with a second-level heading")
+                self.assertNotRegex(text, r"(?m)^# ", "the consumer's AGENTS.md owns the # title")
+
+    def test_workflow_rules_are_all_stated(self):
+        text = "\n".join(read(f"instructions/{name}.md") for name in FRAGMENTS)
+        rules = {
+            "plan before building": r"(?i)plan before you build",
+            "OpenSpec steps": r"(?i)explore, propose, apply,? (and )?archive",
+            "tasks.md is the plan": r"`tasks\.md`",
+            "failing test first": r"(?i)write a failing test first",
+            "root cause first": r"(?i)root cause before",
+            "show test output": r"(?i)show the test output",
+            "review before merge or archive": r"(?i)review before merging or archiving",
+            "worktrees": r"(?i)work in a git worktree",
+            "C4 model in docs/architecture": r"`docs/architecture/`",
+        }
+        for rule, pattern in rules.items():
+            with self.subTest(rule=rule):
+                self.assertRegex(text, pattern)
+
+    def test_openspec_module(self):
+        text = read("instructions/openspec.md")
+        self.assertIn("`openspec update`", text)
+        self.assertRegex(text, r"(?i)never edit them by hand")
+        self.assertIn(".openspec-target", text)
+
+
+class ToolNeutral(unittest.TestCase):
+    def test_no_product_names_in_fragments_and_roles(self):
+        paths = [REPO_ROOT / "instructions" / f"{name}.md" for name in FRAGMENTS]
+        paths += sorted((REPO_ROOT / "roles").glob("*.md"))
+        for path in paths:
+            with self.subTest(path=path.name):
+                found = PRODUCTS.findall(path.read_text(encoding="utf-8"))
+                self.assertEqual(found, [], f"{path.name} names {found}; put tool specifics in adapters/")
+
+
+class Reviewer(unittest.TestCase):
+    def test_brief_covers_checks_ranking_and_report(self):
+        text = read("roles/reviewer.md")
+        self.assertTrue(text.startswith("---\nname: reviewer\ndescription: "))
+        for needle in ("## What to check", "## How to rank findings", "## Report",
+                       "Blocking", "Should fix", "Nit", "Verdict", "file and line"):
+            with self.subTest(needle=needle):
+                self.assertIn(needle, text)
+        for topic in ("plan", "tests", "rules", "security", "changelog"):
+            with self.subTest(topic=topic):
+                self.assertRegex(text.lower(), rf"\b{topic}\b")
+
+
+class VendoredC4(unittest.TestCase):
+    def test_provenance(self):
+        entries = json.loads(read("vendor/vendor.json"))["vendored"]
+        self.assertEqual([e for e in entries if e["name"] == "c4-architecture"], [{
+            "name": "c4-architecture",
+            "path": "skills/c4-architecture",
+            "source": "https://github.com/softaworks/agent-toolkit",
+            "subpath": "skills/c4-architecture",
+            "commit": C4_COMMIT,
+            "license": "MIT",
+            "localChanges": [],
+        }])
+
+    def test_license_and_skill_present(self):
+        folder = REPO_ROOT / "skills" / "c4-architecture"
+        self.assertTrue((folder / "SKILL.md").is_file())
+        self.assertTrue(read("skills/c4-architecture/LICENSE").startswith("MIT License"))
+
+
+class InstallsIntoAConsumer(ConsumerCase):
+    """The real content, committed into a throwaway toolkit repo, installs and passes check."""
+
+    CONTENT = ("instructions", "skills", "roles", "templates")
+
+    def setUp(self):
+        super().setUp()
+        self.toolkit = GitRepo(self.make_tree({}, toolkit=False))
+        for folder in self.CONTENT:
+            shutil.copytree(REPO_ROOT / folder, self.toolkit.path / folder)
+        self.toolkit.commit({}, "seed content", tag="v0.1.0")
+
+    def test_template_manifest_installs_and_checks(self):
+        manifest = json.loads(read("templates/consumer/toolkit.json"))
+        self.assertEqual(manifest["ref"], "v0.1.0")
+        manifest["source"] = str(self.toolkit.path)
+        root = self.make_tree({".agents/toolkit.json": json.dumps(manifest, indent=2) + "\n"}, toolkit=False)
+        self.install(root)
+        code, out, err = self.run_cli(root, "check")
+        self.assertEqual(code, 0, out + err)
+
+        agents = (root / "AGENTS.md").read_text(encoding="utf-8")
+        for heading in ("## Commands", "## Architecture", "## Conventions"):
+            self.assertIn(heading, agents)
+        self.assertLess(agents.index("## Conventions"), agents.index("<!-- agent-toolkit:begin"))
+        positions = [agents.index(read(f"instructions/{n}.md").splitlines()[0]) for n in manifest["instructions"]]
+        self.assertEqual(positions, sorted(positions))
+        self.assertEqual(manifest["instructions"][0], "core")
+        for path in (".agents/roles/reviewer.md", ".claude/agents/reviewer.md",
+                     ".agents/skills/c4-architecture/SKILL.md", ".claude/skills/c4-architecture/LICENSE"):
+            self.assertTrue((root / path).is_file(), path)
+
+
+if __name__ == "__main__":
+    unittest.main()

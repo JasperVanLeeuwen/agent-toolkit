@@ -1,0 +1,13 @@
+{
+  "vendored": [
+    {
+      "name": "c4-architecture",
+      "path": "skills/c4-architecture",
+      "source": "https://github.com/softaworks/agent-toolkit",
+      "subpath": "skills/c4-architecture",
+      "commit": "3027f20f3181758385a1bb8c022d4041dfb4de84",
+      "license": "MIT",
+      "localChanges": []
+    }
+  ]
+}

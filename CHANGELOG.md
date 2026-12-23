@@ -21,3 +21,13 @@ for consumer repos. Versions follow semantic versioning; consumer repos pin a ta
   `CLAUDE.md` import differ from what the locked commit produces.
 - A pinned ref that carries its own launcher runs its own code (handover).
 - Release tags must never be moved: cached tags are reused without refetching.
+- `vendor add` and `vendor update <name> --commit <ref>`: vendor a folder from another git
+  repository, or refresh it, showing the diff and the upstream license line, and recording the
+  full commit in `vendor/vendor.json`. Recorded `localChanges` block an update unless `--force`.
+- `validate` also requires a license file in each vendored folder, `instructions/core.md`, and
+  working consumer templates (marker pair in the `AGENTS.md` template; the manifest template loads
+  and selects only content that exists).
+- Seed content: instruction fragments `core` (always installed), `workflow`, `testing`, `git`,
+  `architecture-docs` and `openspec`; the `reviewer` role brief; the `c4-architecture` skill,
+  vendored from softaworks/agent-toolkit at `3027f20` (MIT, license included); consumer templates
+  `templates/consumer/AGENTS.md` and `templates/consumer/toolkit.json`.

@@ -3,7 +3,8 @@
 Rules (see openspec/specs/toolkit-validation): skills follow the Agent Skills specification
 (https://agentskills.io/specification); no OpenSpec skills (ADR 0003); role briefs have
 frontmatter; links work where the content is installed; the standard library only (ADR 0002);
-vendored content records its provenance.
+vendored content records its provenance and carries its license; the `core` fragment and the
+consumer templates that `install` relies on exist and work.
 """
 
 from __future__ import annotations
@@ -20,8 +21,11 @@ from pathlib import Path
 from agent_toolkit.args import ArgumentParser, parse
 from agent_toolkit.errors import CheckFailed, UsageError
 from agent_toolkit.frontmatter import FrontmatterError, parse_frontmatter
+from agent_toolkit.licenses import license_files
+from agent_toolkit.manifest import effective_selections, load_manifest
 from agent_toolkit.markdown_links import find_links, is_relative_target, link_path
 from agent_toolkit.names import is_valid_name
+from agent_toolkit.plan import find_block
 
 SUMMARY = "Check this toolkit repository's content and code (run in the toolkit repo)."
 
@@ -131,6 +135,7 @@ def validate_tree(root: Path, pyproject: dict) -> Report:
     check_dependencies(report, pyproject)
     check_imports(report)
     check_vendor(report)
+    check_templates(report)
     return report
 
 
@@ -352,7 +357,10 @@ def check_instructions(report: Report) -> None:
     folder = report.root / "instructions"
     if not folder.is_dir():
         return
-    for path in sorted(folder.glob("*.md")):
+    fragments = sorted(folder.glob("*.md"))
+    if fragments and not (folder / "core.md").is_file():
+        report.error(folder, "instructions/core.md is required: `install` always includes the core fragment")
+    for path in fragments:
         text = read_text(path)
         for line, target in relative_links(text):
             report.error(
@@ -454,6 +462,49 @@ def check_vendor(report: Report) -> None:
                 report.error(path, f'vendored "{label}": path "{local}" must be inside the repository')
             elif not resolved.exists():
                 report.error(path, f'vendored "{label}": path "{local}" does not exist')
+            elif not license_files(resolved if resolved.is_dir() else resolved.parent):
+                report.error(
+                    path,
+                    f'vendored "{label}": no license file (LICENSE, LICENCE or COPYING) in "{local}"; '
+                    f"restore it with `vendor update {label} --commit <commit>`",
+                )
         if label in names:
             report.error(path, f'vendored "{label}" is listed twice')
         names.add(label)
+
+
+# -- consumer templates ----------------------------------------------------------------------
+
+AGENTS_TEMPLATE = "templates/consumer/AGENTS.md"
+MANIFEST_TEMPLATE = "templates/consumer/toolkit.json"
+
+
+def check_templates(report: Report) -> None:
+    agents = report.root / AGENTS_TEMPLATE
+    if agents.is_file():
+        try:
+            found = find_block(read_text(agents))
+        except UsageError:
+            found = None
+        if found is None:
+            report.error(
+                agents,
+                "must hold exactly one `<!-- agent-toolkit:begin -->` line followed by one "
+                "`<!-- agent-toolkit:end -->` line, where install puts the managed block",
+            )
+    manifest_path = report.root / MANIFEST_TEMPLATE
+    if not manifest_path.is_file():
+        return
+    try:
+        manifest = load_manifest(manifest_path)
+    except UsageError as error:
+        message = str(error).replace(str(manifest_path) + ": ", "").replace(str(manifest_path), "the template")
+        report.error(manifest_path, f"is not a valid consumer manifest: {message}")
+        return
+    selected = effective_selections(manifest)
+    wanted = [("instruction", n, f"instructions/{n}.md") for n in selected["instructions"]]
+    wanted += [("skill", n, f"skills/{n}/SKILL.md") for n in selected["skills"]]
+    wanted += [("role", n, f"roles/{n}.md") for n in selected["roles"]]
+    for kind, name, relative in wanted:
+        if not (report.root / relative).is_file():
+            report.error(manifest_path, f'selects {kind} "{name}", but {relative} does not exist')
