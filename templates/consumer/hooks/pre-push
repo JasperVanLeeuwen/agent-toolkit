@@ -1,10 +1,14 @@
 #!/bin/sh
 # Generated-file drift check from the agent toolkit, run before every push.
 #
+# It checks the working tree as it is, not only the commits being pushed: commit or undo edits to
+# generated files first.
+#
 # Install: copy this file to .githooks/pre-push in your repository, commit it, and run
 #   git config core.hooksPath .githooks
 # Each person sets AGENT_TOOLKIT to the agent-toolkit.py of any toolkit copy (check hands over
-# to the version the lock pins), and may set AGENT_TOOLKIT_PYTHON to a Python 3.11+ to use.
+# to the version the lock pins), and may set AGENT_TOOLKIT_PYTHON to the Python 3.11+ to use
+# (otherwise the first of python3, python and py that is one).
 
 if [ -z "$AGENT_TOOLKIT" ] || [ ! -f "$AGENT_TOOLKIT" ]; then
     echo "pre-push: set AGENT_TOOLKIT to the path of agent-toolkit.py, for example" >&2
@@ -12,14 +16,25 @@ if [ -z "$AGENT_TOOLKIT" ] || [ ! -f "$AGENT_TOOLKIT" ]; then
     exit 1
 fi
 
+usable() {
+    "$1" -c "import sys; sys.exit(sys.version_info < (3, 11))" >/dev/null 2>&1
+}
+
 python=
-for candidate in "$AGENT_TOOLKIT_PYTHON" python3 python py; do
-    [ -n "$candidate" ] || continue
-    if "$candidate" -c "import sys; sys.exit(sys.version_info < (3, 11))" >/dev/null 2>&1; then
-        python=$candidate
-        break
+if [ -n "$AGENT_TOOLKIT_PYTHON" ]; then
+    if ! usable "$AGENT_TOOLKIT_PYTHON"; then
+        echo "pre-push: AGENT_TOOLKIT_PYTHON ($AGENT_TOOLKIT_PYTHON) is not a Python 3.11 or later" >&2
+        exit 1
     fi
-done
+    python=$AGENT_TOOLKIT_PYTHON
+else
+    for candidate in python3 python py; do
+        if usable "$candidate"; then
+            python=$candidate
+            break
+        fi
+    done
+fi
 if [ -z "$python" ]; then
     echo "pre-push: no Python 3.11 or later found; set AGENT_TOOLKIT_PYTHON to one" >&2
     exit 1

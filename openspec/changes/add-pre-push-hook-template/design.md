@@ -17,7 +17,19 @@
    set, and sets `AGENT_TOOLKIT_PYTHON` to the interpreter running the tests. That way it only
    calls `git` and never touches the network.
 
+6. **The toolkit's git calls drop the repository variables** (`git rev-parse --local-env-vars`,
+   plus `GIT_NAMESPACE`). Git exports `GIT_DIR` to hooks in a linked worktree; without this,
+   `check` ran from the hook fetched into the consumer's own repository (found in review). The
+   list is fixed in code rather than asked from git on every call. Config variables such as
+   `GIT_CONFIG_PARAMETERS` are kept, so a person's `-c` settings (a proxy, say) still apply.
+7. **A set `AGENT_TOOLKIT_PYTHON` must work.** When it is set but not a Python 3.11+, the hook
+   fails rather than falling back, so a typo is not hidden.
+
 ## Risks / Trade-offs
+
+- [The "no Python 3.11+ on PATH" branch has no test: on Linux git and `python3` share
+  `/usr/bin`, so a test cannot hide one without the other] → It is a three-line message; the
+  named-Python branch is tested.
 
 - [Developers without the toolkit can't push] → The message says exactly what to set.
   `git push --no-verify` remains possible, but the rules forbid it.

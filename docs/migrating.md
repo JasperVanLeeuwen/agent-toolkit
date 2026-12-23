@@ -178,14 +178,18 @@ this:
 ```sh
 mkdir -p .githooks
 cp <toolkit>/templates/consumer/hooks/pre-push .githooks/pre-push
-git add .githooks/pre-push && git update-index --chmod=+x .githooks/pre-push
-git config core.hooksPath .githooks
-export AGENT_TOOLKIT=<toolkit>/agent-toolkit.py
+echo '.githooks/* text eol=lf' >> .gitattributes
+git add .gitattributes .githooks/pre-push && git update-index --chmod=+x .githooks/pre-push
 ```
 
-Each person runs the `git config` line once per clone and sets `AGENT_TOOLKIT` (and
-`AGENT_TOOLKIT_PYTHON` when needed) in their shell profile. Without it, the hook refuses the push
-and says what to set.
+Run these in a POSIX shell (Git Bash on Windows). Each person then runs
+`git config core.hooksPath .githooks` once per clone, and sets `AGENT_TOOLKIT` to
+`<toolkit>/agent-toolkit.py` permanently, where every git client sees it: the shell profile, or on
+Windows the user environment (in PowerShell:
+`setx AGENT_TOOLKIT "$env:USERPROFILE\...\agent-toolkit.py"`). `AGENT_TOOLKIT_PYTHON` names the
+Python 3.11+ to use when it is not `python3`, `python` or `py`. Without `AGENT_TOOLKIT`, the hook
+refuses the push and says what to set. The hook checks the working tree, so commit or undo edits
+to generated files before pushing.
 
 Commit everything in one change:
 - the manifest and the lock;

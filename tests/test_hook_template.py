@@ -41,11 +41,31 @@ class PushThroughTheHook(ConsumerCase):
         self.repo.git("remote", "add", "origin", str(remote))
         self.push_env = dict(os.environ, AGENT_TOOLKIT=str(LAUNCHER), AGENT_TOOLKIT_PYTHON=sys.executable,
                              AGENT_TOOLKIT_CACHE=str(self.cache))
-        self.push_env.pop("AGENT_TOOLKIT_HANDOVER", None)
+        for name in ("AGENT_TOOLKIT_HANDOVER", "GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR"):
+            self.push_env.pop(name, None)
 
-    def push(self, env):
-        return subprocess.run(["git", "push", "-q", "origin", "main"], cwd=self.root, env=env,
+    def push(self, env, cwd=None, branch="main"):
+        return subprocess.run(["git", "push", "-q", "origin", branch], cwd=cwd or self.root, env=env,
                               capture_output=True, text=True, encoding="utf-8", errors="replace")
+
+    def test_push_from_a_linked_worktree(self):
+        """Git exports GIT_DIR to hooks in a linked worktree; check must not run its cache git there."""
+        self.repo.git("branch", "spare")
+        self.repo.git("tag", "v1.0.0")  # same name as the toolkit's tag
+        before = self.repo.git("show-ref")
+        worktree = self.make_tree({}, toolkit=False) / "wt"
+        self.repo.git("worktree", "add", "-q", "-b", "feature", str(worktree))
+        result = self.push(self.push_env, cwd=worktree, branch="feature")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        after = "\n".join(line for line in self.repo.git("show-ref").splitlines()
+                          if not line.endswith(("refs/heads/feature", "refs/remotes/origin/feature")))
+        self.assertEqual(after, before)
+
+    def test_push_refused_with_an_unusable_python(self):
+        env = dict(self.push_env, AGENT_TOOLKIT_PYTHON=str(self.root / "no-python"))
+        result = self.push(env)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("AGENT_TOOLKIT_PYTHON", result.stdout + result.stderr)
 
     def test_push_succeeds_when_check_passes(self):
         result = self.push(self.push_env)

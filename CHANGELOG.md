@@ -18,6 +18,12 @@ for consumer repos. Versions follow semantic versioning; consumer repos pin a ta
   `install` run step by step. `tests/test_architecture.py` fails when the component diagrams and
   `agent_toolkit/`'s modules disagree. No migration: `docs/` is not installed into consumers.
 
+### Fixed
+
+- The toolkit's own git calls ignore `GIT_DIR`, `GIT_WORK_TREE` and the other variables that point
+  git at a repository. Git exports them to hooks in a linked worktree, where `check` would
+  otherwise fetch into the consumer's own repository instead of the cache.
+
 ## v0.3.0 - 2026-12-23
 
 Tested: Windows 11 with Python 3.14 and 3.13; Linux (Docker) with Python 3.11 and 3.14.

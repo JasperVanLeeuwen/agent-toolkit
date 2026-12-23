@@ -13,6 +13,16 @@
 - [x] 1.2 Write `templates/consumer/hooks/pre-push` and mark it executable
   (`git update-index --chmod=+x`). Verify the tests pass.
 
+## 1b. Review fixes
+
+- [x] 1.3 Failing tests first:
+  - `source.git()` ignores an inherited `GIT_DIR` and `GIT_WORK_TREE` (`tests/test_source.py`);
+  - a push from a linked worktree succeeds and leaves the consumer's refs unchanged;
+  - an unusable `AGENT_TOOLKIT_PYTHON` refuses the push with a message naming it.
+
+  Then drop the repository variables in `source.git()` and make the hook fail on a bad
+  `AGENT_TOOLKIT_PYTHON`. Verify the tests pass.
+
 ## 2. Docs
 
 - [x] 2.1 Show the hook install steps in the README's step 5 and in the "Check and commit"
