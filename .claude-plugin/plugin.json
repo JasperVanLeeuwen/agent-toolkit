@@ -7,6 +7,8 @@
   },
   "license": "MIT",
   "agents": [
-    "./roles/reviewer.md"
+    "./roles/plan-reviewer.md",
+    "./roles/reviewer.md",
+    "./roles/security-reviewer.md"
   ]
 }

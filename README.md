@@ -33,7 +33,7 @@ agent-toolkit.py    launcher: checks the Python version, then runs agent_toolkit
 agent_toolkit/      init, install, upgrade, check, validate, vendor, generate
 instructions/       AGENTS.md fragments; core.md is always installed
 skills/             skills in the Agent Skills format (skills/<name>/SKILL.md)
-roles/              role briefs (roles/<name>.md), such as the reviewer
+roles/              role briefs (roles/<name>.md): reviewer, plan-reviewer, security-reviewer
 mcp/                servers.json: neutral MCP server definitions (format in mcp/README.md)
 vendor/             vendor.json: where third-party content came from, and its license
 adapters/           per-tool notes (adapters/<tool>/README.md) and generated Claude files
@@ -78,7 +78,7 @@ instead.
    ```
 
    This writes `.agents/toolkit.json`. It pins the release you ran it from and selects all the
-   shipped instructions, the `c4-architecture` skill, the `reviewer` role and both targets
+   shipped instructions, the `c4-architecture` skill, the role briefs and both targets
    (`agents`, `claude`). Remove what you don't want. List MCP servers from `mcp/servers.json`
    under `mcp`. `--source` and `--ref` pin another source or ref.
 

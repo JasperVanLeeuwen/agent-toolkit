@@ -15,6 +15,12 @@ for consumer repos. Versions follow semantic versioning; consumer repos pin a ta
   a line under `## Unreleased` in `CHANGELOG.md` for every user-visible change.
   Migration for both: opt-in. `init` selects them; existing consumers add `"dependencies"` and
   `"decisions-and-changelog"` to `instructions` in `.agents/toolkit.json` and run `install`.
+- Role briefs `plan-reviewer` (reviews a plan before work starts: problem, scope, testable specs,
+  alternatives, risks, task order; verdicts `Ready to build`, `Ready after changes`, `Not ready`)
+  and `security-reviewer` (a security-only review in which every finding states its exploit or
+  failure scenario). `workflow` says when to use each. The Claude plugin lists both as agents.
+  Migration: opt-in. `init` selects them; existing consumers add `"plan-reviewer"` and
+  `"security-reviewer"` to `roles` in `.agents/toolkit.json` and run `install`.
 - `docs/architecture/`: the toolkit's own C4 model in Mermaid. It has a system context, the
   containers, components for the consumer commands and for the maintainer commands, and one
   `install` run step by step. `tests/test_architecture.py` fails when the component diagrams and

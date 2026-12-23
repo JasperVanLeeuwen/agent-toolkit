@@ -1,6 +1,6 @@
 ---
 name: reviewer
-description: Reviews a finished change before it is merged or its plan is archived. Use when a branch, pull request or OpenSpec change is ready for review, or when asked to review code.
+description: Reviews a finished change before it is merged or its plan is archived. Use when a branch, pull request or implemented OpenSpec change is ready for review, or when asked to review code.
 ---
 
 # Reviewer

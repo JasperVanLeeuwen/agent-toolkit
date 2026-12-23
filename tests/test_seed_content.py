@@ -69,7 +69,7 @@ class Fragments(unittest.TestCase):
 
 
 def flat(relative):
-    """A fragment's text on one line, so wrapping does not matter."""
+    """A file's text on one line, so wrapping does not matter."""
     return " ".join(read(relative).split())
 
 
@@ -202,6 +202,46 @@ class Reviewer(unittest.TestCase):
                 self.assertRegex(text.lower(), rf"\b{topic}\b")
 
 
+class PlanReviewer(unittest.TestCase):
+    def test_brief(self):
+        text = read("roles/plan-reviewer.md")
+        self.assertTrue(text.startswith("---\nname: plan-reviewer\ndescription: "))
+        body = flat("roles/plan-reviewer.md")
+        for needle in ("Verdict: Ready to build", "Verdict: Ready after changes", "Verdict: Not ready",
+                       "Blocking", "Should fix", "Nit", "`tasks.md`"):
+            with self.subTest(needle=needle):
+                self.assertIn(needle, body)
+        for topic in (r"what is wrong or missing", r"scope", r"ruled out", r"testable", r"alternatives",
+                      r"risks and migration", r"dependency order", r"own tests and docs", r"fit with the rules"):
+            with self.subTest(topic=topic):
+                self.assertRegex(body.lower(), topic)
+        self.assertRegex(body, r"(?i)you do not (edit|change) the plan")
+
+
+class SecurityReviewer(unittest.TestCase):
+    def test_brief(self):
+        text = read("roles/security-reviewer.md")
+        self.assertTrue(text.startswith("---\nname: security-reviewer\ndescription: "))
+        body = flat("roles/security-reviewer.md").lower()
+        for topic in ("secrets", "history", "untrusted input", "injection", "path traversal",
+                      "subprocess", "authentication", "authorization", "dependencies",
+                      "permissions", "logs", "defaults"):
+            with self.subTest(topic=topic):
+                self.assertIn(topic, body)
+        for needle in ("verdict: ready to merge", "verdict: ready after fixes", "verdict: not ready",
+                       "**blocking**", "**should fix**", "**nit**", "`questions`"):
+            with self.subTest(needle=needle):
+                self.assertIn(needle, body)
+        self.assertRegex(body, r"exploit or failure scenario")
+
+
+class WorkflowPointsToReviews(unittest.TestCase):
+    def test_plan_and_security_reviews(self):
+        text = flat("instructions/workflow.md")
+        self.assertRegex(text, r"(?i)large or risky plan[^.]*`plan-reviewer`")
+        self.assertRegex(text, r"(?i)authentication, secrets, permissions or untrusted input[^.]*`security-reviewer`")
+
+
 class ConsumerTemplate(unittest.TestCase):
     def test_selects_every_fragment_with_superpowers_last(self):
         manifest = json.loads(read("templates/consumer/toolkit.json"))
@@ -212,6 +252,10 @@ class ConsumerTemplate(unittest.TestCase):
         selected = json.loads(read("templates/consumer/toolkit.json"))["instructions"]
         self.assertEqual(selected.index("dependencies"), selected.index("git") + 1)
         self.assertEqual(selected.index("decisions-and-changelog"), selected.index("architecture-docs") + 1)
+
+    def test_selects_every_role(self):
+        manifest = json.loads(read("templates/consumer/toolkit.json"))
+        self.assertEqual(manifest["roles"], ["reviewer", "plan-reviewer", "security-reviewer"])
 
 
 class VendoredC4(unittest.TestCase):
@@ -262,6 +306,8 @@ class InstallsIntoAConsumer(ConsumerCase):
         self.assertEqual(positions, sorted(positions))
         self.assertEqual(manifest["instructions"][0], "core")
         for path in (".agents/roles/reviewer.md", ".claude/agents/reviewer.md",
+                     ".agents/roles/plan-reviewer.md", ".claude/agents/plan-reviewer.md",
+                     ".agents/roles/security-reviewer.md", ".claude/agents/security-reviewer.md",
                      ".agents/skills/c4-architecture/SKILL.md", ".claude/skills/c4-architecture/LICENSE"):
             self.assertTrue((root / path).is_file(), path)
 
