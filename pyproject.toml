@@ -21,3 +21,10 @@ agent-toolkit = "agent_toolkit.cli:main"
 
 [tool.setuptools]
 packages = ["agent_toolkit"]
+
+# Claude plugin marketplace settings, read by `generate` (see adapters/claude/README.md).
+[tool.agent-toolkit.claude]
+marketplace = "agent-toolkit"
+plugin = "team-workflow"
+owner = "Jasper van Leeuwen"
+repository = "JasperVanLeeuwen/coding"

@@ -12,9 +12,9 @@
 
 ## 3. Adapter notes and generated files
 
-- [ ] 3.1 Add `[tool.agent-toolkit.claude]` to `pyproject.toml`, run `generate`, and commit `.claude-plugin/` and `adapters/claude/settings.json`
-- [ ] 3.2 Write `adapters/claude/README.md`, `adapters/agents/README.md` and stub READMEs for `codex`, `cursor`, `copilot` and `gemini`, with sources and the date checked
-- [ ] 3.3 Run `claude plugin validate .` by hand if the CLI is available, and record the result
+- [x] 3.1 Add `[tool.agent-toolkit.claude]` to `pyproject.toml`, run `generate`, and commit `.claude-plugin/` and `adapters/claude/settings.json`
+- [x] 3.2 Write `adapters/claude/README.md`, `adapters/agents/README.md` and stub READMEs for `codex`, `cursor`, `copilot` and `gemini`, with sources and the date checked
+- [x] 3.3 Run `claude plugin validate .` by hand if the CLI is available, and record the result
 
 ## 4. Wrap up
 

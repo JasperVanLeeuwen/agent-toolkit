@@ -81,6 +81,7 @@ def render(root: Path, pyproject: dict) -> dict[str, bytes]:
     plugin = {"name": settings["plugin"], "version": version}
     if description:
         plugin["description"] = description
+    plugin["author"] = {"name": settings["owner"]}
     if license_id:
         plugin["license"] = license_id
     if roles:

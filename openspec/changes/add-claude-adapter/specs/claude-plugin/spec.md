@@ -33,7 +33,7 @@ description.
 
 ### Requirement: Plugin manifest
 `generate` SHALL write `.claude-plugin/plugin.json` with the plugin `name`, the project `version`
-and `description`, `license` from the project, and an `agents` list holding `./roles/<name>.md`
+and `description`, an `author` object naming the owner, `license` from the project, and an `agents` list holding `./roles/<name>.md`
 for every role brief in name order, left out when there are none. Skills SHALL come from the
 plugin's default `skills/` scan, so `plugin.json` names no skills.
 

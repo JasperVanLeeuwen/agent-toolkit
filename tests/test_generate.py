@@ -44,6 +44,9 @@ EXPECTED_PLUGIN = """{
   "name": "team-workflow",
   "version": "1.2.3",
   "description": "Shared agent instructions and skills.",
+  "author": {
+    "name": "Test Owner"
+  },
   "license": "MIT",
   "agents": [
     "./roles/architect.md",
