@@ -78,5 +78,28 @@ class DecisionRecords(unittest.TestCase):
                     self.assertIn(alternative.lower(), parts["Alternatives considered"].lower())
 
 
+class RepositoryName(unittest.TestCase):
+    """The repository moved to JasperVanLeeuwen/agent-toolkit; only history and change records keep the old name."""
+
+    OLD = "JasperVanLeeuwen/" + "coding"  # split, so this file does not match itself
+
+    def test_no_current_file_names_the_old_repository(self):
+        import subprocess
+        listed = subprocess.run(["git", "ls-files", "-z"], cwd=REPO_ROOT, capture_output=True, check=True)
+        for relative in listed.stdout.decode("utf-8").split("\0"):
+            if not relative or relative == "CHANGELOG.md" or relative.startswith("openspec/changes/"):
+                continue
+            path = REPO_ROOT / relative
+            if not path.is_file():
+                continue
+            with self.subTest(path=relative):
+                self.assertNotIn(self.OLD, path.read_text(encoding="utf-8", errors="replace"))
+
+    def test_template_source(self):
+        import json
+        source = json.loads(read("templates/consumer/toolkit.json"))["source"]
+        self.assertEqual(source, "https://github.com/JasperVanLeeuwen/agent-toolkit.git")
+
+
 if __name__ == "__main__":
     unittest.main()

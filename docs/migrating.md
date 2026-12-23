@@ -41,7 +41,7 @@ Fetch the release you will pin, outside the repository. `<tag>` is the newest re
 first `## v...` heading in the toolkit's `CHANGELOG.md`:
 
 ```sh
-git clone --quiet --depth 1 --branch <tag> https://github.com/JasperVanLeeuwen/coding.git <toolkit>
+git clone --quiet --depth 1 --branch <tag> https://github.com/JasperVanLeeuwen/agent-toolkit.git <toolkit>
 ```
 
 In the worktree's root, write the manifest:

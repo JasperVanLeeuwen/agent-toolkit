@@ -27,7 +27,7 @@ packages = ["agent_toolkit"]
 marketplace = "agent-toolkit"
 plugin = "team-workflow"
 owner = "Jasper van Leeuwen"
-repository = "JasperVanLeeuwen/coding"
+repository = "JasperVanLeeuwen/agent-toolkit"
 
 # Plugins from other marketplaces that the settings snippet also enables, each pinned to a ref.
 # Superpowers: its repository is its own marketplace, `superpowers-dev`; pin a release tag.

@@ -3,7 +3,7 @@
     "agent-toolkit": {
       "source": {
         "source": "github",
-        "repo": "JasperVanLeeuwen/coding",
+        "repo": "JasperVanLeeuwen/agent-toolkit",
         "ref": "v0.3.0"
       }
     },
