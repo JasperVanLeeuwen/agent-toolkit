@@ -58,6 +58,7 @@ rejects anything else with the line number. It never guesses.
   nothing to install. CI needs only a checkout and Python.
 - We maintain a frontmatter parser and a small amount of code that a package would otherwise
   provide. Its tests are part of the suite.
-- Features from Python versions newer than 3.11 are off limits, and CI runs 3.11 to enforce this.
+- Features from Python versions newer than 3.11 are off limits. Every release is tested on 3.11
+  to enforce this, and its changelog entry records the run.
 - The optional `pipx`/`uvx` route works through `pyproject.toml`'s build metadata. It is not the
   supported way to run the toolkit, and `init` needs a checkout because it reads the templates.

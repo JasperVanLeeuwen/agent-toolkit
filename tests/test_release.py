@@ -1,6 +1,6 @@
 """This repository's release content, checked in place (openspec/specs/toolkit-release, toolkit-docs).
 
-There is no YAML parser in the standard library, so the workflow files are checked as text.
+There is no YAML parser in the standard library, so the consumer workflow template is checked as text.
 """
 
 import re
@@ -34,37 +34,6 @@ def run_lines(text):
             else:
                 steps.append(value)
     return steps
-
-
-class ToolkitWorkflow(unittest.TestCase):
-    PATH = ".github/workflows/ci.yml"
-
-    def setUp(self):
-        self.text = read(self.PATH)
-
-    def test_runs_on_push_and_pull_request(self):
-        self.assertRegex(self.text, r"(?m)^on:")
-        self.assertIn("push", self.text)
-        self.assertIn("pull_request", self.text)
-
-    def test_matrix_covers_three_systems_and_two_pythons(self):
-        for system in ("ubuntu-latest", "windows-latest", "macos-latest"):
-            self.assertIn(system, self.text)
-        self.assertRegex(self.text, r'python[-\w]*:\s*\[\s*"3\.11"\s*,\s*"3\.x"\s*\]')
-        self.assertRegex(self.text, r"fail-fast:\s*false")
-
-    def test_runs_the_tests_and_strict_validate(self):
-        steps = run_lines(self.text)
-        self.assertIn("python -m unittest", steps)
-        self.assertIn("python agent-toolkit.py validate --strict", steps)
-
-    def test_only_checkout_and_setup_python_actions(self):
-        uses = re.findall(r"uses:\s*([\w./-]+)@(\S+)", self.text)
-        self.assertEqual(sorted({name for name, _ in uses}), ["actions/checkout", "actions/setup-python"])
-
-    def test_no_package_install(self):
-        for step in run_lines(self.text):
-            self.assertNotRegex(step, INSTALLERS)
 
 
 class ConsumerWorkflowTemplate(unittest.TestCase):
@@ -123,6 +92,10 @@ class Version(unittest.TestCase):
     def test_changelog_has_a_section_for_this_version(self):
         version = PYPROJECT["project"]["version"]
         self.assertRegex(read("CHANGELOG.md"), rf"(?m)^## v{re.escape(version)}\b")
+    def test_release_section_records_where_it_was_tested(self):
+        version = PYPROJECT["project"]["version"]
+        section = read("CHANGELOG.md").split(f"\n## v{version}", 1)[1].split("\n## ", 1)[0]
+        self.assertRegex(section, r"(?m)^Tested: \S", f"the v{version} section needs a `Tested:` line")
 
 
 class Readme(unittest.TestCase):

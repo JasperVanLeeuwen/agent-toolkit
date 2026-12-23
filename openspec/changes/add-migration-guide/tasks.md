@@ -2,16 +2,16 @@
 
 ## 1. Precondition
 
-- [ ] 1.1 Check that `add-superpowers-guidance` is merged into `main`: `git branch --merged main`
+- [x] 1.1 Check that `add-superpowers-guidance` is merged into `main`: `git branch --merged main`
   lists it, and `main` has `instructions/superpowers.md`. If it is not merged, stop and ask the
   owner. When it is, rebase this worktree onto `main`, then run `python -m unittest` and
   `validate --strict` and verify both pass.
 
 ## 2. Release rule
 
-- [ ] 2.1 Write a failing test in `tests/test_release.py`: the changelog section for the
+- [x] 2.1 Write a failing test in `tests/test_release.py`: the changelog section for the
   `pyproject.toml` version has a `Tested:` line. Verify it fails.
-- [ ] 2.2 Make the test pass and finish the rule change. Verify the tests and `validate --strict`
+- [x] 2.2 Make the test pass and finish the rule change. Verify the tests and `validate --strict`
   pass. The changes:
   - add `v0.1.0`'s `Tested:` line to `CHANGELOG.md`;
   - remove `.github/workflows/ci.yml` and the `ToolkitWorkflow` tests;

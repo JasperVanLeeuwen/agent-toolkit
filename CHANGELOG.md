@@ -23,9 +23,23 @@ for consumer repos. Versions follow semantic versioning; consumer repos pin a ta
   Claude users may paste the new snippet entries. Anyone who already has Superpowers from another
   marketplace must uninstall that copy first, or every skill loads twice.
 
+### Changed
+
+- Release rule: a release is tagged after `python -m unittest` and `validate --strict` pass
+  locally on every system and Python available, Python 3.11 included. Its changelog section
+  records the run in a `Tested:` line, and names what was not run.
+
+### Removed
+
+- The toolkit's own CI workflow (`.github/workflows/ci.yml`): the repository has no CI service,
+  so it never ran. The consumer CI template in `templates/consumer/ci/` is unchanged.
+
 ## v0.1.0 - 2026-12-23
 
 First release.
+
+Tested: Windows 11 with Python 3.14 and 3.13; Linux (Docker) with Python 3.11.18 and 3.14.11.
+Not run: macOS, and Python 3.11 on Windows.
 
 ### Added
 
