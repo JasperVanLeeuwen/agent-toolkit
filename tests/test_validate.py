@@ -1,0 +1,323 @@
+import json
+import unittest
+
+from tests.fixtures import GOOD_DESCRIPTION, TOOLKIT_PYPROJECT, TreeCase, skill_md
+from tests.helpers import REPO_ROOT
+
+GOOD_ROLE = "---\nname: reviewer\ndescription: Reviews a change before merge. Use when a branch is ready for review.\n---\n# Reviewer\n"
+
+
+class ValidateCase(TreeCase):
+    def validate(self, files, *args, toolkit=True):
+        root = self.make_tree(files, toolkit=toolkit)
+        return self.cli(root, "validate", *args)
+
+    def assertProblem(self, out, path, severity, text):
+        lines = [line for line in out.splitlines() if line.startswith(path) and f": {severity}: " in line]
+        self.assertTrue(any(text in line for line in lines), f"no {severity} for {path} containing {text!r} in:\n{out}")
+
+    def assertClean(self, files):
+        code, out, err = self.validate(files, "--strict")
+        self.assertEqual(code, 0, out + err)
+
+
+class Reporting(ValidateCase):
+    def test_clean_tree_prints_summary_and_exits_0(self):
+        code, out, err = self.validate({"skills/c4/SKILL.md": skill_md("c4"), "roles/reviewer.md": GOOD_ROLE})
+        self.assertEqual(code, 0, out + err)
+        self.assertIn("1 skill", out)
+        self.assertIn("1 role", out)
+
+    def test_empty_toolkit_is_clean(self):
+        code, out, err = self.validate({})
+        self.assertEqual(code, 0, out + err)
+
+    def test_not_a_toolkit_tree_exits_2(self):
+        code, out, err = self.validate({"pyproject.toml": '[project]\nname = "web-app"\n'}, toolkit=False)
+        self.assertEqual(code, 2)
+        self.assertIn("not the agent-toolkit repository", err)
+
+    def test_no_pyproject_exits_2(self):
+        code, _, err = self.validate({}, toolkit=False)
+        self.assertEqual(code, 2)
+        self.assertIn("not the agent-toolkit repository", err)
+
+    def test_warnings_pass_unless_strict(self):
+        files = {"skills/c4/SKILL.md": skill_md("c4", description="Draws diagrams when asked.")}
+        code, out, _ = self.validate(files)
+        self.assertEqual(code, 0)
+        self.assertProblem(out, "skills/c4/SKILL.md", "warning", "too short")
+        code, _, err = self.validate(files, "--strict")
+        self.assertEqual(code, 1)
+        self.assertIn("1 warning", err)
+
+    def test_errors_fail_and_lines_have_path_line_severity(self):
+        files = {"skills/c4/SKILL.md": skill_md("c4", extra="metadata: &a x")}
+        code, out, err = self.validate(files)
+        self.assertEqual(code, 1)
+        self.assertRegex(out, r"(?m)^skills/c4/SKILL\.md:4: error: .*anchor")
+        self.assertIn("1 error", err)
+
+    def test_root_option(self):
+        root = self.make_tree({"skills/c4/SKILL.md": skill_md("c4")})
+        elsewhere = self.make_tree({}, toolkit=False)
+        code, out, err = self.cli(elsewhere, "validate", "--root", str(root))
+        self.assertEqual(code, 0, out + err)
+        self.assertIn("1 skill", out)
+
+    def test_unknown_option_is_usage_error(self):
+        code, _, err = self.validate({}, "--frobnicate")
+        self.assertEqual(code, 2)
+        self.assertIn("--frobnicate", err)
+
+    def test_listed_in_help(self):
+        root = self.make_tree({})
+        _, out, _ = self.cli(root, "--help")
+        self.assertRegex(out, r"(?m)^\s+validate\s+\S")
+
+
+class Skills(ValidateCase):
+    def test_name_must_match_folder(self):
+        _, out, _ = self.validate({"skills/pdf-tools/SKILL.md": skill_md("pdf")})
+        self.assertProblem(out, "skills/pdf-tools/SKILL.md", "error", 'must equal the folder name "pdf-tools"')
+
+    def test_name_rules(self):
+        for bad in ("PDF--tools", "-pdf", "pdf-", "pdf--tools", "pdf_tools", "a" * 65):
+            with self.subTest(name=bad):
+                _, out, _ = self.validate({f"skills/{bad}/SKILL.md": skill_md(bad)})
+                self.assertProblem(out, f"skills/{bad}/SKILL.md", "error", "lowercase letters, digits and single hyphens")
+
+    def test_missing_name_and_description(self):
+        _, out, _ = self.validate({"skills/x/SKILL.md": "---\nlicense: MIT\n---\nbody\n"})
+        self.assertProblem(out, "skills/x/SKILL.md", "error", "missing required field \"name\"")
+        self.assertProblem(out, "skills/x/SKILL.md", "error", "missing required field \"description\"")
+
+    def test_description_too_long(self):
+        _, out, _ = self.validate({"skills/x/SKILL.md": skill_md("x", description="when " + "a" * 1020)})
+        self.assertProblem(out, "skills/x/SKILL.md", "error", "at most 1024 characters")
+
+    def test_non_string_fields(self):
+        _, out, _ = self.validate({"skills/x/SKILL.md": skill_md("x", extra="license: true\nallowed-tools: [Read]")})
+        self.assertProblem(out, "skills/x/SKILL.md", "error", '"license" must be a string')
+        self.assertProblem(out, "skills/x/SKILL.md", "error", '"allowed-tools" must be a string')
+
+    def test_compatibility_length(self):
+        _, out, _ = self.validate({"skills/x/SKILL.md": skill_md("x", extra="compatibility: " + "c" * 501)})
+        self.assertProblem(out, "skills/x/SKILL.md", "error", "at most 500 characters")
+
+    def test_metadata_must_map_strings_to_strings(self):
+        _, out, _ = self.validate({"skills/x/SKILL.md": skill_md("x", extra="metadata:\n  version: 1.0\n  internal: true")})
+        self.assertProblem(out, "skills/x/SKILL.md", "error", 'metadata "internal" must be a string')
+        self.assertNotIn('metadata "version"', out)
+        _, out, _ = self.validate({"skills/x/SKILL.md": skill_md("x", extra="metadata: plain")})
+        self.assertProblem(out, "skills/x/SKILL.md", "error", '"metadata" must be a map')
+
+    def test_folder_without_skill_md(self):
+        _, out, _ = self.validate({"skills/empty/README.md": "x"})
+        self.assertProblem(out, "skills/empty", "error", "no SKILL.md")
+
+    def test_skill_md_without_frontmatter(self):
+        _, out, _ = self.validate({"skills/x/SKILL.md": "# Just markdown\n"})
+        self.assertProblem(out, "skills/x/SKILL.md", "error", "must start with YAML frontmatter")
+
+    def test_loose_file_in_skills(self):
+        _, out, _ = self.validate({"skills/notes.md": "x"})
+        self.assertProblem(out, "skills/notes.md", "error", "only skill folders")
+
+    def test_short_description_without_when(self):
+        _, out, _ = self.validate({"skills/x/SKILL.md": skill_md("x", description="Helps with PDFs.")})
+        self.assertProblem(out, "skills/x/SKILL.md", "warning", "too short")
+        self.assertProblem(out, "skills/x/SKILL.md", "warning", "when to use")
+
+    def test_unknown_field_warns(self):
+        _, out, _ = self.validate({"skills/x/SKILL.md": skill_md("x", extra="disable-model-invocation: true")})
+        self.assertProblem(out, "skills/x/SKILL.md", "warning", '"disable-model-invocation" is not part of the Agent Skills specification')
+
+    def test_long_skill_md_warns(self):
+        _, out, _ = self.validate({"skills/x/SKILL.md": skill_md("x", body="line\n" * 501)})
+        self.assertProblem(out, "skills/x/SKILL.md", "warning", "500 lines")
+
+    def test_all_specification_fields_are_clean(self):
+        extra = 'license: MIT\ncompatibility: Needs git.\nallowed-tools: Bash(git:*) Read\nmetadata:\n  author: someone\n  version: "1.0"'
+        self.assertClean({"skills/x/SKILL.md": skill_md("x", extra=extra)})
+
+    def test_crlf_skill_is_clean(self):
+        self.assertClean({"skills/x/SKILL.md": skill_md("x").replace("\n", "\r\n")})
+
+
+class Roles(ValidateCase):
+    def test_role_without_frontmatter(self):
+        _, out, _ = self.validate({"roles/reviewer.md": "# Reviewer\n"})
+        self.assertProblem(out, "roles/reviewer.md", "error", "need frontmatter with name and description")
+
+    def test_role_name_must_match_file(self):
+        _, out, _ = self.validate({"roles/planner.md": GOOD_ROLE})
+        self.assertProblem(out, "roles/planner.md", "error", 'must equal the file name "planner"')
+
+    def test_role_description_quality(self):
+        _, out, _ = self.validate({"roles/reviewer.md": "---\nname: reviewer\ndescription: Reviews.\n---\n"})
+        self.assertProblem(out, "roles/reviewer.md", "warning", "too short")
+
+    def test_role_tool_specific_fields_do_not_warn(self):
+        role = GOOD_ROLE.replace("---\n# Reviewer", "tools: Read, Grep\n---\n# Reviewer")
+        self.assertClean({"roles/reviewer.md": role})
+
+
+class OpenSpecExclusion(ValidateCase):
+    MESSAGE = "OpenSpec skills are managed by `openspec update`"
+
+    def test_openspec_folder_and_name(self):
+        _, out, _ = self.validate({"skills/openspec-propose/SKILL.md": skill_md("openspec-propose")})
+        self.assertProblem(out, "skills/openspec-propose", "error", self.MESSAGE)
+
+    def test_bare_openspec_name(self):
+        _, out, _ = self.validate({"skills/openspec/SKILL.md": skill_md("openspec")})
+        self.assertProblem(out, "skills/openspec", "error", self.MESSAGE)
+
+    def test_renamed_skill_with_openspec_author(self):
+        _, out, _ = self.validate({"skills/propose-change/SKILL.md": skill_md("propose-change", extra="metadata:\n  author: openspec")})
+        self.assertProblem(out, "skills/propose-change", "error", self.MESSAGE)
+
+    def test_other_authors_are_fine(self):
+        self.assertClean({"skills/c4/SKILL.md": skill_md("c4", extra="metadata:\n  author: softaworks")})
+
+
+class Links(ValidateCase):
+    def test_valid_links_inside_skill(self):
+        body = "See [guide](references/guide.md#part), [dir](references/), [web](https://x.y) and [top](#skill).\n"
+        self.assertClean({
+            "skills/x/SKILL.md": skill_md("x", body=body),
+            "skills/x/references/guide.md": "Back to [skill](../SKILL.md).\n",
+        })
+
+    def test_broken_link(self):
+        _, out, _ = self.validate({"skills/x/SKILL.md": skill_md("x", body="\n\n[m](references/missing.md)\n")})
+        self.assertProblem(out, "skills/x/SKILL.md:7", "error", "references/missing.md")
+
+    def test_link_escaping_skill(self):
+        files = {
+            "skills/x/SKILL.md": skill_md("x", body="[o](../other/SKILL.md)\n"),
+            "skills/other/SKILL.md": skill_md("other"),
+        }
+        _, out, _ = self.validate(files)
+        self.assertProblem(out, "skills/x/SKILL.md", "error", "must stay inside the skill")
+
+    def test_absolute_path_link(self):
+        _, out, _ = self.validate({"skills/x/SKILL.md": skill_md("x", body="[a](/etc/passwd)\n")})
+        self.assertProblem(out, "skills/x/SKILL.md", "error", "must stay inside the skill")
+
+    def test_links_in_reference_files_are_checked(self):
+        files = {"skills/x/SKILL.md": skill_md("x"), "skills/x/references/a.md": "[b](b.md)\n"}
+        _, out, _ = self.validate(files)
+        self.assertProblem(out, "skills/x/references/a.md:1", "error", "b.md")
+
+    def test_code_examples_are_not_links(self):
+        self.assertClean({"skills/x/SKILL.md": skill_md("x", body="```\n[x](nowhere.md)\n```\nand `[y](nope.md)`\n")})
+
+    def test_relative_link_in_instruction_fragment(self):
+        _, out, _ = self.validate({"instructions/git.md": "# Git\n\nSee [branches](docs/branches.md).\n"})
+        self.assertProblem(out, "instructions/git.md:3", "error", "merged into a consumer's AGENTS.md")
+
+    def test_absolute_links_in_fragments_are_fine(self):
+        self.assertClean({"instructions/git.md": "# Git\n\nSee [docs](https://git-scm.com/docs) and `docs/architecture/`.\n"})
+
+    def test_relative_link_in_role(self):
+        role = GOOD_ROLE + "\nSee [workflow](../instructions/workflow.md).\n"
+        _, out, _ = self.validate({"roles/reviewer.md": role})
+        self.assertProblem(out, "roles/reviewer.md", "error", "relative link")
+
+
+class StandardLibraryOnly(ValidateCase):
+    def test_declared_dependency(self):
+        pyproject = TOOLKIT_PYPROJECT.replace("dependencies = []", 'dependencies = ["requests"]')
+        _, out, _ = self.validate({"pyproject.toml": pyproject})
+        self.assertProblem(out, "pyproject.toml", "error", "only the standard library")
+
+    def test_optional_and_grouped_dependencies(self):
+        pyproject = TOOLKIT_PYPROJECT + '\n[project.optional-dependencies]\ndev = ["pytest"]\n\n[dependency-groups]\ntest = ["pytest"]\n'
+        _, out, _ = self.validate({"pyproject.toml": pyproject})
+        self.assertProblem(out, "pyproject.toml", "error", "optional-dependencies")
+        self.assertProblem(out, "pyproject.toml", "error", "dependency-groups")
+
+    def test_requirement_and_lock_files(self):
+        files = {name: "" for name in ("requirements.txt", "requirements-dev.txt", "Pipfile", "Pipfile.lock", "poetry.lock", "uv.lock")}
+        _, out, _ = self.validate(files)
+        for name in files:
+            self.assertProblem(out, name, "error", "only the standard library")
+
+    def test_third_party_import(self):
+        _, out, _ = self.validate({"agent_toolkit/install.py": "import os\n\nimport yaml\n"})
+        self.assertProblem(out, "agent_toolkit/install.py:3", "error", '"yaml"')
+
+    def test_from_import_of_third_party(self):
+        _, out, _ = self.validate({"tests/test_x.py": "from requests.adapters import HTTPAdapter\n"})
+        self.assertProblem(out, "tests/test_x.py:1", "error", '"requests"')
+
+    def test_allowed_imports(self):
+        source = "from __future__ import annotations\nimport os.path\nfrom . import sibling\nfrom .cli import run\nimport agent_toolkit.cli\nfrom tests.helpers import REPO_ROOT\n"
+        self.assertClean({"agent_toolkit/x.py": source})
+
+    def test_unparseable_python(self):
+        _, out, _ = self.validate({"agent_toolkit/broken.py": "def broken(:\n"})
+        self.assertProblem(out, "agent_toolkit/broken.py:1", "error", "does not parse")
+
+    def test_hidden_folders_are_skipped(self):
+        self.assertClean({".venv/lib/thing.py": "import numpy\n", ".git/hooks/x.py": "import yaml\n"})
+
+
+class Vendored(ValidateCase):
+    ENTRY = {
+        "name": "c4-architecture",
+        "path": "skills/c4-architecture",
+        "source": "https://github.com/softaworks/agent-toolkit",
+        "subpath": "skills/c4-architecture",
+        "commit": "3027f20",
+        "license": "MIT",
+        "localChanges": [],
+    }
+
+    def vendor_files(self, entries):
+        return {
+            "skills/c4-architecture/SKILL.md": skill_md("c4-architecture"),
+            "vendor/vendor.json": json.dumps({"vendored": entries}, indent=2),
+        }
+
+    def test_valid_entry(self):
+        self.assertClean(self.vendor_files([self.ENTRY]))
+
+    def test_missing_fields(self):
+        for field in ("name", "path", "source", "commit", "license", "localChanges"):
+            with self.subTest(field=field):
+                entry = {k: v for k, v in self.ENTRY.items() if k != field}
+                _, out, _ = self.validate(self.vendor_files([entry]))
+                self.assertProblem(out, "vendor/vendor.json", "error", f'"{field}"')
+
+    def test_bad_commit(self):
+        _, out, _ = self.validate(self.vendor_files([dict(self.ENTRY, commit="main")]))
+        self.assertProblem(out, "vendor/vendor.json", "error", "commit")
+
+    def test_missing_path(self):
+        _, out, _ = self.validate(self.vendor_files([dict(self.ENTRY, path="skills/gone")]))
+        self.assertProblem(out, "vendor/vendor.json", "error", "skills/gone")
+
+    def test_path_outside_repo(self):
+        _, out, _ = self.validate(self.vendor_files([dict(self.ENTRY, path="../elsewhere")]))
+        self.assertProblem(out, "vendor/vendor.json", "error", "inside the repository")
+
+    def test_malformed_json(self):
+        _, out, _ = self.validate({"vendor/vendor.json": '{"vendored": [\n  {"name": }\n]}'})
+        self.assertProblem(out, "vendor/vendor.json:2", "error", "not valid JSON")
+
+    def test_wrong_shape(self):
+        _, out, _ = self.validate({"vendor/vendor.json": "[]"})
+        self.assertProblem(out, "vendor/vendor.json", "error", '"vendored" list')
+
+
+class ThisRepository(ValidateCase):
+    def test_this_repository_validates_strictly(self):
+        code, out, err = self.cli(REPO_ROOT, "validate", "--strict")
+        self.assertEqual(code, 0, out + err)
+
+
+if __name__ == "__main__":
+    unittest.main()
