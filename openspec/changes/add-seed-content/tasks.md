@@ -2,8 +2,8 @@
 
 ## 1. Vendor command
 
-- [ ] 1.1 Write failing tests in `tests/test_vendor.py` with temporary git repos as upstream: `vendor add` (files copied, entry written with the full commit, vendor.json created), refusals (name listed, invalid name, non-empty target, subpath missing, `..` in subpath or path: exit 2, nothing written), unknown ref (exit 3), `vendor update` (diff, added/removed/changed, commit recorded, other entries untouched), already current, hand edit restored, unknown name, `localChanges` refusal (exit 1) and `--force`, root license copied and its first line printed, no-license warning, `--dry-run` for both, CRLF upstream written as LF, outside a toolkit tree (exit 2); verify they fail
-- [ ] 1.2 Implement `agent_toolkit/vendor.py` and register `vendor` in `cli.py`; verify the tests pass
+- [x] 1.1 Write failing tests in `tests/test_vendor.py` with temporary git repos as upstream: `vendor add` (files copied, entry written with the full commit, vendor.json created), refusals (name listed, invalid name, non-empty target, subpath missing, `..` in subpath or path: exit 2, nothing written), unknown ref (exit 3), `vendor update` (diff, added/removed/changed, commit recorded, other entries untouched), already current, hand edit restored, unknown name, `localChanges` refusal (exit 1) and `--force`, root license copied and its first line printed, no-license warning, `--dry-run` for both, CRLF upstream written as LF, outside a toolkit tree (exit 2); verify they fail
+- [x] 1.2 Implement `agent_toolkit/vendor.py` and register `vendor` in `cli.py`; verify the tests pass
 
 ## 2. Validate additions
 
