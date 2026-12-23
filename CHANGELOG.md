@@ -7,6 +7,35 @@ for consumer repos. Versions follow semantic versioning; consumer repos pin a ta
 
 ### Added
 
+- `docs/architecture/`: the toolkit's own C4 model in Mermaid. It has a system context, the
+  containers, components for the consumer commands and for the maintainer commands, and one
+  `install` run step by step. `tests/test_architecture.py` fails when the component diagrams and
+  `agent_toolkit/`'s modules disagree. No migration: `docs/` is not installed into consumers.
+
+## v0.3.0 - 2026-12-23
+
+Tested: Windows 11 with Python 3.14 and 3.13; Linux (Docker) with Python 3.11 and 3.14.
+Not run: macOS, and Python 3.11 on Windows.
+
+### Removed
+
+- The consumer CI template (`templates/consumer/ci/agent-toolkit.yml`), a GitHub Actions
+  workflow. The README, `docs/migrating.md` and the pilot prompt no longer add a workflow; they
+  say to run `check` before every merge, by hand or in a git hook.
+  Migration: a repository that copied the template may delete
+  `.github/workflows/agent-toolkit.yml`. Nothing else changes.
+
+### Changed
+
+- The pilot prompt pins `v0.3.0`, and the README's examples pin the current release.
+
+## v0.2.0 - 2026-12-23
+
+Tested: Windows 11 with Python 3.14 and 3.13; Linux (Docker) with Python 3.11 and 3.14.
+Not run: macOS, and Python 3.11 on Windows.
+
+### Added
+
 - Superpowers guidance: an opt-in `superpowers` instruction fragment names the Superpowers skill
   for each workflow step and says how the skills fit the repository: where it uses OpenSpec, the
   design and plan go into the OpenSpec change (`design.md`, `tasks.md`), not `docs/superpowers/`;
@@ -22,14 +51,32 @@ for consumer repos. Versions follow semantic versioning; consumer repos pin a ta
   use it, add `"superpowers"` to `instructions` in `.agents/toolkit.json` and run `install`;
   Claude users may paste the new snippet entries. Anyone who already has Superpowers from another
   marketplace must uninstall that copy first, or every skill loads twice.
-- `docs/architecture/`: the toolkit's own C4 model in Mermaid. It has a system context, the
-  containers, components for the consumer commands and for the maintainer commands, and one
-  `install` run step by step. `tests/test_architecture.py` fails when the component diagrams and
-  `agent_toolkit/`'s modules disagree. No migration: `docs/` is not installed into consumers.
+- `docs/migrating.md`: how to move a repository with hand-written agent setup onto the toolkit:
+  inventory, setup, replacing hand copies with `--adopt`, sorting the old `CLAUDE.md` rule by rule
+  (covered by a fragment, a repository fact, or a repository rule; Superpowers rules onto the
+  `superpowers` fragment), leaving OpenSpec's files alone with a command that proves it, MCP
+  servers, `check` and the CI template, a no-rule-lost checklist, and roll back.
+- `docs/pilot-migration-prompt.md`: a ready-to-paste prompt for the pilot repository's agent,
+  pinned to this release (a test keeps it pinned). The agent works in a worktree as an OpenSpec
+  change and stops for approval before merging, pushing or deleting.
+
+### Changed
+
+- Release rule: a release is tagged after `python -m unittest` and `validate --strict` pass
+  locally on every system and Python available, Python 3.11 included. Its changelog section
+  records the run in a `Tested:` line, and names what was not run.
+
+### Removed
+
+- The toolkit's own CI workflow (`.github/workflows/ci.yml`): the repository has no CI service,
+  so it never ran. The consumer CI template in `templates/consumer/ci/` is unchanged.
 
 ## v0.1.0 - 2026-12-23
 
 First release.
+
+Tested: Windows 11 with Python 3.14 and 3.13; Linux (Docker) with Python 3.11.18 and 3.14.11.
+Not run: macOS, and Python 3.11 on Windows.
 
 ### Added
 

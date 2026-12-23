@@ -74,8 +74,11 @@ only the standard library.
    diagrams and the modules disagree; the arrows are checked in review.
 8. **Releases.** Set the version in `pyproject.toml`, run `generate`, set the manifest template's
    `ref` to `v<version>` (`validate` checks it), and rename `## Unreleased` to `## v<version> - <date>`.
-   Tag `v<version>` only on a `main` commit whose CI passed on every platform. Never move or delete
-   a pushed tag: fix a broken release with the next patch version.
+   Run `python -m unittest` and `validate --strict` on every operating system and Python version
+   you have, Python 3.11 included (Docker's `python:3.11` image works), and record the result in a
+   `Tested:` line in that changelog section, naming what was not run. Tag `v<version>` only on a
+   `main` commit where all of those passed. Never move or delete a pushed tag: fix a broken
+   release with the next patch version.
 
 ## Layout
 
@@ -92,5 +95,4 @@ adapters/         per-tool notes and generated manifests
 templates/        consumer-repo templates
 docs/             ADRs, architecture/ (C4 model), migration guide, roadmap.md (what is left before v0.1.0)
 openspec/         this repo's own specs and changes
-.github/          CI: tests and validate on Windows, macOS and Linux
 ```

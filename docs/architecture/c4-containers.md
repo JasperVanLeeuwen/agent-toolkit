@@ -50,8 +50,8 @@ C4Container
   - [skills/](../../skills/): skills in the Agent Skills format;
   - [roles/](../../roles/reviewer.md): role briefs;
   - [mcp/servers.json](../../mcp/servers.json): MCP server definitions;
-  - [templates/consumer/](../../templates/consumer/toolkit.json): the manifest `init` writes, the
-    `AGENTS.md` `install` starts from, and the CI workflow consumers copy to run `check`;
+  - [templates/consumer/](../../templates/consumer/toolkit.json): the manifest `init` writes and
+    the `AGENTS.md` `install` starts from;
   - [vendor/vendor.json](../../vendor/vendor.json): the source, commit, license and local changes
     of each vendored skill.
 
@@ -71,6 +71,3 @@ C4Container
 Left out:
 - `tests/`, `docs/` and `openspec/`: they describe and check the toolkit, but nothing runs them in
   a consumer and nothing ships them.
-- The toolkit's CI ([.github/workflows/ci.yml](../../.github/workflows/ci.yml)), for the same
-  reason. It runs `python -m unittest` and `python agent-toolkit.py validate --strict` on
-  Windows, macOS and Linux.

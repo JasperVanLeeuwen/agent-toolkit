@@ -1,6 +1,6 @@
-# Roadmap to v0.1.0
+# Roadmap
 
-What is left before the first release, and the known gaps. Each numbered item below becomes one
+What is done, what is left, and the known gaps. Each numbered item below becomes one
 OpenSpec change in its own worktree (see `AGENTS.md`). Update this file when a change is merged.
 
 Last updated: 2026-12-23.
@@ -15,39 +15,40 @@ Last updated: 2026-12-23.
 | `add-seed-content` | `vendor add` / `vendor update`; the `core`, `workflow`, `testing`, `git`, `architecture-docs` and `openspec` fragments; the `reviewer` role; vendored `c4-architecture` (MIT, license included); consumer templates; validate checks for licenses, `core.md` and templates |
 | `add-claude-adapter` | `generate` for the Claude marketplace, plugin manifest and settings snippet (pinned to the release tag); `validate` checks for stale manifests, plugin-root paths and dated adapter notes; notes for Claude (with Superpowers) and `.agents`, and stubs for Codex, Cursor, Copilot and Gemini |
 | `add-mcp` | Neutral MCP definitions in `mcp/servers.json` (variables named, never values; `validate` refuses token-like strings); `install` merges selected servers into `.mcp.json`, owning only its own entries; `check` verifies them |
-| `prepare-v0-1-0` | `init` and `upgrade`; the consumer CI template; toolkit CI on three systems and two Pythons; `validate` checks the template pins this release; ADRs 0001-0003; README; version 0.1.0 and the changelog entry |
+| `prepare-v0-1-0` | `init` and `upgrade`; the consumer CI template (removed in `remove-consumer-ci-template`); toolkit CI on three systems and two Pythons (removed again in `add-migration-guide`: there is no CI service); `validate` checks the template pins this release; ADRs 0001-0003; README; version 0.1.0 and the changelog entry |
 | `add-superpowers-guidance` | Opt-in `superpowers` fragment: which Superpowers skill for each workflow step, and how the skills fit OpenSpec; `generate` adds pinned `recommended-plugins` to the Claude settings snippet (Superpowers `v7.1.0` from `obra/superpowers`); Superpowers recommended in the Claude notes and noted in the stubs |
+| `add-migration-guide` | `docs/migrating.md` (inventory, setup, hand copies, sorting the old `CLAUDE.md`, OpenSpec left alone, MCP, check, verification, roll back); `docs/pilot-migration-prompt.md`, pinned to the release by a test; release rule: tag after a recorded local run (`Tested:` line), toolkit CI workflow removed |
+| `remove-consumer-ci-template` | The consumer CI template (a GitHub Actions workflow) removed; the README, the guide and the pilot prompt say to run `check` before every merge, by hand or in a git hook |
+
+## Releases
+
+| Release | Date | Notes |
+| --- | --- | --- |
+| `v0.1.0` | 2026-12-23 | First release, tagged after a local run (no CI) |
+| `v0.2.0` | 2026-12-23 | Superpowers fragment, migration guide and pilot prompt, release rule |
+| `v0.3.0` | 2026-12-23 | Consumer CI template removed; pilot prompt pinned to `v0.3.0`; tag waits for the owner's approval |
 
 ## Still to do
 
-### 1. Publish v0.1.0
+### 1. Publish v0.3.0
 
-- With the owner's approval: push `main`, watch the first CI
-  run (the first run on macOS and on Python 3.11 under Windows), and tag `v0.1.0` only when every
-  job passes. Release tags are never moved; a broken release is fixed by `v0.1.1`.
+- With the owner's approval: push `main`, run the full suite locally on the merged `main` on
+  every available system, then tag `v0.3.0` and push the tag. Release tags are never moved.
 
-### 2. Pilot migration (`add-migration-guide`), after v0.1.0 is tagged
+### 2. Run the pilot migration
 
-- `docs/migrating.md`: how to move a repo from hand-written `CLAUDE.md` rules and hand copies of
-  skills to an installed toolkit.
-- A ready-to-paste migration prompt for the pilot web app. That repo has:
-  - all its instructions in `CLAUDE.md`, Superpowers rules included;
-  - hand copies of `c4-architecture` in both skill folders;
-  - OpenSpec skills plus `.openspec-target`;
-  - its own rule that the migration is an OpenSpec change in a worktree there.
-- This repository's sessions never edit the pilot repo: the prompt is run there.
+- The owner pastes `docs/pilot-migration-prompt.md` into an agent session in the pilot
+  repository. The work happens there, as an OpenSpec change in a worktree, never from this
+  repository. Lessons from it come back here as toolkit changes.
 
 ## Known gaps
 
-- **Not yet tested on macOS**, and not on Python 3.11 on Windows (only 3.13 and 3.14 there).
-  Linux was tested in Docker on 3.11 and 3.14. The CI workflow covers all of these from its first
-  run.
-- **Nothing is pushed yet.** The source URL and the `v0.1.0` ref in
-  `templates/consumer/toolkit.json` do not resolve until item 1 pushes and tags.
-- **The consumer CI template has not run on GitHub Actions yet.** Tests check its text only (the
-  code may call nothing but git). Its shell steps were run by hand in Docker against a local
-  toolkit: clean, `check` passes; after a hand edit, it fails. Its first real run is in the pilot
-  migration.
+- **Never tested on macOS**, and not on Python 3.11 under Windows. Releases are tested on Windows
+  (3.13 and 3.14) and on Linux in Docker (3.11 and 3.14); each changelog entry's `Tested:` line
+  says so.
+- **`--migrate-claude-md` keeps the old file's headings as they are**, so a `# Title` or
+  `## Rules` ends up inside `## Migrated from CLAUDE.md`. The guide says to remove them while
+  sorting. Possible fix: demote or drop them during the move.
 - **Edits to vendored files are not detected** unless `localChanges` records them.
   `vendor update` to the recorded commit shows such edits and undoes them; `validate` cannot see
   them. Possible fix: store a hash per vendored file.

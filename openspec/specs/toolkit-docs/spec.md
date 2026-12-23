@@ -23,20 +23,6 @@ Other sections MAY follow them.
 - **WHEN** the `##` headings of `README.md` are read in order
 - **THEN** the first seven are those sections, in that order
 
-### Requirement: Adoption covers init, install and CI
-The README's Adoption section SHALL give the commands to:
-- fetch the pinned toolkit ref;
-- run `init` and `install`;
-- add the consumer CI template.
-
-It SHALL also give the Claude plugin install commands, which name the generated marketplace and
-plugin.
-
-#### Scenario: Claude plugin line
-- **WHEN** the Adoption section is read
-- **THEN** it holds `/plugin marketplace add` with the repository, and `/plugin install` with
-  `<plugin>@<marketplace>` as `pyproject.toml` names them
-
 ### Requirement: Architecture decision records
 `docs/adr/` SHALL hold numbered decision records, each with the headings Status, Context,
 Decision, Alternatives considered and Consequences:
@@ -50,6 +36,24 @@ Decision, Alternatives considered and Consequences:
 - **WHEN** ADR 0001 is read
 - **THEN** its Alternatives considered section discusses Claude plugins only, per-repo copies and
   git submodules, and why each was not chosen
+
+### Requirement: Adoption covers init, install and check
+The README's Adoption section SHALL give the commands to:
+- fetch the pinned toolkit ref;
+- run `init` and `install`;
+- run `check` before merging.
+
+It SHALL NOT tell the reader to add a CI workflow file. It SHALL also give the Claude plugin
+install commands, which name the generated marketplace and plugin.
+
+#### Scenario: Claude plugin line
+- **WHEN** the Adoption section is read
+- **THEN** it holds `/plugin marketplace add` with the repository, and `/plugin install` with
+  `<plugin>@<marketplace>` as `pyproject.toml` names them
+
+#### Scenario: No workflow file
+- **WHEN** the Adoption section is read
+- **THEN** it names `check` and does not mention `templates/consumer/ci` or `.github/workflows`
 
 ### Requirement: Architecture model
 `docs/architecture/` SHALL hold the toolkit's C4 model in Mermaid. It has a system context
