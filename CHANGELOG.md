@@ -22,6 +22,10 @@ for consumer repos. Versions follow semantic versioning; consumer repos pin a ta
   use it, add `"superpowers"` to `instructions` in `.agents/toolkit.json` and run `install`;
   Claude users may paste the new snippet entries. Anyone who already has Superpowers from another
   marketplace must uninstall that copy first, or every skill loads twice.
+- `docs/architecture/`: the toolkit's own C4 model in Mermaid. It has a system context, the
+  containers, components for the consumer commands and for the maintainer commands, and one
+  `install` run step by step. `tests/test_architecture.py` fails when the component diagrams and
+  `agent_toolkit/`'s modules disagree. No migration: `docs/` is not installed into consumers.
 
 ## v0.1.0 - 2026-12-23
 

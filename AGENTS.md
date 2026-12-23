@@ -67,7 +67,12 @@ only the standard library.
    worktree branch or archiving a change.
 6. **Changelog.** Every user-visible change adds a line under `## Unreleased` in
    `CHANGELOG.md`, with migration notes when consumers must act.
-7. **Releases.** Set the version in `pyproject.toml`, run `generate`, set the manifest template's
+7. **Keep the architecture model current.** A change that adds, removes or renames a module in
+   `agent_toolkit/`, a container or an external system, or changes a relationship the diagrams
+   show, updates the C4 diagrams in `docs/architecture/` in the same change, following the
+   conventions in `skills/c4-architecture/`. `tests/test_architecture.py` fails when the component
+   diagrams and the modules disagree; the arrows are checked in review.
+8. **Releases.** Set the version in `pyproject.toml`, run `generate`, set the manifest template's
    `ref` to `v<version>` (`validate` checks it), and rename `## Unreleased` to `## v<version> - <date>`.
    Tag `v<version>` only on a `main` commit whose CI passed on every platform. Never move or delete
    a pushed tag: fix a broken release with the next patch version.
@@ -85,7 +90,7 @@ mcp/              neutral MCP server definitions
 vendor/           vendor.json: provenance of third-party content
 adapters/         per-tool notes and generated manifests
 templates/        consumer-repo templates
-docs/             ADRs, migration guide, roadmap.md (what is left before v0.1.0)
+docs/             ADRs, architecture/ (C4 model), migration guide, roadmap.md (what is left before v0.1.0)
 openspec/         this repo's own specs and changes
 .github/          CI: tests and validate on Windows, macOS and Linux
 ```
