@@ -13,16 +13,11 @@ Last updated: 2026-12-23.
 | `add-validate` | `validate [--strict]`: Agent Skills rules, no OpenSpec skills, role briefs, links, standard library only, vendor provenance |
 | `add-install-and-check` | `install` and `check` for consumer repos: manifest and lock, git cache, generated-file markers, managed `AGENTS.md` block, `CLAUDE.md` import, OpenSpec content left alone, handover to the pinned version |
 | `add-seed-content` | `vendor add` / `vendor update`; the `core`, `workflow`, `testing`, `git`, `architecture-docs` and `openspec` fragments; the `reviewer` role; vendored `c4-architecture` (MIT, license included); consumer templates; validate checks for licenses, `core.md` and templates |
-| `add-claude-adapter` (in review) | `generate` for the Claude marketplace, plugin manifest and settings snippet (pinned to the release tag); `validate` checks for stale manifests, plugin-root paths and dated adapter notes; notes for Claude (with Superpowers) and `.agents`, and stubs for Codex, Cursor, Copilot and Gemini |
+| `add-claude-adapter` | `generate` for the Claude marketplace, plugin manifest and settings snippet (pinned to the release tag); `validate` checks for stale manifests, plugin-root paths and dated adapter notes; notes for Claude (with Superpowers) and `.agents`, and stubs for Codex, Cursor, Copilot and Gemini |
 
 ## Still to do
 
-### 1. Finish `add-claude-adapter`
-
-- Independent code review, then merge, archive and sync its specs (`claude-plugin`,
-  `adapter-notes`, and the additions to `toolkit-validation`).
-
-### 2. MCP servers (`add-mcp`)
+### 1. MCP servers (`add-mcp`)
 
 Split out of the Claude adapter change because it needs its own format and install rules.
 
@@ -38,7 +33,7 @@ Split out of the Claude adapter change because it needs its own format and insta
 - The toolkit repository itself must never have a root `.mcp.json`, because it would load into
   the Claude plugin (`validate` already enforces this).
 
-### 3. Release preparation (`prepare-v0.1.0`)
+### 2. Release preparation (`prepare-v0.1.0`)
 
 - ADRs in `docs/adr/`:
   - 0001: neutral core with thin adapters. Alternatives: Claude plugins only, per-repo copies,
@@ -58,7 +53,7 @@ Split out of the Claude adapter change because it needs its own format and insta
 - Set `pyproject.toml` to version `0.1.0`, add the CHANGELOG v0.1.0 entry, push to GitHub, and tag
   `v0.1.0`. Release tags are never moved.
 
-### 4. Pilot migration (`add-migration-guide`), after v0.1.0 is tagged
+### 3. Pilot migration (`add-migration-guide`), after v0.1.0 is tagged
 
 - `docs/migrating.md`: how to move a repo from hand-written `CLAUDE.md` rules and hand copies of
   skills to an installed toolkit.
@@ -72,9 +67,9 @@ Split out of the Claude adapter change because it needs its own format and insta
 ## Known gaps
 
 - **Not yet tested on macOS**, and not on Python 3.11 on Windows (only 3.13 and 3.14 there).
-  Linux was tested in Docker on 3.11 and 3.14. The CI workflow in item 3 will cover all of these.
+  Linux was tested in Docker on 3.11 and 3.14. The CI workflow in item 2 will cover all of these.
 - **Nothing is pushed yet.** None of this work is on GitHub, so the source URL and the `v0.1.0`
-  ref in `templates/consumer/toolkit.json` do not resolve until item 3 pushes and tags.
+  ref in `templates/consumer/toolkit.json` do not resolve until item 2 pushes and tags.
 - **Edits to vendored files are not detected** unless `localChanges` records them.
   `vendor update` to the recorded commit shows such edits and undoes them; `validate` cannot see
   them. Possible fix: store a hash per vendored file.
