@@ -88,7 +88,7 @@
 
 ## 7. Evidence
 
-- [ ] 7.1 Run `python -m unittest` and `validate --strict` on Windows (3.14 and 3.13) and in
+- [x] 7.1 Run `python -m unittest` and `validate --strict` on Windows (3.14 and 3.13) and in
   Docker on Linux (3.11 and 3.14). Run `openspec validate prepare-v0-1-0 --strict` and `claude
   plugin validate .`. Try `init`, `install`, `upgrade` and `check` by hand in a scratch consumer
   against a local clone.

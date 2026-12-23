@@ -192,7 +192,7 @@ An adapter tells one agent tool where the neutral content is.
 1. **Check the tool's current official docs** for where it discovers instructions, skills, MCP
    config and settings. These paths change.
 2. **Write `adapters/<tool>/README.md`.** List the paths, what the tool reads by itself, and what
-   it needs from a consumer. Include a `Docs checked: YYYY-MM-DD` line and an `https://` link to
+   it needs from a consumer. Include a `Docs checked: YYYY-MM-DD` line and an HTTPS link to
    each source. `validate` requires both.
 3. **If the tool reads files the toolkit must write,** add a target:
    - add it to `TARGETS` in `agent_toolkit/manifest.py`;

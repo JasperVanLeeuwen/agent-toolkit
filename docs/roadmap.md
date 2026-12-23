@@ -43,8 +43,10 @@ Last updated: 2026-12-23.
   run.
 - **Nothing is pushed yet.** The source URL and the `v0.1.0` ref in
   `templates/consumer/toolkit.json` do not resolve until item 1 pushes and tags.
-- **The consumer CI template has not run in a real consumer.** Tests check its text only (the
-  code may call nothing but git). Its first run is in the pilot migration.
+- **The consumer CI template has not run on GitHub Actions yet.** Tests check its text only (the
+  code may call nothing but git). Its shell steps were run by hand in Docker against a local
+  toolkit: clean, `check` passes; after a hand edit, it fails. Its first real run is in the pilot
+  migration.
 - **Edits to vendored files are not detected** unless `localChanges` records them.
   `vendor update` to the recorded commit shows such edits and undoes them; `validate` cannot see
   them. Possible fix: store a hash per vendored file.
