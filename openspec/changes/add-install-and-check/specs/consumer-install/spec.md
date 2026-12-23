@@ -1,0 +1,96 @@
+# Spec Delta
+
+## Purpose
+
+`install` turns a consumer's manifest into generated copies of toolkit content in the places
+each agent reads, without touching anything the consumer or OpenSpec owns.
+
+## ADDED Requirements
+
+### Requirement: Skills and roles go to each target
+For each target, `install` SHALL copy every file of each selected skill (except dotfiles) and
+each selected role brief: `agents` to `.agents/skills/<name>/` and `.agents/roles/<name>.md`,
+`claude` to `.claude/skills/<name>/` and `.claude/agents/<name>.md`. It SHALL copy files and
+never create symlinks.
+
+#### Scenario: Fresh install with both targets
+- **WHEN** the manifest selects skill `c4-architecture` and role `reviewer` with targets `agents` and `claude`
+- **THEN** both skill folders and both role files exist with the toolkit's content plus their generated-file marker
+
+### Requirement: Generated-file marker
+Every generated text file SHALL carry one line naming agent-toolkit, the ref and the source path
+and saying not to edit it, as a comment valid for its type: in markdown after the frontmatter if
+there is one (else first), in `#`- or `//`-comment languages first or after a shebang. Files
+whose type allows no comment (such as JSON and binaries) SHALL be left as they are; the lock marks them.
+
+#### Scenario: Frontmatter stays first
+- **WHEN** `SKILL.md` or a role brief is generated
+- **THEN** it still starts with its unchanged frontmatter, and the marker is the first line after it
+
+#### Scenario: Script with shebang
+- **WHEN** a skill contains `scripts/run.py` starting with `#!/usr/bin/env python3`
+- **THEN** the shebang stays the first line and the marker is the second
+
+### Requirement: Managed AGENTS.md block
+`install` SHALL write the selected fragments, `core` first, between
+`<!-- agent-toolkit:begin ref=<ref> -->` and `<!-- agent-toolkit:end -->` in `AGENTS.md`,
+leaving every byte outside the markers unchanged. Without `AGENTS.md` it SHALL create one from
+the toolkit's consumer template; without markers it SHALL append the block. Duplicate or
+unbalanced markers SHALL be an error.
+
+#### Scenario: Repo section preserved
+- **WHEN** `AGENTS.md` has repo-specific text above and below the markers
+- **THEN** after `install` that text is byte-for-byte unchanged
+
+#### Scenario: CRLF AGENTS.md
+- **WHEN** `AGENTS.md` uses CRLF line endings
+- **THEN** the block is written with CRLF too
+
+### Requirement: CLAUDE.md imports AGENTS.md
+With the `claude` target, `install` SHALL ensure `CLAUDE.md` has a line `@AGENTS.md`: creating
+the file when missing or blank. When it has other content and no import, `install` SHALL stop
+with exit 2 unless `--migrate-claude-md` (move the content into `AGENTS.md` above the managed
+block, then make `CLAUDE.md` the import) or `--keep-claude-md` (add the import line first) is given.
+
+#### Scenario: Existing CLAUDE.md
+- **WHEN** `CLAUDE.md` has project instructions and neither flag is given
+- **THEN** `install` changes nothing and explains both flags
+
+#### Scenario: Migrate
+- **WHEN** `--migrate-claude-md` is given
+- **THEN** the old `CLAUDE.md` content appears in `AGENTS.md` outside the managed block and `CLAUDE.md` is `@AGENTS.md`
+
+### Requirement: OpenSpec content is never touched
+`install` SHALL never write, overwrite or remove a skill folder whose `SKILL.md` has
+`metadata.author: openspec` or whose name starts with `openspec`, nor any dotfile it did not
+generate, such as `.agents/skills/.openspec-target`.
+
+#### Scenario: Install, re-install, upgrade and removal
+- **WHEN** a consumer has OpenSpec skills in `.claude/skills/` and `.agents/skills/` and a `.openspec-target` file
+- **THEN** after each of those operations every byte of them is unchanged
+
+### Requirement: Unmanaged copies are not overwritten
+When a file `install` would write already exists, is not in the lock and differs from the
+generated content, `install` SHALL stop with exit 1 naming it, unless `--adopt <name>` names its
+skill or role; then it SHALL print the differences, replace that item's folder or file, and lock it.
+
+#### Scenario: Hand copy of a skill
+- **WHEN** `.claude/skills/c4-architecture/` is a hand copy that differs from the toolkit's
+- **THEN** `install` refuses and suggests `--adopt c4-architecture`
+
+### Requirement: Removal of deselected items
+`install` SHALL delete files listed in the previous lock that it no longer generates, and only
+those, then remove the folders left empty under the removed skills. A listed file whose content
+no longer matches its locked hash SHALL not be deleted: `install` stops with exit 1 and names it.
+
+#### Scenario: Skill deselected
+- **WHEN** a skill is removed from the manifest and `install` runs
+- **THEN** its generated folders are gone and no other file changed
+
+### Requirement: Idempotent, with a dry run
+A second `install` with the same manifest and ref SHALL change no file. `--dry-run` SHALL print
+what would be created, updated and removed and change nothing.
+
+#### Scenario: Re-install
+- **WHEN** `install` runs twice in a row
+- **THEN** the second run reports nothing to change and no file's content changes
