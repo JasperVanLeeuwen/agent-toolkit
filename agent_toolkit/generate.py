@@ -2,8 +2,10 @@
 
 Rules (openspec/specs/claude-plugin): the repository root is the plugin root, so skills come
 from the default `skills/` scan and every role brief is listed as an agent. Settings come from
-`[tool.agent-toolkit.claude]` and `[project]` in pyproject.toml. `render()` is pure and shared
-with `validate`, which fails when the files on disk differ from it.
+`[tool.agent-toolkit.claude]` and `[project]` in pyproject.toml; its `recommended-plugins`
+entries add plugins from other GitHub marketplaces, each pinned to a ref, to the settings
+snippet. `render()` is pure and shared with `validate`, which fails when the files on disk
+differ from it.
 """
 
 from __future__ import annotations
@@ -26,6 +28,8 @@ SETTINGS_JSON = "adapters/claude/settings.json"
 GENERATED = (MARKETPLACE_JSON, PLUGIN_JSON, SETTINGS_JSON)
 TABLE = "[tool.agent-toolkit.claude]"
 KEYS = ("marketplace", "plugin", "owner", "repository")
+RECOMMENDED = "recommended-plugins"
+RECOMMENDED_KEYS = ("plugin", "marketplace", "repository", "ref")
 
 # Names Claude Code refuses for a marketplace (code.claude.com/docs/en/plugins/marketplace-reference,
 # checked 2026-12-23), plus anything that would look like an official marketplace.
@@ -48,11 +52,55 @@ def claude_settings(pyproject: dict) -> dict[str, str]:
         if not is_valid_name(settings[key]):
             raise UsageError(f'{TABLE} "{key}" = "{settings[key]}": use lowercase letters, digits and single hyphens')
     name = settings["marketplace"]
-    if name in RESERVED or name.startswith(("claudeai-", "claude-")) or "anthropic" in name:
+    if _reserved(name):
         raise UsageError(f'{TABLE} "marketplace" = "{name}" is reserved by Claude Code; choose another name')
     if not REPOSITORY.match(settings["repository"]):
         raise UsageError(f'{TABLE} "repository" must be a GitHub owner/name, not "{settings["repository"]}"')
     return settings
+
+
+def _reserved(name: str) -> bool:
+    return name in RESERVED or name.startswith(("claudeai-", "claude-")) or "anthropic" in name
+
+
+def recommended_plugins(pyproject: dict, own_marketplace: str) -> list[dict[str, str]]:
+    """The checked `recommended-plugins` entries, in order: plugins from other GitHub marketplaces,
+    each pinned to a ref, that the settings snippet enables next to the toolkit's own plugin."""
+    table = pyproject.get("tool", {}).get("agent-toolkit", {}).get("claude", {})
+    entries = table.get(RECOMMENDED, [])
+    shape = (f'{TABLE} "{RECOMMENDED}" must be an array of tables, each with the string keys '
+             f'{", ".join(RECOMMENDED_KEYS)} ([[tool.agent-toolkit.claude.{RECOMMENDED}]])')
+    if not isinstance(entries, list) or not all(isinstance(entry, dict) for entry in entries):
+        raise UsageError(shape)
+    result, sources, seen = [], {}, set()
+    for index, entry in enumerate(entries, 1):
+        where = f'{TABLE} "{RECOMMENDED}" entry {index}'
+        for key in RECOMMENDED_KEYS:
+            value = entry.get(key)
+            if not isinstance(value, str) or not value.strip():
+                raise UsageError(f'{where} needs "{key}" as a non-empty string; {shape}')
+        for key in ("plugin", "marketplace"):
+            if not is_valid_name(entry[key]):
+                raise UsageError(f'{where}: "{key}" = "{entry[key]}": use lowercase letters, digits and single hyphens')
+        if not REPOSITORY.match(entry["repository"]):
+            raise UsageError(f'{where}: "repository" must be a GitHub owner/name, not "{entry["repository"]}"')
+        marketplace = entry["marketplace"]
+        if _reserved(marketplace):
+            raise UsageError(f'{where}: marketplace "{marketplace}" is reserved by Claude Code')
+        if marketplace == own_marketplace:
+            raise UsageError(f'{where}: marketplace "{marketplace}" is the toolkit\'s own; recommend plugins '
+                             'from other marketplaces only')
+        source = (entry["repository"], entry["ref"])
+        if sources.setdefault(marketplace, source) != source:
+            first = sources[marketplace]
+            raise UsageError(f'{where}: marketplace "{marketplace}" is given a different source '
+                             f'({source[0]} at {source[1]}) than before ({first[0]} at {first[1]})')
+        key = f'{entry["plugin"]}@{marketplace}'
+        if key in seen:
+            raise UsageError(f'{where}: "{key}" is recommended twice')
+        seen.add(key)
+        result.append({k: entry[k] for k in RECOMMENDED_KEYS})
+    return result
 
 
 def _json(data: dict) -> bytes:
@@ -62,6 +110,7 @@ def _json(data: dict) -> bytes:
 def render(root: Path, pyproject: dict) -> dict[str, bytes]:
     """{repo-relative path: exact bytes} of every generated file."""
     settings = claude_settings(pyproject)
+    recommended = recommended_plugins(pyproject, settings["marketplace"])
     project = pyproject.get("project", {})
     version = project.get("version")
     if not isinstance(version, str) or not version:
@@ -87,14 +136,18 @@ def render(root: Path, pyproject: dict) -> dict[str, bytes]:
     if roles:
         plugin["agents"] = [f"./roles/{name}.md" for name in roles]
 
-    snippet = {
-        "extraKnownMarketplaces": {
-            settings["marketplace"]: {
-                "source": {"source": "github", "repo": settings["repository"], "ref": f"v{version}"},
-            },
+    marketplaces = {
+        settings["marketplace"]: {
+            "source": {"source": "github", "repo": settings["repository"], "ref": f"v{version}"},
         },
-        "enabledPlugins": {f"{settings['plugin']}@{settings['marketplace']}": True},
     }
+    enabled = {f"{settings['plugin']}@{settings['marketplace']}": True}
+    for entry in recommended:
+        marketplaces.setdefault(entry["marketplace"], {
+            "source": {"source": "github", "repo": entry["repository"], "ref": entry["ref"]},
+        })
+        enabled[f"{entry['plugin']}@{entry['marketplace']}"] = True
+    snippet = {"extraKnownMarketplaces": marketplaces, "enabledPlugins": enabled}
     return {MARKETPLACE_JSON: _json(marketplace), PLUGIN_JSON: _json(plugin), SETTINGS_JSON: _json(snippet)}
 
 

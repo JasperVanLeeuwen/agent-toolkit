@@ -79,8 +79,9 @@ claude plugin install team-workflow@agent-toolkit
 ```
 
 For everyone in one repository, paste `adapters/claude/settings.json` (generated, pinned to the
-tag of the toolkit version it ships in) into that repository's `.claude/settings.json`. For
-v0.1.0 it reads:
+tag of the toolkit version it ships in) into that repository's `.claude/settings.json`. It
+reads as below, with that release's tag in place of `v0.1.0`. The `superpowers-dev` entries are
+new after v0.1.0; the v0.1.0 snippet has only the toolkit's own entries.
 
 ```json
 {
@@ -91,13 +92,24 @@ v0.1.0 it reads:
         "repo": "JasperVanLeeuwen/coding",
         "ref": "v0.1.0"
       }
+    },
+    "superpowers-dev": {
+      "source": {
+        "source": "github",
+        "repo": "obra/superpowers",
+        "ref": "v7.1.0"
+      }
     }
   },
   "enabledPlugins": {
-    "team-workflow@agent-toolkit": true
+    "team-workflow@agent-toolkit": true,
+    "superpowers@superpowers-dev": true
   }
 }
 ```
+
+The second marketplace and plugin are Superpowers, recommended below; leave them out if the
+repository does not want it.
 
 Claude Code honours `extraKnownMarketplaces` in a repository only after the workspace trust
 dialog. Enabling a plugin in project settings does not install it: each person installs it
@@ -122,19 +134,50 @@ someone changes it. To upgrade, change `ref` to the new tag.
 
 ## Superpowers: how Claude follows the workflow rules
 
-[Superpowers](https://github.com/obra/superpowers) is an optional Claude Code plugin with skills
-that carry out the toolkit's workflow rules step by step. The toolkit does not vendor it or depend
-on it: the rules in `instructions/` hold without it. Install it as its README describes, if you
-want it.
+[Superpowers](https://github.com/obra/superpowers) (MIT) is a plugin with skills that carry out the
+toolkit's workflow rules step by step. The toolkit **recommends** it but does not vendor it or
+depend on it: the rules in `instructions/` hold without it.
+
+Superpowers checked: 2026-12-23 (its README, `.claude-plugin/marketplace.json` and tags).
 
 | Toolkit rule (`instructions/`) | Superpowers skill |
 | --- | --- |
-| Plan before you build | `brainstorming`, `writing-plans`, `executing-plans` |
+| Plan before you build | `brainstorming`, `writing-plans`, `executing-plans`, `subagent-driven-development` |
 | Write a failing test first | `test-driven-development` |
 | Find the root cause before fixing a bug | `systematic-debugging` |
 | Show the evidence / show the test output | `verification-before-completion` |
 | Get a review before merging or archiving | `requesting-code-review`, `receiving-code-review` |
 | Work in a git worktree | `using-git-worktrees`, `finishing-a-development-branch` |
 
-Where a Superpowers default differs from the repository's `AGENTS.md`, for example where
-worktrees go or whether planning goes through OpenSpec, `AGENTS.md` wins.
+**The `superpowers` instruction fragment** (`instructions/superpowers.md`, selected in the consumer
+template) tells agents which skill to use at each step and how the skills fit the repository:
+where it uses OpenSpec, the design and the plan go into the OpenSpec change (`design.md`,
+`tasks.md`) and not into Superpowers' own files under `docs/superpowers/`; worktrees go where the
+Git rules say; where a skill's default differs from `AGENTS.md`, `AGENTS.md` wins. Without the
+skills, agents carry on under the rules and do not ask for an install. The fragment is tool-neutral:
+Superpowers also runs in Codex, Cursor, Copilot CLI and Gemini CLI.
+
+**The settings snippet** enables `superpowers@superpowers-dev`. The `obra/superpowers` repository
+is its own marketplace, named `superpowers-dev`. Despite the name, nobody tracks a development
+branch: the snippet pins it to a release tag (`v7.1.0`), the same way it pins the toolkit.
+The pin lives in `[[tool.agent-toolkit.claude.recommended-plugins]]` in `pyproject.toml`; to move
+it, change `ref` there and run `generate`. The repository's marketplace describes itself as a
+"Development marketplace", and the Superpowers README offers Claude users two others instead:
+Claude's official marketplace (`superpowers@claude-plugins-official`) and
+`obra/superpowers-marketplace`. Neither pins Superpowers to a release (the second points at the
+repository's default branch), so the toolkit uses the repository's own marketplace.
+
+As with the toolkit's own plugin, enabling Superpowers in project settings does not install it:
+each person installs it once. For yourself, at user scope:
+
+```
+claude plugin marketplace add obra/superpowers#v7.1.0
+claude plugin install superpowers@superpowers-dev
+```
+
+Superpowers brings its own `SessionStart` hook (`hooks/hooks.json` in its repository). It adds
+context at the start of a session and blocks nothing; anyone who enables the plugin runs it.
+
+**Install only one copy.** If you already have Superpowers from another marketplace
+(`claude-plugins-official` or `superpowers-marketplace`), uninstall that copy first; otherwise
+every Superpowers skill loads twice. The toolkit cannot see which plugins a person has installed.

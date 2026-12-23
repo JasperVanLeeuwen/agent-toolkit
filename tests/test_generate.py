@@ -71,6 +71,40 @@ EXPECTED_SETTINGS = """{
 }
 """
 
+
+def recommended(plugin="superpowers", marketplace="superpowers-dev", repository="obra/superpowers", ref="v7.1.0"):
+    """One [[tool.agent-toolkit.claude.recommended-plugins]] entry; a None value leaves its key out."""
+    lines = ["[[tool.agent-toolkit.claude.recommended-plugins]]"]
+    for key, value in (("plugin", plugin), ("marketplace", marketplace), ("repository", repository), ("ref", ref)):
+        if value is not None:
+            lines.append(f'{key} = "{value}"')
+    return "\n" + "\n".join(lines) + "\n"
+
+
+EXPECTED_SETTINGS_WITH_SUPERPOWERS = """{
+  "extraKnownMarketplaces": {
+    "agent-toolkit": {
+      "source": {
+        "source": "github",
+        "repo": "example/toolkit",
+        "ref": "v1.2.3"
+      }
+    },
+    "superpowers-dev": {
+      "source": {
+        "source": "github",
+        "repo": "obra/superpowers",
+        "ref": "v7.1.0"
+      }
+    }
+  },
+  "enabledPlugins": {
+    "team-workflow@agent-toolkit": true,
+    "superpowers@superpowers-dev": true
+  }
+}
+"""
+
 GENERATED = (".claude-plugin/marketplace.json", ".claude-plugin/plugin.json", "adapters/claude/settings.json")
 
 
@@ -149,6 +183,42 @@ class Output(GenerateCase):
         self.assertNotIn("license", plugin)
 
 
+class RecommendedPlugins(GenerateCase):
+    def settings(self, pyproject):
+        root = self.toolkit(pyproject)
+        code, out, err = self.generate(root)
+        self.assertEqual(code, 0, out + err)
+        return self.read(root, "adapters/claude/settings.json")
+
+    def test_adds_a_pinned_marketplace_and_the_plugin(self):
+        self.assertEqual(self.settings(PYPROJECT + recommended()), EXPECTED_SETTINGS_WITH_SUPERPOWERS)
+
+    def test_order_follows_the_list(self):
+        pyproject = PYPROJECT + recommended("zeta", "zeta-market", "z/z", "v1") + recommended("alpha", "alpha-market", "a/a", "v2")
+        snippet = json.loads(self.settings(pyproject))
+        self.assertEqual(list(snippet["extraKnownMarketplaces"]), ["agent-toolkit", "zeta-market", "alpha-market"])
+        self.assertEqual(list(snippet["enabledPlugins"]),
+                         ["team-workflow@agent-toolkit", "zeta@zeta-market", "alpha@alpha-market"])
+
+    def test_two_plugins_share_one_marketplace(self):
+        pyproject = PYPROJECT + recommended() + recommended(plugin="elements-of-style")
+        snippet = json.loads(self.settings(pyproject))
+        self.assertEqual(list(snippet["extraKnownMarketplaces"]), ["agent-toolkit", "superpowers-dev"])
+        self.assertEqual(list(snippet["enabledPlugins"]),
+                         ["team-workflow@agent-toolkit", "superpowers@superpowers-dev",
+                          "elements-of-style@superpowers-dev"])
+
+    def test_empty_list_changes_nothing(self):
+        self.assertEqual(self.settings(PYPROJECT + "recommended-plugins = []\n"), EXPECTED_SETTINGS)
+
+    def test_other_files_unchanged(self):
+        root = self.toolkit(PYPROJECT + recommended())
+        code, out, err = self.generate(root)
+        self.assertEqual(code, 0, out + err)
+        self.assertEqual(self.read(root, ".claude-plugin/marketplace.json"), EXPECTED_MARKETPLACE)
+        self.assertEqual(self.read(root, ".claude-plugin/plugin.json"), EXPECTED_PLUGIN)
+
+
 class Refusals(GenerateCase):
     def assert_refused(self, pyproject, *fragments):
         root = self.toolkit(pyproject)
@@ -183,6 +253,40 @@ class Refusals(GenerateCase):
     def test_bad_repository(self):
         self.assert_refused(PYPROJECT.replace('"example/toolkit"', '"https://github.com/example/toolkit"'),
                             "repository", "owner/name")
+
+    def test_recommended_plugins_not_a_list_of_tables(self):
+        for value in ('"superpowers@superpowers-dev"', '["superpowers@superpowers-dev"]'):
+            with self.subTest(value=value):
+                self.assert_refused(PYPROJECT + f"recommended-plugins = {value}\n",
+                                    "recommended-plugins", "plugin", "marketplace", "repository", "ref")
+
+    def test_recommended_plugin_missing_key(self):
+        for key in ("plugin", "marketplace", "repository", "ref"):
+            with self.subTest(key=key):
+                self.assert_refused(PYPROJECT + recommended(**{key: None}), "recommended-plugins", key)
+        self.assert_refused(PYPROJECT + recommended(ref=""), "recommended-plugins", "ref")
+
+    def test_recommended_plugin_invalid_names(self):
+        for key, value, fragments in (("plugin", "Superpowers", ("plugin",)),
+                                      ("marketplace", "superpowers_dev", ("marketplace",)),
+                                      ("repository", "https://github.com/obra/superpowers", ("repository", "owner/name"))):
+            with self.subTest(key=key):
+                self.assert_refused(PYPROJECT + recommended(**{key: value}), "recommended-plugins", *fragments)
+
+    def test_recommended_marketplace_reserved(self):
+        self.assert_refused(PYPROJECT + recommended(marketplace="claude-plugins-official"),
+                            "claude-plugins-official", "reserved")
+
+    def test_recommended_marketplace_is_the_toolkits_own(self):
+        self.assert_refused(PYPROJECT + recommended(marketplace="agent-toolkit"), "agent-toolkit", "toolkit's own")
+
+    def test_one_marketplace_two_sources(self):
+        for second in (recommended(plugin="other", ref="v7.0.0"), recommended(plugin="other", repository="fork/superpowers")):
+            with self.subTest(second=second):
+                self.assert_refused(PYPROJECT + recommended() + second, "superpowers-dev", "different")
+
+    def test_same_plugin_twice(self):
+        self.assert_refused(PYPROJECT + recommended() + recommended(), "superpowers@superpowers-dev", "twice")
 
     def test_not_a_toolkit_tree(self):
         root = self.make_tree({}, toolkit=False)

@@ -6,9 +6,17 @@
         "repo": "JasperVanLeeuwen/coding",
         "ref": "v0.1.0"
       }
+    },
+    "superpowers-dev": {
+      "source": {
+        "source": "github",
+        "repo": "obra/superpowers",
+        "ref": "v7.1.0"
+      }
     }
   },
   "enabledPlugins": {
-    "team-workflow@agent-toolkit": true
+    "team-workflow@agent-toolkit": true,
+    "superpowers@superpowers-dev": true
   }
 }

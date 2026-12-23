@@ -23,3 +23,11 @@ Note: Copilot reads `.claude/skills/` too, so a repository with both targets may
 twice in surfaces that scan both folders. Not verified per surface.
 
 Candidate work for a real adapter: generate `.github/agents/<role>.agent.md` from role briefs.
+
+## Superpowers
+
+Available for GitHub Copilot CLI, according to the Superpowers README, from the
+`obra/superpowers-marketplace` marketplace. Other Copilot surfaces are not mentioned. Superpowers
+checked: 2026-12-23, in its README (https://github.com/obra/superpowers). Install it as that
+README says; the commands change, so they are not copied here. The `superpowers` instruction
+fragment needs no change for this tool.

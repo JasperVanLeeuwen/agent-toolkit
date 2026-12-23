@@ -5,6 +5,24 @@ for consumer repos. Versions follow semantic versioning; consumer repos pin a ta
 
 ## Unreleased
 
+### Added
+
+- Superpowers guidance: an opt-in `superpowers` instruction fragment names the Superpowers skill
+  for each workflow step and says how the skills fit the repository: where it uses OpenSpec, the
+  design and plan go into the OpenSpec change (`design.md`, `tasks.md`), not `docs/superpowers/`;
+  worktrees go where the Git rules say; `AGENTS.md` wins; without the skills, agents carry on and
+  do not ask for an install. Only this fragment may name Superpowers; agent product names stay
+  banned in all of them. The consumer template selects it.
+- `generate`: `[[tool.agent-toolkit.claude.recommended-plugins]]` entries (plugin, marketplace,
+  GitHub repository, ref) add pinned marketplaces and enabled plugins to the Claude settings
+  snippet. The toolkit recommends `superpowers@superpowers-dev` from `obra/superpowers` at
+  `v7.1.0`. The Claude notes recommend Superpowers; the Codex, Cursor, Copilot and Gemini notes
+  say it is available there.
+  Migration: opt-in, from the first release after v0.1.0 (v0.1.0 does not have the fragment). To
+  use it, add `"superpowers"` to `instructions` in `.agents/toolkit.json` and run `install`;
+  Claude users may paste the new snippet entries. Anyone who already has Superpowers from another
+  marketplace must uninstall that copy first, or every skill loads twice.
+
 ## v0.1.0 - 2026-12-23
 
 First release.

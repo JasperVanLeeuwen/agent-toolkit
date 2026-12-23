@@ -25,3 +25,10 @@ Sources:
 
 Candidate work for a real adapter: copy role briefs to `.gemini/agents/`, and add the
 `context.fileName` setting so `AGENTS.md` is read.
+
+## Superpowers
+
+Available for Gemini CLI as an extension, according to the Superpowers README, which also lists
+Antigravity CLI, the tool that replaced it. Superpowers checked: 2026-12-23, in its README
+(https://github.com/obra/superpowers). Install it as that README says; the commands change, so
+they are not copied here. The `superpowers` instruction fragment needs no change for this tool.
