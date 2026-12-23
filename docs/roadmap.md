@@ -14,36 +14,18 @@ Last updated: 2026-12-23.
 | `add-install-and-check` | `install` and `check` for consumer repos: manifest and lock, git cache, generated-file markers, managed `AGENTS.md` block, `CLAUDE.md` import, OpenSpec content left alone, handover to the pinned version |
 | `add-seed-content` | `vendor add` / `vendor update`; the `core`, `workflow`, `testing`, `git`, `architecture-docs` and `openspec` fragments; the `reviewer` role; vendored `c4-architecture` (MIT, license included); consumer templates; validate checks for licenses, `core.md` and templates |
 | `add-claude-adapter` | `generate` for the Claude marketplace, plugin manifest and settings snippet (pinned to the release tag); `validate` checks for stale manifests, plugin-root paths and dated adapter notes; notes for Claude (with Superpowers) and `.agents`, and stubs for Codex, Cursor, Copilot and Gemini |
-| `add-mcp` (in review) | Neutral MCP definitions in `mcp/servers.json` (variables named, never values; `validate` refuses token-like strings); `install` merges selected servers into `.mcp.json`, owning only its own entries; `check` verifies them |
+| `add-mcp` | Neutral MCP definitions in `mcp/servers.json` (variables named, never values; `validate` refuses token-like strings); `install` merges selected servers into `.mcp.json`, owning only its own entries; `check` verifies them |
+| `prepare-v0-1-0` (in review) | `init` and `upgrade`; the consumer CI template; toolkit CI on three systems and two Pythons; `validate` checks the template pins this release; ADRs 0001-0003; README; version 0.1.0 and the changelog entry |
 
 ## Still to do
 
-### 1. Finish `add-mcp`
+### 1. Publish v0.1.0
 
-- Independent code review, then merge, archive and sync its specs (`mcp-servers`, and the changes
-  to `consumer-manifest`, `consumer-install`, `drift-check` and `toolkit-validation`).
+- After review and merge, and only with the owner's approval: push `main`, watch the first CI
+  run (the first run on macOS and on Python 3.11 under Windows), and tag `v0.1.0` only when every
+  job passes. Release tags are never moved; a broken release is fixed by `v0.1.1`.
 
-### 2. Release preparation (`prepare-v0.1.0`)
-
-- ADRs in `docs/adr/`:
-  - 0001: neutral core with thin adapters. Alternatives: Claude plugins only, per-repo copies,
-    git submodules.
-  - 0002: Python standard library only. Alternatives: shell scripts, Node.js, Python with PyPI
-    packages.
-  - 0003: OpenSpec skills stay out of the toolkit.
-- `README.md` with these sections in this order: principle, layout, adoption, upgrading, adding
-  a skill, vendoring a skill, adding an adapter.
-- `init` (write a starting `.agents/toolkit.json` from `templates/consumer/toolkit.json`) and
-  `upgrade` (move the pinned ref and reinstall as one reviewable change).
-- A consumer CI template in `templates/consumer/ci/` that runs `check`.
-- `.github/workflows/ci.yml`: Windows, macOS and Linux; Python 3.11 and the latest version; runs
-  `python -m unittest` and `validate --strict`; no install step.
-- Run `generate` after the version bump and `claude plugin validate .` (by hand), and add the
-  plugin install line to the README.
-- Set `pyproject.toml` to version `0.1.0`, add the CHANGELOG v0.1.0 entry, push to GitHub, and tag
-  `v0.1.0`. Release tags are never moved.
-
-### 3. Pilot migration (`add-migration-guide`), after v0.1.0 is tagged
+### 2. Pilot migration (`add-migration-guide`), after v0.1.0 is tagged
 
 - `docs/migrating.md`: how to move a repo from hand-written `CLAUDE.md` rules and hand copies of
   skills to an installed toolkit.
@@ -57,9 +39,12 @@ Last updated: 2026-12-23.
 ## Known gaps
 
 - **Not yet tested on macOS**, and not on Python 3.11 on Windows (only 3.13 and 3.14 there).
-  Linux was tested in Docker on 3.11 and 3.14. The CI workflow in item 2 will cover all of these.
-- **Nothing is pushed yet.** None of this work is on GitHub, so the source URL and the `v0.1.0`
-  ref in `templates/consumer/toolkit.json` do not resolve until item 2 pushes and tags.
+  Linux was tested in Docker on 3.11 and 3.14. The CI workflow covers all of these from its first
+  run.
+- **Nothing is pushed yet.** The source URL and the `v0.1.0` ref in
+  `templates/consumer/toolkit.json` do not resolve until item 1 pushes and tags.
+- **The consumer CI template has not run in a real consumer.** Tests check its text only (the
+  code may call nothing but git). Its first run is in the pilot migration.
 - **Edits to vendored files are not detected** unless `localChanges` records them.
   `vendor update` to the recorded commit shows such edits and undoes them; `validate` cannot see
   them. Possible fix: store a hash per vendored file.
@@ -67,5 +52,7 @@ Last updated: 2026-12-23.
   `adapters/cursor/README.md`.
 - **Gemini CLI may be gone.** Its docs say it was replaced by Antigravity CLI; see
   `adapters/gemini/README.md`.
+- **No plugin icon.** `claude plugin validate .` warns that the plugin has no icon; it matters only
+  if the plugin is submitted to the plugin directory.
 - **Cosmetic:** the `CLAUDE.md` usage error during `install` prints a redundant
   "Run `agent-toolkit --help` for usage." line.

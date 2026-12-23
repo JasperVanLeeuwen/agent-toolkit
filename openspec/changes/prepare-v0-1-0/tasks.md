@@ -81,7 +81,7 @@
 - [x] 6.3 Check the Claude Code docs for the `/plugin marketplace add` syntax and whether it takes
   a ref. Then write `docs/adr/0001` to `0003` and `README.md`. Verify the tests pass and every
   README command matches the CLI's `--help`.
-- [ ] 6.4 In `CHANGELOG.md`, move `## Unreleased` to `## v0.1.0 - 2026-12-23` with `init`,
+- [x] 6.4 In `CHANGELOG.md`, move `## Unreleased` to `## v0.1.0 - 2026-12-23` with `init`,
   `upgrade`, the CI files and the template rule, and keep an empty `## Unreleased`. In
   `docs/roadmap.md`, mark `add-mcp` and this change done and update the known gaps. Add `init`
   and `upgrade` to the command table in `AGENTS.md`. Verify `validate --strict` passes.
