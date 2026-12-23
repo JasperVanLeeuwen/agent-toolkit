@@ -12,9 +12,9 @@
 
 ## 3. Seed content
 
-- [ ] 3.1 Write failing tests in `tests/test_seed_content.py` against this repository: the fragments exist, use no `#` headings, name no agent product, and together state every workflow rule; `openspec.md` says `openspec update`; the reviewer brief covers checks, ranking and report shape; `vendor.json` lists `c4-architecture` at the full commit with `MIT` and no local changes; installing the real toolkit into a fixture consumer with the manifest template succeeds and `check` passes; verify they fail
-- [ ] 3.2 Vendor `c4-architecture` with `vendor add` from `https://github.com/softaworks/agent-toolkit` at `3027f20f3181758385a1bb8c022d4041dfb4de84`
-- [ ] 3.3 Write `instructions/{core,workflow,testing,git,architecture-docs,openspec}.md`, `roles/reviewer.md`, `templates/consumer/AGENTS.md` and `templates/consumer/toolkit.json`; verify the tests pass
+- [x] 3.1 Write failing tests in `tests/test_seed_content.py` against this repository: the fragments exist, use no `#` headings, name no agent product, and together state every workflow rule; `openspec.md` says `openspec update`; the reviewer brief covers checks, ranking and report shape; `vendor.json` lists `c4-architecture` at the full commit with `MIT` and no local changes; installing the real toolkit into a fixture consumer with the manifest template succeeds and `check` passes; verify they fail
+- [x] 3.2 Vendor `c4-architecture` with `vendor add` from `https://github.com/softaworks/agent-toolkit` at `3027f20f3181758385a1bb8c022d4041dfb4de84`
+- [x] 3.3 Write `instructions/{core,workflow,testing,git,architecture-docs,openspec}.md`, `roles/reviewer.md`, `templates/consumer/AGENTS.md` and `templates/consumer/toolkit.json`; verify the tests pass
 
 ## 4. Wrap up
 
