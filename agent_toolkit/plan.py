@@ -10,6 +10,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 
+from agent_toolkit import mcp
 from agent_toolkit.errors import UsageError
 from agent_toolkit.manifest import Lock, Manifest, effective_selections
 from agent_toolkit.source import ToolkitTree
@@ -42,6 +43,7 @@ class Plan:
     block: str  # the managed block, LF line endings
     claude_md: str | None  # new text of CLAUDE.md, or None to leave it as it is
     lock: Lock = field(repr=False, default=None)
+    mcp: dict = field(default_factory=dict)  # .mcp.json server name -> entry
 
 
 def find_block(text: str) -> tuple[int, int] | None:
@@ -151,6 +153,7 @@ def plan(
             files[path] = data
             items[path] = ("role", name)
 
+    servers = _mcp_entries(tree, ref, selected["mcp"])
     block = _block(tree, ref, selected["instructions"])
     new_claude_md, migrated = (None, "")
     if "claude" in selected["targets"]:
@@ -168,5 +171,20 @@ def plan(
         selected=selected,
         files={path: content_hash(data) for path, data in sorted(files.items())},
         agents_md=content_hash(block.encode("utf-8")),
+        mcp_servers={name: mcp.entry_hash(value) for name, value in sorted(servers.items())},
     )
-    return Plan(files, items, new_agents_md, block, new_claude_md, lock)
+    return Plan(files, items, new_agents_md, block, new_claude_md, lock, servers)
+
+
+def _mcp_entries(tree: ToolkitTree, ref: str, names: list[str]) -> dict[str, dict]:
+    if not names:
+        return {}
+    definitions = {}
+    if tree.exists(mcp.SERVERS_PATH):
+        definitions = mcp.load(tree.read(mcp.SERVERS_PATH).decode("utf-8"), f"{mcp.SERVERS_PATH} at {ref}")
+    entries = {}
+    for name in names:
+        if name not in definitions:
+            raise UsageError(f'the toolkit at {ref} has no MCP server "{name}" (not in {mcp.SERVERS_PATH})')
+        entries[name] = mcp.entry(definitions[name])
+    return entries

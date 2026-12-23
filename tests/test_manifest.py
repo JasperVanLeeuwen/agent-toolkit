@@ -69,8 +69,15 @@ class Manifest(ManifestCase):
     def test_openspec_skill_refused(self):
         self.refuses(dict(BASE, skills=["openspec-propose"]), "OpenSpec skills come from `openspec update`")
 
-    def test_mcp_not_supported_yet(self):
-        self.refuses(dict(BASE, mcp=["github"]), "MCP server installation is not supported")
+    def test_mcp_selected_with_claude_target(self):
+        manifest = self.load(dict(BASE, mcp=["github"], targets=["agents", "claude"]))
+        self.assertEqual(manifest.mcp, ("github",))
+
+    def test_mcp_needs_claude_target(self):
+        self.refuses(dict(BASE, mcp=["github"]), r"\.mcp\.json.*`claude` target")
+
+    def test_mcp_names_validated(self):
+        self.refuses(dict(BASE, mcp=["GitHub"], targets=["claude"]), "not a valid name")
 
     def test_effective_selections_put_core_first_once(self):
         manifest = self.load(dict(BASE, instructions=["workflow", "core", "git"], skills=["c4"]))
@@ -104,6 +111,33 @@ class LockFile(TreeCase):
         self.assertNotIn(b"\r\n", first)
         data = json.loads(first)
         self.assertEqual(list(data), sorted(data))
+
+    def test_mcp_servers_round_trip(self):
+        lock = Lock(source="s", ref="v1", commit="a" * 40, selected=self.LOCK.selected, files={},
+                    agents_md="sha256:" + "1" * 64, mcp_servers={"github": "sha256:" + "2" * 64})
+        root = self.make_tree({}, toolkit=False)
+        path = root / "toolkit.lock.json"
+        path.write_bytes(dump_lock(lock))
+        self.assertEqual(load_lock(path), lock)
+        self.assertEqual(json.loads(path.read_bytes())["mcpServers"], {"github": "sha256:" + "2" * 64})
+
+    def test_no_mcp_servers_key_when_empty(self):
+        self.assertNotIn("mcpServers", json.loads(dump_lock(self.LOCK)))
+
+    def test_old_lock_without_mcp_loads(self):
+        root = self.make_tree({}, toolkit=False)
+        path = root / "toolkit.lock.json"
+        path.write_bytes(dump_lock(self.LOCK))
+        self.assertEqual(load_lock(path).mcp_servers, {})
+
+    def test_bad_mcp_servers_value(self):
+        root = self.make_tree({}, toolkit=False)
+        path = root / "toolkit.lock.json"
+        data = json.loads(dump_lock(self.LOCK))
+        data["mcpServers"] = ["github"]
+        path.write_text(json.dumps(data), encoding="utf-8")
+        with self.assertRaises(UsageError):
+            load_lock(path)
 
     def test_missing_lock_is_none(self):
         root = self.make_tree({}, toolkit=False)

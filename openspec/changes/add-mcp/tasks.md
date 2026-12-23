@@ -7,8 +7,8 @@
 
 ## 2. Manifest, lock and plan
 
-- [ ] 2.1 Write failing tests in `tests/test_manifest.py` (mcp needs the claude target, lock `mcpServers` round-trip, absent when empty, old locks still load) and `tests/test_plan.py` (entries and hashes from the tree, unknown server, invalid `mcp/servers.json`); verify they fail
-- [ ] 2.2 Implement them in `manifest.py` and `plan.py`; verify the tests pass
+- [x] 2.1 Write failing tests in `tests/test_manifest.py` (mcp needs the claude target, lock `mcpServers` round-trip, absent when empty, old locks still load) and `tests/test_plan.py` (entries and hashes from the tree, unknown server, invalid `mcp/servers.json`); verify they fail
+- [x] 2.2 Implement them in `manifest.py` and `plan.py`; verify the tests pass
 
 ## 3. Install and check
 

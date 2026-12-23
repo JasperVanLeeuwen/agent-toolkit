@@ -36,6 +36,7 @@ class Lock:
     selected: dict
     files: dict = field(default_factory=dict)  # repo-relative path -> "sha256:<hex>"
     agents_md: str | None = None  # hash of the managed AGENTS.md block
+    mcp_servers: dict = field(default_factory=dict)  # .mcp.json server name -> hash of its entry
 
 
 def load_manifest(path: Path) -> Manifest:
@@ -65,9 +66,10 @@ def load_manifest(path: Path) -> Manifest:
                 f'{path}: skill "{skill}": OpenSpec skills come from `openspec update`, not the toolkit; '
                 "remove it from the manifest"
             )
-    if lists["mcp"]:
+    if lists["mcp"] and "claude" not in lists["targets"]:
         raise UsageError(
-            f'{path}: MCP server installation is not supported by this version of agent-toolkit; leave "mcp" empty'
+            f'{path}: MCP servers are written to .mcp.json for the `claude` target; add "claude" to "targets" '
+            'or leave "mcp" empty'
         )
     return Manifest(data["source"], data["ref"], **{k: tuple(v) for k, v in lists.items()})
 
@@ -116,6 +118,7 @@ def load_lock(path: Path) -> Lock | None:
             selected=data["selected"],
             files=data["files"],
             agents_md=data.get("agentsMd"),
+            mcp_servers=data.get("mcpServers", {}),
         )
     except (KeyError, TypeError):
         raise UsageError(problem) from None
@@ -125,6 +128,8 @@ def load_lock(path: Path) -> Lock | None:
         and isinstance(lock.files, dict)
         and all(isinstance(k, str) and isinstance(v, str) for k, v in lock.files.items())
         and (lock.agents_md is None or isinstance(lock.agents_md, str))
+        and isinstance(lock.mcp_servers, dict)
+        and all(isinstance(k, str) and isinstance(v, str) for k, v in lock.mcp_servers.items())
     )
     if not valid:
         raise UsageError(problem)
@@ -142,4 +147,6 @@ def dump_lock(lock: Lock) -> bytes:
         "files": dict(sorted(lock.files.items())),
         "agentsMd": lock.agents_md,
     }
+    if lock.mcp_servers:  # only when owned, so locks without MCP keep their bytes
+        data["mcpServers"] = dict(sorted(lock.mcp_servers.items()))
     return (json.dumps(data, indent=2, sort_keys=True, ensure_ascii=False) + "\n").encode("utf-8")

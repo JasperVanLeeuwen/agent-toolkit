@@ -40,6 +40,58 @@ class PlanCase(TreeCase):
         return plan(self.manifest(**overrides), tree or self.tree(), agents_md, claude_md, options)
 
 
+MCP_SERVERS = """{
+  "servers": {
+    "github": {
+      "description": "GitHub issues and pull requests.",
+      "command": "npx",
+      "args": ["-y", "server-github"],
+      "env": {"GITHUB_PERSONAL_ACCESS_TOKEN": "GITHUB_TOKEN"}
+    },
+    "docs": {"description": "Docs search.", "url": "https://docs.example.com/mcp"}
+  }
+}
+"""
+
+
+class McpServers(PlanCase):
+    def mcp_tree(self, servers=MCP_SERVERS):
+        return self.tree(dict(TOOLKIT, **{"mcp/servers.json": servers}))
+
+    def test_entries_and_hashes(self):
+        from agent_toolkit.mcp import entry_hash
+
+        result = self.plan(tree=self.mcp_tree(), mcp=("github",))
+        expected = {"type": "stdio", "command": "npx", "args": ["-y", "server-github"],
+                    "env": {"GITHUB_PERSONAL_ACCESS_TOKEN": "${GITHUB_TOKEN}"}}
+        self.assertEqual(result.mcp, {"github": expected})
+        self.assertEqual(result.lock.mcp_servers, {"github": entry_hash(expected)})
+        self.assertNotIn(".mcp.json", result.files)
+
+    def test_no_selection_no_entries(self):
+        result = self.plan(tree=self.mcp_tree())
+        self.assertEqual(result.mcp, {})
+        self.assertEqual(result.lock.mcp_servers, {})
+
+    def test_no_selection_needs_no_servers_file(self):
+        self.assertEqual(self.plan().mcp, {})
+
+    def test_unknown_server(self):
+        with self.assertRaises(UsageError) as caught:
+            self.plan(tree=self.mcp_tree(), mcp=("nope",))
+        self.assertIn('no MCP server "nope"', str(caught.exception))
+
+    def test_missing_servers_file(self):
+        with self.assertRaises(UsageError) as caught:
+            self.plan(mcp=("github",))
+        self.assertIn('no MCP server "github"', str(caught.exception))
+
+    def test_invalid_servers_file(self):
+        with self.assertRaises(UsageError) as caught:
+            self.plan(tree=self.mcp_tree('{"servers": {"github": {"description": "x"}}}'), mcp=("github",))
+        self.assertIn("mcp/servers.json", str(caught.exception))
+
+
 class Files(PlanCase):
     def test_skill_and_role_paths_per_target(self):
         result = self.plan()
