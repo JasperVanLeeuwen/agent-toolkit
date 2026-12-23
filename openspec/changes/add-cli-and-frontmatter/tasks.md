@@ -7,12 +7,12 @@
 
 ## 2. Frontmatter parser
 
-- [ ] 2.1 Write failing tests in `tests/test_frontmatter.py` for every scenario in `specs/skill-frontmatter/spec.md`, the edge cases in the design, and the real OpenSpec `SKILL.md` files in this repo; verify they fail
-- [ ] 2.2 Implement `agent_toolkit/frontmatter.py` (`parse_frontmatter(text, file=None)` returning `Frontmatter(data, body, body_offset)`, `data` is `None` without frontmatter); verify all frontmatter tests pass
+- [x] 2.1 Write failing tests in `tests/test_frontmatter.py` for every scenario in `specs/skill-frontmatter/spec.md`, the edge cases in the design, and the real OpenSpec `SKILL.md` files in this repo; verify they fail
+- [x] 2.2 Implement `agent_toolkit/frontmatter.py` (`parse_frontmatter(text, file=None)` returning `Frontmatter(data, body, body_offset)`, `data` is `None` without frontmatter); verify all frontmatter tests pass
 
 ## 3. Verification
 
-- [ ] 3.1 Run `python -m unittest` from the repo root and record the passing output; run `openspec validate add-cli-and-frontmatter --strict` and verify it passes
+- [x] 3.1 Run `python -m unittest` from the repo root and record the passing output; run `openspec validate add-cli-and-frontmatter --strict` and verify it passes
 
 ## Workflow follow-up
 

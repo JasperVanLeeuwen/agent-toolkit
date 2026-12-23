@@ -82,11 +82,10 @@ def run(argv: list[str], io, commands: Mapping[str, Command] | None = None) -> i
     if first in ("--help", "-h"):
         io.stdout.write(usage(commands))
         return 0
-    if first == "--version":
-        io.stdout.write(f"{toolkit_version()}\n")
-        return 0
-
     try:
+        if first == "--version":
+            io.stdout.write(f"{toolkit_version()}\n")
+            return 0
         command = commands.get(first)
         if command is None:
             raise UsageError(f'unknown command "{first}". Run `agent-toolkit --help` for the list.')
