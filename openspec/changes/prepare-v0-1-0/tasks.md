@@ -70,7 +70,7 @@
 
 - [x] 6.1 Bump `pyproject.toml` to `0.1.0` and run `generate`. Verify `validate --strict` passes
   and `claude plugin validate .` has no new warnings.
-- [ ] 6.2 Write failing tests in `tests/test_release.py`:
+- [x] 6.2 Write failing tests in `tests/test_release.py`:
   - the README's first seven `##` headings, in order;
   - the Adoption section names `/plugin marketplace add` and
     `/plugin install team-workflow@agent-toolkit`;
@@ -78,7 +78,7 @@
   - `CHANGELOG.md` has a `## v<version>` section.
 
   Verify the tests fail.
-- [ ] 6.3 Check the Claude Code docs for the `/plugin marketplace add` syntax and whether it takes
+- [x] 6.3 Check the Claude Code docs for the `/plugin marketplace add` syntax and whether it takes
   a ref. Then write `docs/adr/0001` to `0003` and `README.md`. Verify the tests pass and every
   README command matches the CLI's `--help`.
 - [ ] 6.4 In `CHANGELOG.md`, move `## Unreleased` to `## v0.1.0 - 2026-12-23` with `init`,

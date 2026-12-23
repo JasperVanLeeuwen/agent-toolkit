@@ -111,7 +111,7 @@ def run(ctx) -> int | None:
     add_common_options(parser)
     parser.add_argument("--dry-run", action="store_true", help="Show what would change; change nothing.")
     parser.add_argument("--adopt", action="append", default=[], metavar="NAME",
-                        help="Replace an unmanaged or hand-edited copy of this skill or role (diff shown first).")
+                        help="Replace an unmanaged or hand-edited copy of this skill, role or MCP server (diff shown first).")
     claude = parser.add_mutually_exclusive_group()
     claude.add_argument("--migrate-claude-md", action="store_true",
                         help="Move existing CLAUDE.md content into AGENTS.md and make CLAUDE.md import it.")

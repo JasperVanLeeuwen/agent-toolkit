@@ -30,6 +30,14 @@ class HelpAndVersion(unittest.TestCase):
         run(["--help"], b)
         self.assertEqual(a.out(), b.out())
 
+    def test_command_help_works_without_required_arguments(self):
+        for argv in (["vendor", "add", "--help"], ["vendor", "update", "-h"], ["upgrade", "--help"],
+                     ["init", "--help"], ["install", "--help"]):
+            with self.subTest(argv=argv):
+                io = CapturedIo()
+                self.assertEqual(run(argv, io), 0, io.err())
+                self.assertIn("usage: agent-toolkit", io.out())
+                self.assertEqual(io.err(), "")
     def test_version_prints_pyproject_version(self):
         io = CapturedIo()
         self.assertEqual(run(["--version"], io), 0)
