@@ -2,7 +2,7 @@
 
 ## 1. Shared manifest edit
 
-- [ ] 1.1 Write failing tests for `set_json_string` (in `tests/test_manifest.py`). Cases:
+- [x] 1.1 Write failing tests for `set_json_string` (in `tests/test_manifest.py`). Cases:
   - a value is replaced in place, keeping the layout;
   - CRLF line endings are kept;
   - escaping is correct;
@@ -10,7 +10,7 @@
   - an unparseable match falls back to `indent=2` with a reformat note.
 
   Verify the tests fail.
-- [ ] 1.2 Implement it in `agent_toolkit/manifest.py` and verify the tests pass.
+- [x] 1.2 Implement it in `agent_toolkit/manifest.py` and verify the tests pass.
 
 ## 2. `init`
 
