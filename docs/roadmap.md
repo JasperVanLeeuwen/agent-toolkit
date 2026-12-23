@@ -30,16 +30,12 @@ Last updated: 2026-12-23.
 | --- | --- | --- |
 | `v0.1.0` | 2026-12-23 | First release, tagged after a local run (no CI) |
 | `v0.2.0` | 2026-12-23 | Superpowers fragment, migration guide and pilot prompt, release rule |
-| `v0.3.0` | 2026-12-23 | Consumer CI template removed; pilot prompt pinned to `v0.3.0`; tag waits for the owner's approval |
+| `v0.3.0` | 2026-12-23 | Consumer CI template removed; pilot prompt pinned to `v0.3.0` |
+| `v0.4.0` | 2026-12-23 | Safety rules in `core`; `dependencies` and `decisions-and-changelog` fragments; `plan-reviewer` and `security-reviewer` roles; pre-push hook template; git calls ignore inherited repository variables; repository renamed to `agent-toolkit` |
 
 ## Still to do
 
-### 1. Publish v0.3.0
-
-- With the owner's approval: push `main`, run the full suite locally on the merged `main` on
-  every available system, then tag `v0.3.0` and push the tag. Release tags are never moved.
-
-### 2. Run the pilot migration
+### 1. Run the pilot migration
 
 - The owner pastes `docs/pilot-migration-prompt.md` into an agent session in the pilot
   repository. The work happens there, as an OpenSpec change in a worktree, never from this

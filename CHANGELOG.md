@@ -3,7 +3,10 @@
 Each release lists what was added, changed and removed, and any migration notes
 for consumer repos. Versions follow semantic versioning; consumer repos pin a tag.
 
-## Unreleased
+## v0.4.0 - 2026-12-23
+
+Tested: Windows 11 with Python 3.14 and 3.13; Linux (Docker) with Python 3.11 and 3.14.
+Not run: macOS, and Python 3.11 on Windows.
 
 ### Added
 
