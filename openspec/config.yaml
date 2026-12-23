@@ -1,0 +1,45 @@
+schema: spec-driven
+skillsScope: project
+
+context: |
+  Tooling is Python 3.11+ using only the standard library: no PyPI packages, not even for tests.
+  Code must run on Windows, macOS and Linux; git is the only external program it may call.
+  Tests use unittest (`python -m unittest`) and are written before the code.
+  OpenSpec-generated skills are never toolkit content and the toolkit never touches them in consumers.
+  Each change is implemented in a git worktree outside the repo folder, never on main.
+
+rules:
+  tasks:
+    - Start each implementation task group with the failing test to write
+    - End with running `python -m unittest`, and `python agent-toolkit.py validate` once that command exists
+
+# Project context (optional)
+# Add only constraints that should guide OpenSpec artifacts and workflows.
+# Include constraints an agent cannot infer by reading the code.
+# Keep general project documentation and discoverable codebase facts out.
+# Example:
+#   context: |
+#     Designs and tasks must cover Windows, macOS, and Linux
+#     Write all artifacts in Spanish
+
+# Per-artifact rules (optional)
+# Add custom rules for specific artifacts.
+# Example:
+#   rules:
+#     proposal:
+#       - Keep proposals under 500 words
+#       - Always state what is out of scope
+#     tasks:
+#       - Break tasks into chunks of max 2 hours
+
+# Per-operation guidance (optional)
+# Add advisory guidance for how apply and archive work should be conducted.
+# This is separate from artifact rules above.
+# Example:
+#   operations:
+#     apply:
+#       guidance:
+#         - Keep test summaries concise
+#     archive:
+#       guidance:
+#         - Summarize the archive outcome before finishing

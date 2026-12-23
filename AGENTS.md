@@ -1,0 +1,77 @@
+# Agent instructions: working on agent-toolkit
+
+This file is for agents (and people) changing **this repository**. The content the
+toolkit distributes to consumer repos lives under `instructions/`, `skills/`,
+`roles/` and `mcp/`; do not put toolkit-development rules there, and do not put
+distributed content here.
+
+## What this repo is
+
+The single source of truth for agent setup shared across repos: instructions,
+skills (Agent Skills format), role briefs, MCP server definitions, and the Python
+tooling (`agent-toolkit.py`, `agent_toolkit/`) that installs them into consumer repos
+and checks them for drift. See `README.md` and `docs/adr/` for the why.
+
+## Commands
+
+| What | Command |
+| --- | --- |
+| Run all tests | `python -m unittest` |
+| Validate content and manifests | `python agent-toolkit.py validate` |
+| Regenerate the Claude plugin manifests | `python agent-toolkit.py generate` |
+| Refresh a vendored skill | `python agent-toolkit.py vendor update <name> --commit <sha>` |
+
+On Windows, `py` works in place of `python`. There is no install step: the repo uses
+only the standard library.
+
+## Hard rules
+
+- **Standard library only**, at runtime and in tests. No PyPI packages, no `pytest`, no
+  `requirements*.txt`. `pyproject.toml` keeps `dependencies = []` and has no optional
+  or grouped dependencies; `validate` enforces this. (ADR 0002)
+- **Python 3.11 or later.** Do not use features newer than 3.11.
+- **Cross-platform.** Code must run on Windows, macOS and Linux: use `pathlib`/`os.path`,
+  never string-concatenated paths; accept CRLF and LF input; read and write text with an
+  explicit `encoding="utf-8"` and an explicit `newline`; never call anything but `git`, and
+  call it with `subprocess.run([...])` and an argument list, never `shell=True`.
+- **OpenSpec skills are never toolkit content.** Nothing under `skills/` may be named
+  `openspec*` or carry `metadata.author: openspec`. The OpenSpec skills in this repo's
+  own `.claude/skills/` and `.agents/skills/` come from `openspec init`/`openspec update`;
+  leave them alone. (ADR 0003)
+- **Generated files are never edited by hand.** `.claude-plugin/*.json` come from `generate`.
+- **No secrets.** MCP definitions name environment variables, never values.
+- **Check the docs before touching an adapter.** Tool discovery paths change. Record the
+  official source URL and the date checked in `adapters/<tool>/README.md`.
+
+## How to work
+
+1. **Plan with OpenSpec.** Every change after the initial scaffold is an OpenSpec change
+   (`openspec/changes/<name>/`): explore, propose, apply, archive. `tasks.md` is the plan.
+2. **Work in a git worktree, never on `main`.** Put worktrees *outside* the repo folder
+   (for example `../coding-worktrees/<change>`).
+3. **Test first.** Write a failing `unittest` test in `tests/test_*.py`, watch it fail,
+   then write the code. Tests build temporary fixture repos with `tempfile`; they never
+   touch the real working tree or the network (a local bare repo is the toolkit source).
+4. **Show the evidence.** Run `python -m unittest` and `validate` and include their output
+   before calling anything done.
+5. **Review before merge.** Get a code review (see `roles/reviewer.md`) before merging a
+   worktree branch or archiving a change.
+6. **Changelog.** Every user-visible change adds a line under `## Unreleased` in
+   `CHANGELOG.md`, with migration notes when consumers must act.
+
+## Layout
+
+```
+agent-toolkit.py  launcher: checks the Python version, then runs agent_toolkit.cli
+agent_toolkit/    install, check, validate, frontmatter parser, vendor updater, generator
+tests/            test_*.py and fixture helpers
+instructions/     AGENTS.md fragments distributed to consumers
+skills/           distributed skills (Agent Skills format)
+roles/            distributed role briefs
+mcp/              neutral MCP server definitions
+vendor/           vendor.json: provenance of third-party content
+adapters/         per-tool notes and generated manifests
+templates/        consumer-repo templates
+docs/             ADRs, migration guide
+openspec/         this repo's own specs and changes
+```

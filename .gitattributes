@@ -1,0 +1,2 @@
+# Keep line endings stable on every platform, so hashes and tests agree.
+* text=auto eol=lf

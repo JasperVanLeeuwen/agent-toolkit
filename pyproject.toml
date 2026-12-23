@@ -1,0 +1,23 @@
+# Metadata only. The toolkit uses the Python standard library and nothing else:
+# `dependencies` stays empty, and `validate` fails if any dependency list appears.
+# The build-system table exists only for the optional `pipx`/`uvx` route; the normal
+# way to run the toolkit is `python agent-toolkit.py` from a checkout of a pinned tag.
+
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "agent-toolkit"
+version = "0.0.0"
+description = "Tool-neutral agent instructions, skills and role briefs, with an installer and drift checker."
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.11"
+dependencies = []
+
+[project.scripts]
+agent-toolkit = "agent_toolkit.cli:main"
+
+[tool.setuptools]
+packages = ["agent_toolkit"]
