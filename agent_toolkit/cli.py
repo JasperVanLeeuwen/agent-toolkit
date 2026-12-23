@@ -1,0 +1,109 @@
+"""Command dispatch, help, version and exit codes."""
+
+from __future__ import annotations
+
+import os
+import sys
+import tomllib
+import traceback
+from dataclasses import dataclass
+from pathlib import Path
+from types import SimpleNamespace
+from typing import Callable, Mapping, TextIO
+
+from agent_toolkit.errors import ToolkitError, UsageError
+
+PYPROJECT = Path(__file__).resolve().parent.parent / "pyproject.toml"
+
+
+@dataclass(frozen=True)
+class Command:
+    summary: str
+    run: Callable[["Context"], int | None]
+
+
+@dataclass(frozen=True)
+class Context:
+    """What a command gets: its own arguments, the working folder, environment and streams."""
+
+    argv: list[str]
+    cwd: Path
+    env: Mapping[str, str]
+    stdout: TextIO
+    stderr: TextIO
+    commands: Mapping[str, Command]
+
+
+def toolkit_version() -> str:
+    if PYPROJECT.is_file():
+        return tomllib.loads(PYPROJECT.read_text(encoding="utf-8"))["project"]["version"]
+    from importlib.metadata import version  # installed with pipx/uvx: no pyproject beside us
+
+    return version("agent-toolkit")
+
+
+def _help(ctx: Context) -> int:
+    ctx.stdout.write(usage(ctx.commands))
+    return 0
+
+
+DEFAULT_COMMANDS: dict[str, Command] = {
+    "help": Command("Show this help.", _help),
+}
+
+
+def usage(commands: Mapping[str, Command]) -> str:
+    width = max(len(name) for name in commands)
+    lines = [f"  {name.ljust(width)}  {command.summary}" for name, command in commands.items()]
+    return "\n".join(
+        [
+            "Usage: agent-toolkit <command> [options]",
+            "",
+            "Commands:",
+            *lines,
+            "",
+            "Options:",
+            "  --help     Show this help.",
+            "  --version  Print the toolkit version.",
+            "",
+            "Exit codes: 0 ok, 1 check or validation failed, 2 usage error, 3 environment error.",
+            "",
+        ]
+    )
+
+
+def run(argv: list[str], io, commands: Mapping[str, Command] | None = None) -> int:
+    """Runs one CLI invocation. `io` has cwd, env, stdout and stderr; returns the exit code."""
+    commands = DEFAULT_COMMANDS if commands is None else commands
+    if not argv:
+        io.stderr.write(usage(commands))
+        return 2
+    first, rest = argv[0], list(argv[1:])
+    if first in ("--help", "-h"):
+        io.stdout.write(usage(commands))
+        return 0
+    if first == "--version":
+        io.stdout.write(f"{toolkit_version()}\n")
+        return 0
+
+    try:
+        command = commands.get(first)
+        if command is None:
+            raise UsageError(f'unknown command "{first}". Run `agent-toolkit --help` for the list.')
+        ctx = Context(rest, Path(io.cwd), io.env, io.stdout, io.stderr, commands)
+        code = command.run(ctx)
+        return 0 if code is None else code
+    except ToolkitError as error:
+        io.stderr.write(f"agent-toolkit: {error}\n")
+        if isinstance(error, UsageError) and "--help" not in str(error):
+            io.stderr.write("Run `agent-toolkit --help` for usage.\n")
+        return error.exit_code
+    except Exception:  # anything else is a bug in the toolkit
+        io.stderr.write("agent-toolkit: unexpected error (this is a bug):\n")
+        io.stderr.write(traceback.format_exc())
+        return 3
+
+
+def main(argv: list[str] | None = None) -> int:
+    io = SimpleNamespace(cwd=Path.cwd(), env=os.environ, stdout=sys.stdout, stderr=sys.stderr)
+    return run(sys.argv[1:] if argv is None else argv, io)

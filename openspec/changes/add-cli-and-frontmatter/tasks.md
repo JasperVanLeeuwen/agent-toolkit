@@ -2,8 +2,8 @@
 
 ## 1. CLI launcher
 
-- [ ] 1.1 Write failing tests in `tests/test_cli.py` for `--help`, `help`, `--version`, no command, unknown command, typed errors and an unexpected error, plus launcher runs on the current Python and (when `py -3.10` or `python3.10` exists) on Python 3.10; verify they fail with `python -m unittest`
-- [ ] 1.2 Implement `agent-toolkit.py`, `agent_toolkit/__init__.py`, `__main__.py`, `cli.py` and `errors.py`; verify the CLI tests pass
+- [x] 1.1 Write failing tests in `tests/test_cli.py` for `--help`, `help`, `--version`, no command, unknown command, typed errors and an unexpected error, plus launcher runs on the current Python and (when `py -3.10` or `python3.10` exists) on Python 3.10; verify they fail with `python -m unittest`
+- [x] 1.2 Implement `agent-toolkit.py`, `agent_toolkit/__init__.py`, `__main__.py`, `cli.py` and `errors.py`; verify the CLI tests pass
 
 ## 2. Frontmatter parser
 
