@@ -16,6 +16,7 @@ from agent_toolkit.errors import UsageError
 from agent_toolkit.names import is_valid_name
 
 SERVERS_PATH = "mcp/servers.json"
+MCP_JSON = ".mcp.json"  # read by Claude Code (project scope) and Copilot in VS Code
 STDIO_KEYS = ("description", "command", "args", "env")
 HTTP_KEYS = ("description", "url", "headers")
 ENV_NAME = re.compile(r"[A-Z_][A-Z0-9_]*\Z")

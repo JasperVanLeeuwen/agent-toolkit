@@ -1,15 +1,17 @@
 """`check`: fails when generated copies differ from what the locked toolkit commit produces.
 
 For CI and git hooks. It reads the lock and regenerates the expected content with the same
-`plan()` that install uses; it writes nothing, and ignores every file not in the lock.
+`plan()` that install uses; it writes nothing, and ignores every file not in the lock and every
+`.mcp.json` server the lock does not record.
 """
 
 from __future__ import annotations
 
 from agent_toolkit.args import ArgumentParser, parse
 from agent_toolkit.errors import CheckFailed, UsageError
-from agent_toolkit.install import add_common_options, read_optional_text
+from agent_toolkit.install import add_common_options, read_mcp_json, read_optional_text
 from agent_toolkit.manifest import LOCK_PATH, effective_selections, load_lock, load_manifest
+from agent_toolkit.mcp import MCP_JSON, entry_hash
 from agent_toolkit.plan import AGENTS_MD, CLAUDE_IMPORT, CLAUDE_MD, PlanOptions, find_block, plan
 from agent_toolkit.source import ToolkitTree, absolute_source, cache_dir, handover, open_toolkit, resolve
 from agent_toolkit.textfiles import content_hash
@@ -68,8 +70,11 @@ def run(ctx) -> int | None:
         elif content_hash(disk.read_bytes()) != content_hash(data):
             problems.append(f"modified: {path}: {MOVE_UPSTREAM}")
 
-    if lock.files != expected.lock.files or lock.agents_md != expected.lock.agents_md:
+    if (lock.files != expected.lock.files or lock.agents_md != expected.lock.agents_md
+            or lock.mcp_servers != expected.lock.mcp_servers):
         problems.append(f"the lock does not match what {manifest.ref} generates (was {LOCK_PATH} edited?): {RUN_INSTALL}")
+
+    problems.extend(mcp_problems(root, expected.mcp))
 
     if agents_md is None:
         problems.append(f"missing: {AGENTS_MD}: {RUN_INSTALL}")
@@ -91,11 +96,33 @@ def run(ctx) -> int | None:
     if problems:
         fail(ctx, problems)
     count = len(expected.files)
+    servers = len(expected.mcp)
+    mcp_part = f", {servers} MCP server{'' if servers == 1 else 's'}" if servers else ""
     ctx.stdout.write(
         f"check: ok: agent-toolkit {manifest.ref} ({lock.commit[:7]}), {count} generated "
-        f"file{'' if count == 1 else 's'} and the AGENTS.md block match\n"
+        f"file{'' if count == 1 else 's'}{mcp_part} and the AGENTS.md block match\n"
     )
     return 0
+
+
+def mcp_problems(root, expected: dict) -> list[str]:
+    """Problems with the .mcp.json entries the toolkit owns; other servers are ignored."""
+    if not expected:
+        return []
+    text = read_optional_text(root / MCP_JSON)
+    if text is None:
+        return [f"missing: {MCP_JSON}: {RUN_INSTALL}"]
+    data, problem = read_mcp_json(text)
+    if problem:
+        return [problem]
+    servers = data.get("mcpServers", {})
+    problems = []
+    for name, wanted in sorted(expected.items()):
+        if name not in servers:
+            problems.append(f'missing: MCP server "{name}" in {MCP_JSON}: {RUN_INSTALL}')
+        elif entry_hash(servers[name]) != entry_hash(wanted):
+            problems.append(f'modified: MCP server "{name}" in {MCP_JSON}: {MOVE_UPSTREAM}')
+    return problems
 
 
 def fail(ctx, problems: list[str]):

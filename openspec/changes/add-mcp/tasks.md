@@ -12,8 +12,8 @@
 
 ## 3. Install and check
 
-- [ ] 3.1 Write failing tests in `tests/test_install.py` (create `.mcp.json`, merge with consumer servers and other keys, CRLF kept, no-op leaves the file alone, refuse a consumer's differing entry, `--adopt` with diff, identical entry taken over, update after upgrade, deselect removes the entry and an empty file, hand-edited entry refused, invalid JSON refused, dry run) and `tests/test_check.py` (clean, edited, missing, unreadable file, consumer servers ignored); verify they fail
-- [ ] 3.2 Implement them in `install.py` and `check.py`; verify the tests pass
+- [x] 3.1 Write failing tests in `tests/test_install.py` (create `.mcp.json`, merge with consumer servers and other keys, CRLF kept, no-op leaves the file alone, refuse a consumer's differing entry, `--adopt` with diff, identical entry taken over, update after upgrade, deselect removes the entry and an empty file, hand-edited entry refused, invalid JSON refused, dry run) and `tests/test_check.py` (clean, edited, missing, unreadable file, consumer servers ignored); verify they fail
+- [x] 3.2 Implement them in `install.py` and `check.py`; verify the tests pass
 
 ## 4. Validate, content and docs
 

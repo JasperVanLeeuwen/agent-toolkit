@@ -210,7 +210,7 @@ class Unmanaged(ConsumerCase):
         root = self.consumer()
         code, _, err = self.run_cli(root, "install", "--adopt", "nope")
         self.assertEqual(code, 2)
-        self.assertIn('"nope" is not a selected skill or role', err)
+        self.assertIn('"nope" is not a selected skill, role or MCP server', err)
 
 
 class ClaudeMd(ConsumerCase):
