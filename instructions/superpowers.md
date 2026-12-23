@@ -17,15 +17,16 @@ skill's default differs from anything else in this `AGENTS.md`, `AGENTS.md` wins
 | Finish a branch | `finishing-a-development-branch` |
 
 - **Where this repository uses OpenSpec, the OpenSpec change holds the design and the plan.**
-  - Once the design from `brainstorming` is agreed, create the change with OpenSpec's propose
-    step and write the design into it: its proposal, specs and `design.md`. Do not also write a
-    design file under `docs/superpowers/`.
-  - The plan is the change's `tasks.md`, not a plan file under `docs/superpowers/`. Carry it out
-    with `executing-plans` or `subagent-driven-development`, ticking each task in `tasks.md` when
-    it is done.
-  - Finishing a branch means: review, fix the blocking findings, merge when the owner asks, then
-    archive the change.
-- **Worktrees go where the Git rules say.** The worktree folder the Git rules name is this
-  repository's declared worktree folder: create worktrees there, and clean up only worktrees there.
+  - Once the design from `brainstorming` is agreed, OpenSpec's propose step takes the place of
+    `writing-plans`: it writes the change (proposal, specs and `design.md`) and its `tasks.md`,
+    which is the plan, in OpenSpec's task format. Do not also run `writing-plans`, and save no
+    design or plan file under `docs/superpowers/`.
+  - Carry the plan out with `executing-plans` or `subagent-driven-development`, ticking each task
+    in `tasks.md` when it is done.
+  - Finishing a branch means: review, fix the blocking findings, archive the change on the branch,
+    then merge when the owner asks.
+- **Worktrees go where the Git rules say.** Where the Git rules say where worktrees go, put them
+  there, even when your tool has its own worktree command: if that command cannot create the
+  worktree there, use `git worktree add`. Clean up only worktrees in that place.
 - **If these skills are not available, follow the rules in this file as written.** Do not stop,
   and do not ask the person to install anything.

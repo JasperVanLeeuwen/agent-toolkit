@@ -72,7 +72,6 @@ EXPECTED_SETTINGS = """{
 """
 
 
-
 def recommended(plugin="superpowers", marketplace="superpowers-dev", repository="obra/superpowers", ref="v7.1.0"):
     """One [[tool.agent-toolkit.claude.recommended-plugins]] entry; a None value leaves its key out."""
     lines = ["[[tool.agent-toolkit.claude.recommended-plugins]]"]
@@ -214,7 +213,8 @@ class RecommendedPlugins(GenerateCase):
 
     def test_other_files_unchanged(self):
         root = self.toolkit(PYPROJECT + recommended())
-        self.generate(root)
+        code, out, err = self.generate(root)
+        self.assertEqual(code, 0, out + err)
         self.assertEqual(self.read(root, ".claude-plugin/marketplace.json"), EXPECTED_MARKETPLACE)
         self.assertEqual(self.read(root, ".claude-plugin/plugin.json"), EXPECTED_PLUGIN)
 

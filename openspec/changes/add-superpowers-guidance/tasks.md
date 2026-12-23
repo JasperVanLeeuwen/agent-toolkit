@@ -23,5 +23,5 @@
 ## Workflow follow-up
 
 - Get a code review (`roles/reviewer.md`) before merging the branch.
+- Archive the change on the branch and verify `openspec/specs/` holds the updated requirements.
 - Merge `add-superpowers-guidance` into `main` when the owner asks; expect small conflicts in `CHANGELOG.md` and `docs/roadmap.md` with `prepare-v0.1.0`.
-- Archive the change and verify `openspec/specs/` holds the updated requirements.

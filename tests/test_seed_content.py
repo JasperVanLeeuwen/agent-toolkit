@@ -67,7 +67,7 @@ class Fragments(unittest.TestCase):
 
 class SuperpowersModule(unittest.TestCase):
     def setUp(self):
-        self.text = read("instructions/superpowers.md")
+        self.text = " ".join(read("instructions/superpowers.md").split())  # line breaks do not matter
 
     def test_names_every_skill(self):
         for skill in SUPERPOWERS_SKILLS:
@@ -84,8 +84,20 @@ class SuperpowersModule(unittest.TestCase):
         self.assertIn("`docs/superpowers/`", self.text)
         self.assertRegex(self.text, r"(?i)archive")
 
+    def test_propose_replaces_writing_plans(self):
+        self.assertRegex(self.text, r"(?i)propose step (takes the place of|replaces) `writing-plans`")
+        self.assertRegex(self.text, r"(?i)do not also run `writing-plans`")
+
+    def test_archive_on_the_branch_before_merging(self):
+        self.assertRegex(self.text, r"(?i)archive the change on the branch, then merge")
+        self.assertNotRegex(self.text, r"(?i)merge[^.]*, then archive")
+
     def test_worktrees_follow_the_git_rules(self):
         self.assertRegex(self.text, r"(?i)worktree.*Git rules|Git rules.*worktree")
+
+    def test_worktree_folder_even_with_a_native_command(self):
+        self.assertRegex(self.text, r"(?i)even when your tool has its own worktree command")
+        self.assertIn("`git worktree add`", self.text)
 
     def test_never_required(self):
         self.assertRegex(self.text, r"(?i)not available")

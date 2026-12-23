@@ -10,9 +10,12 @@ See proposal.md for the why. Today:
   `tests/test_seed_content.py` enforces it with one regular expression.
 - `generate` writes `adapters/claude/settings.json` with one marketplace and one enabled plugin.
 - Superpowers' defaults: `brainstorming` writes `docs/superpowers/specs/<date>-<topic>-design.md`
-  and hands over to `writing-plans`, which writes `docs/superpowers/plans/<date>-<name>.md`.
-  `using-git-worktrees` first looks for a worktree folder that the instructions declare, and
-  `finishing-a-development-branch` cleans up only worktrees in that folder or in its own defaults.
+  and hands over to `writing-plans`, which writes `docs/superpowers/plans/<date>-<name>.md`
+  (unless the instructions name another place) in its own task format.
+  `using-git-worktrees` prefers the tool's own worktree command; only its `git worktree add`
+  fallback reads a worktree folder from the instructions. `finishing-a-development-branch`
+  merges, removes the worktree and deletes the branch, and cleans up only worktrees in a folder
+  the instructions declare or in its own defaults.
 - The `obra/superpowers` repository is itself a Claude marketplace named `superpowers-dev`, with
   one plugin `superpowers` at its root; releases are tagged (`v7.1.0` on 2026-12-12). Superpowers
   is also in Claude's official marketplace, and has its own install route for Codex, Cursor,
@@ -49,10 +52,18 @@ See proposal.md for the why. Today:
    `openspec-superpowers` fragment. Rejected: two fragments for one idea, and consumers would have
    to know to pick both.
 
-4. **Worktrees: point at the Git rules.** `using-git-worktrees` honours a worktree folder the
-   instructions declare. `git.md` already declares `../<repository>-worktrees/<branch>`, so the
-   fragment says that is the declared folder, and cleanup by `finishing-a-development-branch`
-   then applies to it too.
+4. **Worktrees: the Git rules win over the tool's own command.** `using-git-worktrees` prefers a
+   tool's native worktree command, which may put worktrees inside the repository; `git.md` puts
+   them outside it. The fragment says to put worktrees where the Git rules say even when the tool
+   has its own command, and to use `git worktree add` when that command cannot. The wording is
+   conditional ("where the Git rules say") so it reads correctly when `git` is not selected.
+
+4a. **Propose replaces `writing-plans`; archive before merge.** `brainstorming` hands over to
+   `writing-plans`, whose plan file and task format differ from OpenSpec's. In an OpenSpec
+   repository the propose step writes `tasks.md` and `writing-plans` is not run. Archiving is a
+   commit, and the Git rules keep commits off the main branch, while
+   `finishing-a-development-branch` deletes the branch when it merges, so the change is archived
+   on the branch before the merge, as this repository does.
 
 5. **Snippet: `recommended-plugins` from the upstream repository, pinned.** Each entry names a
    plugin, its marketplace, the GitHub repository and a ref, and becomes an

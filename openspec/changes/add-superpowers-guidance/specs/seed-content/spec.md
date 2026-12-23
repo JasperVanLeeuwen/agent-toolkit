@@ -59,15 +59,28 @@ repository's rules and a skill's defaults differ, the repository's rules win.
 - **THEN** the module tells the agent to follow `AGENTS.md`
 
 ### Requirement: Superpowers fits OpenSpec
-`instructions/superpowers.md` SHALL say that where the repository uses OpenSpec, the design from
-brainstorming goes into the OpenSpec change (proposal, specs and design) instead of Superpowers'
-own design file, the plan is the change's `tasks.md` instead of a separate plan file, and
-finishing a branch ends with review and then archiving the change.
+`instructions/superpowers.md` SHALL say that where the repository uses OpenSpec, OpenSpec's
+propose step takes the place of `writing-plans`: the design goes into the OpenSpec change and the
+plan is its `tasks.md`, with no design or plan file under `docs/superpowers/`; and that finishing
+a branch means review, then archiving the change on the branch, then merging.
 
 #### Scenario: Planning in an OpenSpec repository
 - **WHEN** an agent finishes brainstorming in a repository that uses OpenSpec
 - **THEN** the module tells it to write the design into the OpenSpec change and to plan in its
-  `tasks.md`, not in `docs/superpowers/`
+  `tasks.md` through the propose step, not with `writing-plans` and not in `docs/superpowers/`
+
+#### Scenario: Finishing a branch in an OpenSpec repository
+- **WHEN** a reviewed branch is ready
+- **THEN** the module tells the agent to archive the change on the branch before merging it
+
+### Requirement: Superpowers worktrees follow the Git rules
+`instructions/superpowers.md` SHALL tell agents to put worktrees where the Git rules say, even when
+their tool has its own worktree command, using `git worktree add` when that command cannot put
+the worktree there, and to clean up only worktrees in that place.
+
+#### Scenario: Tool with its own worktree command
+- **WHEN** an agent's tool creates worktrees inside the repository by default
+- **THEN** the module tells it to create the worktree where the Git rules say instead
 
 ### Requirement: Superpowers is never required
 `instructions/superpowers.md` SHALL say that when the Superpowers skills are not available, agents

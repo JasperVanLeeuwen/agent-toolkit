@@ -160,8 +160,11 @@ Superpowers also runs in Codex, Cursor, Copilot CLI and Gemini CLI.
 is its own marketplace, named `superpowers-dev`. Despite the name, nobody tracks a development
 branch: the snippet pins it to a release tag (`v7.1.0`), the same way it pins the toolkit.
 The pin lives in `[[tool.agent-toolkit.claude.recommended-plugins]]` in `pyproject.toml`; to move
-it, change `ref` there and run `generate`. Claude's official marketplace also carries Superpowers
-(`superpowers@claude-plugins-official`), but cannot be pinned, so the toolkit does not use it.
+it, change `ref` there and run `generate`. The repository's marketplace describes itself as a
+"Development marketplace", and the Superpowers README offers Claude users two others instead:
+Claude's official marketplace (`superpowers@claude-plugins-official`) and
+`obra/superpowers-marketplace`. Neither pins Superpowers to a release (the second points at the
+repository's default branch), so the toolkit uses the repository's own marketplace.
 
 As with the toolkit's own plugin, enabling Superpowers in project settings does not install it:
 each person installs it once. For yourself, at user scope:
@@ -170,6 +173,9 @@ each person installs it once. For yourself, at user scope:
 claude plugin marketplace add obra/superpowers#v7.1.0
 claude plugin install superpowers@superpowers-dev
 ```
+
+Superpowers brings its own `SessionStart` hook (`hooks/hooks.json` in its repository). It adds
+context at the start of a session and blocks nothing; anyone who enables the plugin runs it.
 
 **Install only one copy.** If you already have Superpowers from another marketplace
 (`claude-plugins-official` or `superpowers-marketplace`), uninstall that copy first; otherwise

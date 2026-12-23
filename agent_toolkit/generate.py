@@ -2,9 +2,10 @@
 
 Rules (openspec/specs/claude-plugin): the repository root is the plugin root, so skills come
 from the default `skills/` scan and every role brief is listed as an agent. Settings come from
-`[tool.agent-toolkit.claude]` and `[project]` in pyproject.toml; its `recommended-plugins` entries add
-plugins from other GitHub marketplaces, each pinned to a ref, to the settings snippet. `render()` is pure and shared
-with `validate`, which fails when the files on disk differ from it.
+`[tool.agent-toolkit.claude]` and `[project]` in pyproject.toml; its `recommended-plugins`
+entries add plugins from other GitHub marketplaces, each pinned to a ref, to the settings
+snippet. `render()` is pure and shared with `validate`, which fails when the files on disk
+differ from it.
 """
 
 from __future__ import annotations
