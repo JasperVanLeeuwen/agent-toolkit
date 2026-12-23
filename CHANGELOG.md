@@ -37,6 +37,7 @@ Not run: macOS, and Python 3.11 on Windows.
 
 ### Changed
 
+- The pilot prompt pins `v0.4.0`, and the README's examples pin the current release.
 - The repository moved to `https://github.com/JasperVanLeeuwen/agent-toolkit`. The template's `source`,
   the Claude settings snippet and the docs name it; GitHub redirects the old `coding` URL.
   Migration: optional. To move, set `source` in `.agents/toolkit.json` to

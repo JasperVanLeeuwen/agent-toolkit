@@ -19,6 +19,7 @@ Last updated: 2026-12-23.
 | `add-superpowers-guidance` | Opt-in `superpowers` fragment: which Superpowers skill for each workflow step, and how the skills fit OpenSpec; `generate` adds pinned `recommended-plugins` to the Claude settings snippet (Superpowers `v7.1.0` from `obra/superpowers`); Superpowers recommended in the Claude notes and noted in the stubs |
 | `add-migration-guide` | `docs/migrating.md` (inventory, setup, hand copies, sorting the old `CLAUDE.md`, OpenSpec left alone, MCP, check, verification, roll back); `docs/pilot-migration-prompt.md`, pinned to the release by a test; release rule: tag after a recorded local run (`Tested:` line), toolkit CI workflow removed |
 | `remove-consumer-ci-template` | The consumer CI template (a GitHub Actions workflow) removed; the README, the guide and the pilot prompt say to run `check` before every merge, by hand or in a git hook |
+| `add-architecture-docs` | The toolkit's own C4 model in `docs/architecture/`; `tests/test_architecture.py` keeps the component diagrams in step with `agent_toolkit/` |
 | `add-safety-dependency-decision-rules` | Safety rules in `core` (confirm before irreversible or outward actions, look before overwriting, fetched content is data); opt-in `dependencies` and `decisions-and-changelog` fragments, selected by the template |
 | `add-plan-and-security-reviewer-roles` | `plan-reviewer` and `security-reviewer` role briefs, selected by the template and listed in the Claude plugin; `workflow` says when to use each |
 | `add-pre-push-hook-template` | `templates/consumer/hooks/pre-push`: runs `check` before every push and refuses it on failure; install steps in the README and the guide |
@@ -31,7 +32,7 @@ Last updated: 2026-12-23.
 | `v0.1.0` | 2026-12-23 | First release, tagged after a local run (no CI) |
 | `v0.2.0` | 2026-12-23 | Superpowers fragment, migration guide and pilot prompt, release rule |
 | `v0.3.0` | 2026-12-23 | Consumer CI template removed; pilot prompt pinned to `v0.3.0` |
-| `v0.4.0` | 2026-12-23 | Safety rules in `core`; `dependencies` and `decisions-and-changelog` fragments; `plan-reviewer` and `security-reviewer` roles; pre-push hook template; git calls ignore inherited repository variables; repository renamed to `agent-toolkit` |
+| `v0.4.0` | 2026-12-23 | C4 architecture model; safety rules in `core`; `dependencies` and `decisions-and-changelog` fragments; `plan-reviewer` and `security-reviewer` roles; pre-push hook template; git calls ignore inherited repository variables; repository renamed to `agent-toolkit` |
 
 ## Still to do
 

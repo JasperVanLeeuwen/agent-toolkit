@@ -93,6 +93,6 @@ mcp/              neutral MCP server definitions
 vendor/           vendor.json: provenance of third-party content
 adapters/         per-tool notes and generated manifests
 templates/        consumer-repo templates
-docs/             ADRs, architecture/ (C4 model), migration guide, roadmap.md (what is left before v0.1.0)
+docs/             ADRs, architecture/ (C4 model), migration guide, roadmap.md (what is done and what is left)
 openspec/         this repo's own specs and changes
 ```
