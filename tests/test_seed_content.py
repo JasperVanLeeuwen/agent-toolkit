@@ -150,8 +150,8 @@ class PlanReviewer(unittest.TestCase):
                        "Blocking", "Should fix", "Nit", "`tasks.md`"):
             with self.subTest(needle=needle):
                 self.assertIn(needle, body)
-        for topic in (r"problem", r"scope", r"ruled out", r"testable", r"alternatives", r"risks",
-                      r"order", r"tests and docs", r"rules"):
+        for topic in (r"what is wrong or missing", r"scope", r"ruled out", r"testable", r"alternatives",
+                      r"risks and migration", r"dependency order", r"own tests and docs", r"fit with the rules"):
             with self.subTest(topic=topic):
                 self.assertRegex(body.lower(), topic)
         self.assertRegex(body, r"(?i)you do not (edit|change) the plan")
@@ -167,8 +167,10 @@ class SecurityReviewer(unittest.TestCase):
                       "permissions", "logs", "defaults"):
             with self.subTest(topic=topic):
                 self.assertIn(topic, body)
-        for verdict in ("verdict: ready to merge", "verdict: ready after fixes", "verdict: not ready"):
-            self.assertIn(verdict, body)
+        for needle in ("verdict: ready to merge", "verdict: ready after fixes", "verdict: not ready",
+                       "**blocking**", "**should fix**", "**nit**", "`questions`"):
+            with self.subTest(needle=needle):
+                self.assertIn(needle, body)
         self.assertRegex(body, r"exploit or failure scenario")
 
 

@@ -14,5 +14,5 @@
 - **Get a review before merging or archiving.** When a branch or change is ready, have it
   reviewed (the `reviewer` role brief describes how), fix the blocking findings, and only then
   merge it or archive its plan.
-  When a change touches authentication, secrets, permissions or untrusted input, also get a
-  security review (the `security-reviewer` role brief).
+  When a change touches authentication, secrets, permissions or untrusted input (or adds shell
+  calls or new dependencies), also get a security review (the `security-reviewer` role brief).

@@ -20,7 +20,8 @@ to the code review.
 1. **Secrets.** No tokens, passwords or keys in the diff, in configuration or in the branch's
    history. Configuration names environment variables instead.
 2. **Untrusted input.** Everything from users, files, the network or the environment is validated
-   before use. Look for injection (SQL, shell, template, HTML) and path traversal.
+   before use. Look for injection (SQL, shell, template, HTML), path traversal, unsafe deserialization, and
+   server-side request forgery (the server fetching a URL the caller chose).
 3. **Shell and subprocess calls.** Arguments are passed as a list, never built into a shell
    string from input.
 4. **Authentication and authorization.** Every new entry point checks who is calling and what
@@ -38,7 +39,7 @@ to the code review.
 - **Nit**: hardening that is nice to have.
 
 Every finding states its exploit or failure scenario: who does what, with which input, and what
-they gain. Leave out a finding you cannot state that way, or list it as a question.
+they gain. A concern you cannot state that way goes under `Questions`, not among the findings.
 
 ## Report
 
@@ -46,6 +47,7 @@ Start with one verdict line: `Verdict: Ready to merge`, `Verdict: Ready after fi
 `Verdict: Not ready`.
 
 Then list the findings, most severe first, under `Blocking`, `Should fix` and `Nit`, leaving out
-empty sections. Give each one its file and line, the scenario and a suggested fix. End with what
+empty sections. Give each one its file and line, the scenario and a suggested fix. List open
+concerns last, under `Questions`. End with what
 you checked and the commands you ran. When there are no findings, say so and still list what you
 checked.
