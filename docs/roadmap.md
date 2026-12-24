@@ -24,6 +24,7 @@ Last updated: 2026-12-24.
 | `add-plan-and-security-reviewer-roles` | `plan-reviewer` and `security-reviewer` role briefs, selected by the template and listed in the Claude plugin; `workflow` says when to use each |
 | `add-pre-push-hook-template` | `templates/consumer/hooks/pre-push`: runs `check` before every push and refuses it on failure; install steps in the README and the guide |
 | `rename-repository` | The repository is `JasperVanLeeuwen/agent-toolkit`: template `source`, Claude settings snippet, README, guide and pilot prompt; a test keeps the old name out of current files |
+| Pilot migration | Done in the pilot repository with `docs/pilot-migration-prompt.md`, outside this repository. Its feedback from upgrading from `v0.3.0` to `v0.4.0` became `reject-option-like-sources`, `pin-superpowers-by-commit`, `add-recommended-only-snippet` and `clarify-upgrade-and-hook-docs` |
 | `reject-option-like-sources` | A `source` starting with `-` is refused (manifest and git layer); `--` before the source in `clone` and `fetch` |
 | `pin-superpowers-by-commit` | The settings snippet pins Superpowers to the commit of `v7.1.0`; `generate` requires a full SHA for recommended plugins; the Claude notes state Claude Code v2.1.324 or later |
 | `add-recommended-only-snippet` | Generated `adapters/claude/settings-recommended.json` (recommended plugins only) for repositories that install the toolkit; the notes say which snippet to paste |
@@ -32,7 +33,6 @@ Last updated: 2026-12-24.
 | `add-owner-review-step` | The `workflow` fragment, the `superpowers` finishing steps, the README and this repository's `AGENTS.md` add an owner review after the code review: findings, fixes and evidence shown, merge or archive on approval (which may be given in advance) |
 | `add-consumer-walkthrough` | `docs/using-the-toolkit.md`: what install puts in a repository, one piece of work step by step with who does what, keeping the setup honest, taking a release |
 | `tighten-docs` | Docs pass before v0.5.1: shorter wording, no rule changed; Claude notes use `<tag>` in their examples |
-| Pilot migration | Done in the pilot repository with `docs/pilot-migration-prompt.md`, outside this repository. Its feedback from the upgrade to `v0.4.0` became `reject-option-like-sources`, `pin-superpowers-by-commit`, `add-recommended-only-snippet` and `clarify-upgrade-and-hook-docs` |
 
 ## Releases
 
