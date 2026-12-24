@@ -11,8 +11,8 @@ the general working rules are in the block.
 
 The installed copies (the block, `.agents/roles/`, `.claude/agents/` and the `c4-architecture`,
 `ready` and `bigfoot` skills under `.agents/skills/` and `.claude/skills/`) come from the pinned
-release, not from your working tree. A change to `instructions/`, `skills/` or `roles/` reaches them only once it is
-released and this repository is upgraded. Never fix a copy: fix the source.
+release, not from your working tree. A change to `instructions/`, `skills/` or `roles/` reaches them
+only once it is released and this repository is upgraded. Never fix a copy: fix the source.
 
 `.claude/settings.json` turns the toolkit's own Claude plugin off in this repository
 (`"team-workflow@agent-toolkit": false` under `enabledPlugins`). With the plugin on, every toolkit
@@ -32,7 +32,7 @@ and checks them for drift. See `README.md` and `docs/adr/` for the why.
 | Run all tests | `python -m unittest` |
 | Validate content and manifests | `python agent-toolkit.py validate` |
 | Check this repo's installed toolkit files | `python agent-toolkit.py check` |
-| Check that a branch is ready for review | `python skills/ready/scripts/ready.py` (runs the commands in `.agents/ready.json`) |
+| Check that a branch is ready for review | `python skills/ready/scripts/ready.py` (this working tree's version of the `ready` skill's script; runs the commands in `.agents/ready.json`) |
 | Regenerate the Claude plugin manifests | `python agent-toolkit.py generate` |
 | Vendor a new skill | `python agent-toolkit.py vendor add <name> --source <url> --subpath <path> --commit <sha> --license <spdx>` |
 | Refresh a vendored skill | `python agent-toolkit.py vendor update <name> --commit <sha>` |
