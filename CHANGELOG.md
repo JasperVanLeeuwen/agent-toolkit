@@ -11,12 +11,12 @@ Tested: TBD
 
 - The pilot prompt pins `v0.5.1`, and the README's examples pin the current release.
 - `workflow`: after the review, show the person who owns the change what it does, the review's
-  findings and what was done about each, and the test and check output; merge or archive only
-  once they approve, which they can do in advance. The `superpowers` fragment's finishing steps
-  and the README's Workflow table include this owner review, and the Workflow section has a
-  "What you do" part listing what is left to the owner. Migration: none; `upgrade` brings
-  it. Agents now wait for the owner before merging or archiving; to keep merges unattended,
-  approve in advance ("merge when the review passes").
+  findings and what was done about each, and the test and check output; merge or archive only once
+  they approve, which they can do in advance. The `superpowers` fragment's finishing steps, the
+  README's Workflow table and the guide's fragment table include this owner review, and the
+  Workflow section has a "What you do" part listing what is left to the owner. Migration: none;
+  `upgrade` brings it. Agents now wait for the owner before merging or archiving; to keep merges
+  unattended, approve in advance ("merge when the review passes").
 
 ## v0.5.0 - 2026-12-24
 
