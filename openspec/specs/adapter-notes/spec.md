@@ -75,3 +75,13 @@ SHALL name the release tag that each pinned commit comes from, and say how to mo
 - **WHEN** a maintainer reads the Superpowers section of the Claude notes
 - **THEN** they learn that the pin is commit `522986dabe61efd8bee711a6ffe30df679cf6195` (tag
   `v7.1.0`), and that Claude Code before v2.1.324 can't load a marketplace pinned this way
+
+### Requirement: Claude notes name the snippet for each route
+`adapters/claude/README.md` SHALL tell a repository that installs the toolkit with the `claude`
+target to paste `adapters/claude/settings-recommended.json`, not `settings.json`. It SHALL say that
+`settings.json` also enables the toolkit's own plugin, which would load every installed skill
+twice.
+
+#### Scenario: Consumer with installed copies
+- **WHEN** a maintainer of a repository that installs the toolkit reads the Claude notes
+- **THEN** they are told to paste `settings-recommended.json`, and why not `settings.json`
