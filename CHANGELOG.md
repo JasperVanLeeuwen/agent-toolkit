@@ -3,7 +3,15 @@
 Each release lists what was added, changed and removed, and any migration notes
 for consumer repos. Versions follow semantic versioning; consumer repos pin a tag.
 
-## Unreleased
+## v0.7.0 - 2026-12-24
+
+Tested: Windows 11 with Python 3.14 and 3.13; Linux (Docker) with Python 3.11 and 3.14 (six tests
+skipped there: they need Windows or a Python 3.10; two skipped on Windows: they need links or names
+that Windows does not allow, and ran on Linux).
+Not run: macOS, Python 3.11 on Windows, a real SSH connection and a real network share.
+
+**Replace the toolkit copy you start with this release, `AGENT_TOOLKIT` for the pre-push hook included.**
+Raising the pinned ref alone does not give you the two fixes under Security.
 
 ### Added
 
@@ -28,6 +36,7 @@ for consumer repos. Versions follow semantic versioning; consumer repos pin a ta
 
 ### Changed
 
+- The pilot prompt pins `v0.7.0`, and the README's examples pin the current release.
 - This repository upgraded its own toolkit to `v0.6.0` (`.agents/toolkit.json`). Consumers:
   nothing to do.
 
