@@ -21,6 +21,16 @@ for consumer repos. Versions follow semantic versioning; consumer repos pin a ta
 - This repository upgraded its own toolkit to `v0.6.0` (`.agents/toolkit.json`). Consumers:
   nothing to do.
 
+### Security
+
+- On Windows, `check`, `install` and `upgrade` no longer run a `git.exe` that lies in the current
+  folder, such as one that a branch adds to the repository. The toolkit starts git by its full path,
+  found in the absolute folders on PATH, and protects the pinned release it hands over to in the same
+  way. Migration: replace the toolkit copy you start, `AGENT_TOOLKIT` for the pre-push hook included,
+  with this release; upgrading the pinned ref alone is not enough. Until then, set the Windows
+  environment variable `NoDefaultCurrentDirectoryInExePath` to `1`. If your git is only in a relative
+  folder on PATH, make that folder absolute.
+
 ## v0.6.0 - 2026-12-24
 
 Tested: Windows 11 with Python 3.14 and 3.13; Linux (Docker) with Python 3.11 and 3.14 (one test

@@ -6,6 +6,7 @@ from unittest import mock
 
 from agent_toolkit.errors import ToolkitEnvironmentError, UsageError
 from agent_toolkit.source import cache_dir, default_cache_dir, open_toolkit
+from tests.consumer import ConsumerCase
 from tests.fixtures import TreeCase
 
 
@@ -125,6 +126,33 @@ class Fetching(TreeCase):
         self.assertEqual(tree.files_under("skills/a"), ["SKILL.md", "references/r.md"])
         self.assertTrue(tree.exists("skills/a/SKILL.md"))
         self.assertFalse(tree.exists("skills/b/SKILL.md"))
+
+
+class PlantedGit(ConsumerCase):
+    """A git in the consumer repository must not run in place of the one on PATH."""
+
+    def setUp(self):
+        super().setUp()
+        self.root = self.consumer()
+        self.plant_git(self.root)
+
+    def test_in_the_current_folder(self):
+        result = self.launch(self.root, "install")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        result = self.launch(self.root, "check")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_through_a_relative_folder_on_path(self):
+        (self.root / "bin").mkdir()
+        self.plant_git(self.root / "bin")
+        path = os.pathsep.join([".", "", "bin", os.environ["PATH"]])
+        result = self.launch(self.root, "install", PATH=path)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_no_other_git(self):
+        result = self.launch(self.root, "install", PATH=str(self.make_tree({}, toolkit=False)))
+        self.assertEqual(result.returncode, 3, result.stdout + result.stderr)
+        self.assertIn("git was not found on PATH", result.stderr)
 
 
 class InheritedGitEnvironment(TreeCase):
