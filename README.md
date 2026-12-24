@@ -207,10 +207,51 @@ fragment (`instructions/`) or role brief (`roles/`) that describes the step. The
 | Record | A changelog line under `## Unreleased` for a user-visible change; an ADR for a lasting decision. | `decisions-and-changelog` |
 | Show the evidence | Run the tests and checks and show their output before saying the work is done. | `core`, `testing` |
 | Review | A review before merging or archiving. A security review as well when the change touches authentication, secrets, permissions or untrusted input, or adds shell calls or dependencies. | `workflow`, `reviewer`, `security-reviewer` |
-| Merge | Only after review, when the owner of the branch asks. With Superpowers and OpenSpec, archive the change on the branch first. | `git`, `workflow`, `superpowers` |
+| Owner review | Show the owner what the change does, the review's findings and what was done about each, and the evidence. Merge or archive once they approve; the approval is the request to merge. They can approve in advance ("merge when the review passes"); then the summary comes with the merge. | `workflow` |
+| Merge | Only after review, when the owner of the branch asks (the owner review's approval). With Superpowers and OpenSpec, archive the change on the branch first. | `git`, `workflow`, `superpowers` |
 
 Where the Superpowers skills are available, the `superpowers` fragment names a skill for most
 steps; without them, the steps hold as written.
+
+**What you do.** Most of the steps above the agent takes by itself: the worktree, the tests,
+the commits, the changelog line, the review (usually by a subagent), the archive and, once you
+approve, the merge. If the repository has the pre-push hook, it runs `check` on every push;
+otherwise run `check` before merging (see [Adoption](#adoption), step 5). This is what is left to
+you, the person who owns the work:
+
+- **Once per repository:** run `init` and `install`, write the repository's facts (Commands,
+  Architecture, Conventions) in `AGENTS.md` above the managed block, and commit. Optionally add
+  the pre-push hook (Adoption, step 5) and, for Claude Code, merge
+  `adapters/claude/settings-recommended.json` into `.claude/settings.json`.
+- **Once per clone, per person:** if the repository has the pre-push hook, clone the toolkit at
+  the pinned release (Adoption, step 1), run `git config core.hooksPath .githooks` and set
+  `AGENT_TOOLKIT` to that copy's `agent-toolkit.py`. In Claude Code, trust the folder; if the
+  repository has the settings snippet, run `claude plugin install superpowers@superpowers-dev`
+  (optional; see `adapters/claude/README.md`).
+
+For each piece of work:
+
+| You | When |
+| --- | --- |
+| Ask for an outcome ("add CSV export to the reports page") | At the start |
+| Answer its questions when a choice is yours | While it explores |
+| Approve the plan (with OpenSpec, the proposal and `tasks.md`), or ask for changes | Before any code is written, for anything beyond a small, obvious fix |
+| Say yes or no when it asks about a new dependency, a push, a delete or a publish, and answer your tool's permission prompts | Now and then while it builds |
+| Owner review: read its summary (what the change does, the review's findings and what was done about each, the test and check output), then approve or ask for changes | When the work is done and reviewed |
+| Push the merged main branch, if you want it pushed; or, where the repository merges through pull requests, have it push the branch and open one instead of merging locally. It asks before pushing. | After the owner review |
+
+Your approval in the owner review is also the request to merge, so you are not asked twice. To
+skip the wait, say "merge when the review passes" at the start; you still get the summary when it
+merges.
+
+Now and then:
+
+- **`check` fails on a push.** Undo the hand edit to the generated file, or have the fix made in
+  the toolkit (see below).
+- **A new toolkit release.** Run (or ask the agent for) `upgrade <ref>` and read the changelog's
+  migration notes. Do the steps an upgrade leaves to you: select any new fragments, skills or
+  roles you want, copy the hook again if it changed, and paste the new Claude settings snippet.
+  Then review the result and commit it as one change (see [Upgrading](#upgrading)).
 
 **When something needs to change.**
 

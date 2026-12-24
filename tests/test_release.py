@@ -70,6 +70,29 @@ class Readme(unittest.TestCase):
         for command in ("upgrade", "check"):
             self.assertIn(f"`{command}", workflow)
 
+    def test_workflow_says_what_the_owner_does(self):
+        part = self.sections.get("Workflow", "").split("**What you do.**", 1)
+        self.assertEqual(len(part), 2, "the Workflow section has a **What you do.** part")
+        text = " ".join(part[1].split("**When something needs to change.**", 1)[0].split())
+        for pattern in (r"(?i)once per repository", r"(?i)once per clone", r"(?i)approve the plan",
+                        r"(?i)new dependency, a push, a delete or a publish", r"(?i)owner review",
+                        r"(?i)also the request to merge", r"merge when the review passes",
+                        r"(?i)`check` fails on a push", r"`upgrade <ref>`", r"(?i)ask for an outcome",
+                        r"(?i)answer its questions", r"(?i)before any code", r"(?i)otherwise run `check` before merging",
+                        r"(?i)read the changelog's migration notes", r"(?i)commit it as one change",
+                        r"settings-recommended\.json"):
+            with self.subTest(pattern=pattern):
+                self.assertRegex(text, pattern)
+
+    def test_workflow_has_the_owner_review_between_review_and_merge(self):
+        rows = [line.split("|")[1].strip() for line in self.sections.get("Workflow", "").splitlines()
+                if line.startswith("| ") and not line.startswith("| ---")]
+        self.assertIn("Owner review", rows)
+        self.assertEqual(rows.index("Owner review"), rows.index("Review") + 1)
+        self.assertEqual(rows.index("Merge"), rows.index("Owner review") + 1)
+        row = next(line for line in self.sections["Workflow"].splitlines() if line.startswith("| Owner review |"))
+        self.assertIn("`workflow`", row)
+
     def test_workflow_gives_the_working_steps(self):
         workflow = self.sections.get("Workflow", "")
         self.assertIn("worktree", workflow)

@@ -3,6 +3,18 @@
 Each release lists what was added, changed and removed, and any migration notes
 for consumer repos. Versions follow semantic versioning; consumer repos pin a tag.
 
+## Unreleased
+
+### Changed
+
+- `workflow`: after the review, show the person who owns the change what it does, the review's
+  findings and what was done about each, and the test and check output; merge or archive only
+  once they approve, which they can do in advance. The `superpowers` fragment's finishing steps
+  and the README's Workflow table include this owner review, and the Workflow section has a
+  "What you do" part listing what is left to the owner. Migration: none; `upgrade` brings
+  it. Agents now wait for the owner before merging or archiving; to keep merges unattended,
+  approve in advance ("merge when the review passes").
+
 ## v0.5.0 - 2026-12-24
 
 Tested: Windows 11 with Python 3.14 and 3.13; Linux (Docker) with Python 3.11 and 3.14 (one test
