@@ -1,8 +1,11 @@
 """The content this repository ships (openspec/specs/seed-content), checked in place."""
 
 import json
+import os
 import re
 import shutil
+import subprocess
+import sys
 import tomllib
 import unittest
 
@@ -267,6 +270,23 @@ class WorkflowPointsToReviews(unittest.TestCase):
         self.assertRegex(text, r"(?i)authentication, secrets, permissions or untrusted input[^.]*`security-reviewer`")
 
 
+class ReadyBeforeReview(unittest.TestCase):
+    def test_workflow_runs_it_before_the_review(self):
+        text = flat("instructions/workflow.md")
+        self.assertRegex(text, r"(?i)if the `ready` skill is installed, run it before asking for a review and fix what fails")
+        self.assertRegex(text, r"(?i)does not replace the review or the owner's approval")
+        self.assertLess(text.index("`ready` skill"), text.index("Get a review before merging or archiving"))
+
+    def test_reviewer_runs_it_first(self):
+        text = flat("roles/reviewer.md")
+        self.assertRegex(text, r"(?i)if the `ready` skill is installed, run it first")
+        self.assertRegex(text, r"(?i)spend the review on what it cannot judge")
+
+    def test_both_hold_without_it(self):
+        self.assertRegex(flat("roles/reviewer.md"), r"(?i)Run the tests and checks yourself")
+        self.assertRegex(flat("instructions/core.md"), r"(?i)run the checks that prove it")
+
+
 class ConsumerTemplate(unittest.TestCase):
     def test_selects_every_fragment_with_superpowers_last(self):
         manifest = json.loads(read("templates/consumer/toolkit.json"))
@@ -277,6 +297,10 @@ class ConsumerTemplate(unittest.TestCase):
         selected = json.loads(read("templates/consumer/toolkit.json"))["instructions"]
         self.assertEqual(selected.index("dependencies"), selected.index("git") + 1)
         self.assertEqual(selected.index("decisions-and-changelog"), selected.index("architecture-docs") + 1)
+
+    def test_selects_the_skills(self):
+        manifest = json.loads(read("templates/consumer/toolkit.json"))
+        self.assertEqual(manifest["skills"], ["c4-architecture", "ready"])
 
     def test_selects_every_role(self):
         manifest = json.loads(read("templates/consumer/toolkit.json"))
@@ -338,6 +362,25 @@ class InstallsIntoAConsumer(ConsumerCase):
                      ".agents/roles/security-reviewer.md", ".claude/agents/security-reviewer.md",
                      ".agents/skills/c4-architecture/SKILL.md", ".claude/skills/c4-architecture/LICENSE"):
             self.assertTrue((root / path).is_file(), path)
+
+
+    def test_ready_runs_from_each_target(self):
+        root = self.consumer(ref=RELEASE, source=str(self.toolkit.path), instructions=["core"], skills=["ready"],
+                             roles=[])
+        self.install(root)
+        repo = GitRepo(root)
+        repo.commit({}, "install")
+        repo.git("checkout", "-q", "-b", "work")
+        repo.commit({"a.txt": "a\n"})
+        env = {k: v for k, v in os.environ.items() if not k.upper().startswith("GIT_")}
+        for folder in (".agents", ".claude"):
+            with self.subTest(folder=folder):
+                script = root / folder / "skills" / "ready" / "scripts" / "ready.py"
+                result = subprocess.run([sys.executable, str(script)], cwd=root, env=env, capture_output=True, text=True)
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                self.assertIn("Ready: 0 failed", result.stdout)
+        code, out, err = self.run_cli(root, "check")
+        self.assertEqual(code, 0, out + err)
 
 
 class OwnerReview(unittest.TestCase):

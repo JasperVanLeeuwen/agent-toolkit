@@ -44,6 +44,10 @@ class Walkthrough(unittest.TestCase):
             with self.subTest(fragment=fragment):
                 self.assertIn(f"`{fragment}`", part)
 
+    def test_ready_at_the_evidence_step(self):
+        self.assertRegex(flat(self.text), r"7\. \*\*The agent\*\* [^.]*`ready` skill")
+        self.assertIn("`.agents/ready.json`", self.text)
+
     def test_honest_and_release(self):
         honest = flat(self.text.split("## Keeping the setup honest", 1)[1].split("\n## ", 1)[0])
         self.assertIn("`check`", honest)

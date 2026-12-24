@@ -48,6 +48,7 @@ In a consumer repository, after `install`:
 ```
 .agents/toolkit.json        the manifest: source, pinned ref, what to install (yours to edit)
 .agents/toolkit.lock.json   the lock: the commit and a hash of every generated file (generated)
+.agents/ready.json          your test and lint commands for the ready skill (yours, optional)
 AGENTS.md                   your facts, then the managed block between agent-toolkit markers
 CLAUDE.md                   imports @AGENTS.md (target "claude")
 .agents/skills/, .agents/roles/       target "agents"
@@ -78,7 +79,7 @@ instead.
    ```
 
    This writes `.agents/toolkit.json`. It pins the release you ran it from and selects all the
-   shipped instructions, the `c4-architecture` skill, the role briefs and both targets
+   shipped instructions, the `c4-architecture` and `ready` skills, the role briefs and both targets
    (`agents`, `claude`). Remove what you don't want. List MCP servers from `mcp/servers.json`
    under `mcp`. `--source` and `--ref` pin another source or ref.
 
@@ -99,6 +100,16 @@ instead.
 
 4. **Write your repository's facts** (commands, architecture, conventions) in `AGENTS.md` above
    the managed block. Then commit the manifest, the lock and the generated files together.
+
+   If you installed the `ready` skill, also list your test and lint commands in
+   `.agents/ready.json`, so that its script can run them before each review:
+
+   ```json
+   {"commands": [{"name": "tests", "run": ["{python}", "-m", "unittest"], "timeout": 900}]}
+   ```
+
+   They run with your permissions and without a shell. The format is in the
+   [skill](skills/ready/SKILL.md).
 
 5. **Run `check` before every merge**, by hand or in a git hook (such as `pre-push`) that your
    repository sets up:
@@ -205,7 +216,7 @@ fragment (`instructions/`) or role brief (`roles/`) that describes the step. The
 | Plan | For anything beyond a small, obvious fix, write down what will change and why, and agree on it with the person who owns the decision. With OpenSpec, the plan is a change and its `tasks.md`. Have a large or risky plan reviewed first. | `workflow`, `openspec`, `plan-reviewer` |
 | Build | A failing test first, then the code. Small commits. Ask before adding a dependency. Update the architecture diagrams when the structure changes. | `testing`, `git`, `dependencies`, `architecture-docs` |
 | Record | A changelog line under `## Unreleased` for a user-visible change; an ADR for a lasting decision. | `decisions-and-changelog` |
-| Show the evidence | Run the tests and checks and show their output before saying the work is done. | `core`, `testing` |
+| Show the evidence | Run the tests and checks and show their output before saying the work is done. The `ready` skill checks the branch and runs the listed commands in one go. | `core`, `testing`, `workflow`, `ready` |
 | Review | A review before merging or archiving. A security review as well when the change touches authentication, secrets, permissions or untrusted input, or adds shell calls or dependencies. | `workflow`, `reviewer`, `security-reviewer` |
 | Owner review | Show the owner what the change does, the review's findings and what was done about each, and the evidence; merge or archive once they approve. | `workflow` |
 | Merge | Only after the owner's approval. With OpenSpec, archive the change on the branch first. Push only when asked. | `git`, `workflow`, `core` |
@@ -221,7 +232,8 @@ you, the person who owns the work. For one piece of work told step by step, see
 [docs/using-the-toolkit.md](docs/using-the-toolkit.md).
 
 - **Once per repository:** run `init` and `install`, write the repository's facts (Commands,
-  Architecture, Conventions) in `AGENTS.md` above the managed block, and commit. Optionally add
+  Architecture, Conventions) in `AGENTS.md` above the managed block, list your test commands in
+  `.agents/ready.json`, and commit. Optionally add
   the pre-push hook (Adoption, step 5) and, for Claude Code, merge
   `adapters/claude/settings-recommended.json` into `.claude/settings.json`.
 - **Once per clone, per person:** if the repository has the pre-push hook, clone the toolkit at

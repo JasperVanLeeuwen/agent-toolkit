@@ -37,6 +37,7 @@ Last updated: 2026-12-24.
 | `drop-redundant-usage-hint` | The `CLAUDE.md` refusal in `install` is printed without the redundant pointer to `--help`; a usage error can now say it needs none |
 | `tidy-migrated-headings` | `--migrate-claude-md` drops the old file's title and moves its headings below `## Migrated from CLAUDE.md`, leaving fenced code alone |
 | `detect-vendored-edits` | `vendor.json` records a hash per vendored file; `validate` reports edited, added and removed files; `vendor record` records a change listed in `localChanges` |
+| `add-ready-skill` | The `ready` skill: a standard-library script that checks a change before review and runs the commands listed in `.agents/ready.json`; used by `workflow` and `reviewer`; ADR 0004 |
 
 ## Releases
 
@@ -52,7 +53,13 @@ Last updated: 2026-12-24.
 
 ## Still to do
 
-Nothing is planned. The known gaps below are the candidates for the next changes.
+Two more steps move from prose to scripts in skills, each its own change:
+
+- **Review preparation**: a script that collects the plan, the diff and the rules for a reviewer and
+  flags changes that probably need a security review.
+- **Diagram checks**: a script that checks C4 diagrams for titles, undefined names and size.
+
+The known gaps below are further candidates.
 
 ## Known gaps
 

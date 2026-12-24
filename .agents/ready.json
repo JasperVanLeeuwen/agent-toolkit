@@ -1,0 +1,9 @@
+{
+  "base": "main",
+  "commands": [
+    {"name": "tests", "run": ["{python}", "-m", "unittest"], "timeout": 900},
+    {"name": "validate", "run": ["{python}", "agent-toolkit.py", "validate", "--strict"], "timeout": 60},
+    {"name": "check", "run": ["{python}", "agent-toolkit.py", "check"], "timeout": 120}
+  ],
+  "allowSecretsIn": ["tests/test_mcp.py"]
+}

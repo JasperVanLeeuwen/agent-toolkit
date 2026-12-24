@@ -18,13 +18,16 @@ With the template's targets (`agents` and `claude`):
   Code reads the same rules as other agents.
 - **Role briefs** (`reviewer`, `plan-reviewer`, `security-reviewer`) in `.agents/roles/`
   (`agents` target) and as Claude Code subagents in `.claude/agents/` (`claude` target).
-- **Skills**, such as `c4-architecture`, in `.agents/skills/` and `.claude/skills/`.
+- **Skills**, such as `c4-architecture` and `ready`, in `.agents/skills/` and `.claude/skills/`.
 - **MCP servers** you selected, as entries in `.mcp.json` (`claude` target). The toolkit changes
   only its own entries.
 - **`.agents/toolkit.json`**, the manifest: what you selected, pinned to a release.
 - **`.agents/toolkit.lock.json`**, the lock: the exact toolkit commit and every file it generated.
 
-Everything but the manifest and your own facts is generated: don't edit it; fixes go in the
+You write one more file yourself: **`.agents/ready.json`** lists the test and lint commands that the
+`ready` skill runs.
+
+Everything but the manifest, that file and your own facts is generated: don't edit it; fixes go in the
 toolkit (see [Keeping the setup honest](#keeping-the-setup-honest)).
 
 ## One piece of work, start to finish
@@ -47,8 +50,8 @@ Each step names the fragment or role brief behind it.
    architecture diagrams when the structure changes (`architecture-docs`).
 6. **The agent** records the change: a line under `## Unreleased` in `CHANGELOG.md` for anything
    users will notice, and an ADR in `docs/adr/` for a lasting decision (`decisions-and-changelog`).
-7. **The agent** runs the tests and checks and shows their output before saying the work is done
-   (`core`, `testing`).
+7. **The agent** runs the tests and checks, with the `ready` skill's script where it is installed, and
+   shows their output before saying the work is done (`core`, `testing`, `workflow`).
 8. **A reviewer** following the `reviewer` brief, often a subagent, checks the work against the
    plan. When the change touches authentication, secrets, permissions or untrusted input, or adds
    shell calls or dependencies, a `security-reviewer` pass follows. **The agent** fixes the

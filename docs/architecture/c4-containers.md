@@ -13,7 +13,7 @@ C4Container
   Person(developer, "Consumer developer", "Installs and checks agent files")
   Container(cli, "CLI", "Python 3.11, standard library", "agent-toolkit.py and agent_toolkit/")
   System_Ext(consumer, "Consumer repository", "Manifest, lock, generated files")
-  ContainerDb(content, "Toolkit content", "Markdown, JSON, YAML", "instructions/ skills/ roles/ mcp/ templates/ vendor/")
+  ContainerDb(content, "Toolkit content", "Markdown, JSON, YAML, Python", "instructions/ skills/ roles/ mcp/ templates/ vendor/")
   ContainerDb(cache, "Git cache", "Bare repos, snapshots", "Per user, outside any repo")
   System_Ext(sources, "Source repositories", "This repo on GitHub; upstream skill repos")
   ContainerDb(plugin, "Claude plugin files", "JSON, generated", ".claude-plugin/ and the settings snippet")
@@ -47,7 +47,10 @@ C4Container
 - **Toolkit content.** The files that ship, in tool-neutral formats
   ([ADR 0001](../adr/0001-neutral-core-with-thin-adapters.md)):
   - [instructions/](../../instructions/core.md): `AGENTS.md` fragments;
-  - [skills/](../../skills/): skills in the Agent Skills format;
+  - [skills/](../../skills/): skills in the Agent Skills format. A skill can hold a script, such as
+    [ready.py](../../skills/ready/scripts/ready.py), which agents run in the consumer repository. The
+    CLI copies it and never runs it
+    ([ADR 0004](../adr/0004-skill-scripts-run-listed-commands.md));
   - [roles/](../../roles/reviewer.md): role briefs;
   - [mcp/servers.json](../../mcp/servers.json): MCP server definitions;
   - [templates/consumer/](../../templates/consumer/toolkit.json): the manifest `init` writes and

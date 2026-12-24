@@ -21,6 +21,7 @@ ADRS = {
     "0001": ("neutral core", ["Claude plugins only", "per-repo copies", "git submodules"]),
     "0002": ("standard library", ["shell scripts", "Node.js", "PyPI packages"]),
     "0003": ("OpenSpec", []),
+    "0004": ("Skill scripts", ["only git", "new toolkit commands", "git hooks only"]),
 }
 ADR_HEADINGS = ["Status", "Context", "Decision", "Alternatives considered", "Consequences"]
 
@@ -61,6 +62,16 @@ class Readme(unittest.TestCase):
         claude = PYPROJECT["tool"]["agent-toolkit"]["claude"]
         self.assertIn(f"/plugin marketplace add {claude['repository']}", adoption)
         self.assertIn(f"/plugin install {claude['plugin']}@{claude['marketplace']}", adoption)
+
+    def test_adoption_covers_the_ready_commands(self):
+        adoption = " ".join(read("README.md").split("## Adoption", 1)[1].split("\n## ", 1)[0].split())
+        self.assertIn("`.agents/ready.json`", adoption)
+        self.assertIn('"commands": [', adoption)
+        self.assertRegex(adoption, r"(?i)run with your permissions")
+
+    def test_workflow_names_ready_at_the_evidence_step(self):
+        row = next(line for line in self.sections["Workflow"].splitlines() if line.startswith("| Show the evidence |"))
+        self.assertIn("`ready`", row)
 
     def test_upgrading_names_upgrade(self):
         self.assertIn("upgrade", self.sections["Upgrading"])
@@ -125,6 +136,10 @@ class DecisionRecords(unittest.TestCase):
                 self.assertEqual(list(parts), ADR_HEADINGS)
                 for alternative in alternatives:
                     self.assertIn(alternative.lower(), parts["Alternatives considered"].lower())
+
+    def test_0002_links_to_the_record_that_amends_it(self):
+        status = sections(read("docs/adr/0002-python-standard-library-only.md"))["Status"]
+        self.assertIn("(0004-skill-scripts-run-listed-commands.md)", status)
 
 
 class RepositoryName(unittest.TestCase):
