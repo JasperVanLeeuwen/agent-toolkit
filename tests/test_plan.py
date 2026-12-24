@@ -232,9 +232,111 @@ class ClaudeMd(PlanCase):
         result = self.plan(agents_md="# Repo\n", claude_md="# Project\n\nUse pnpm.\n", options=PlanOptions(claude_md="migrate"))
         self.assertEqual(result.claude_md, "@AGENTS.md\n")
         text = result.agents_md
-        self.assertIn("## Migrated from CLAUDE.md\n\n# Project\n\nUse pnpm.\n", text)
+        self.assertIn("## Migrated from CLAUDE.md\n\nUse pnpm.\n", text)
+        self.assertNotIn("# Project", text)
         self.assertLess(text.index("Use pnpm."), text.index("agent-toolkit:begin"))
         self.assertTrue(text.startswith("# Repo\n"))
+
+
+class MigratedHeadings(PlanCase):
+    """The migrated text, between `## Migrated from CLAUDE.md` and the managed block."""
+
+    SECTION = "## Migrated from CLAUDE.md\n\n"
+
+    def migrated(self, claude_md):
+        text = self.plan(agents_md="# Repo\n", claude_md=claude_md, options=PlanOptions(claude_md="migrate")).agents_md
+        start = text.index(self.SECTION) + len(self.SECTION)
+        return text[start:text.index("<!-- agent-toolkit:begin")].rstrip("\n") + "\n"
+
+    def test_title_is_dropped_and_sections_move_below_the_migrated_section(self):
+        self.assertEqual(
+            self.migrated("# My app\n\n## Rules\n\nUse pnpm.\n\n### Detail\n\nMore.\n"),
+            "### Rules\n\nUse pnpm.\n\n#### Detail\n\nMore.\n",
+        )
+
+    def test_only_the_title_is_dropped(self):
+        self.assertEqual(
+            self.migrated("# Title\n\n# Setup\n\nRun it.\n\n# Style\n\nBe nice.\n"),
+            "### Setup\n\nRun it.\n\n### Style\n\nBe nice.\n",
+        )
+
+    def test_many_level_one_headings(self):
+        result = self.migrated("# a\n" * 2000 + "x\n")
+        self.assertEqual(result, "### a\n" * 1999 + "x\n")
+
+    def test_title_after_leading_blank_lines_is_dropped(self):
+        self.assertEqual(self.migrated("\n\n# My app\n\nUse pnpm.\n"), "Use pnpm.\n")
+
+    def test_level_one_heading_later_on_moves_down(self):
+        self.assertEqual(
+            self.migrated("Intro.\n\n# Setup\n\n## Tools\n"),
+            "Intro.\n\n### Setup\n\n#### Tools\n",
+        )
+
+    def test_headings_already_low_enough_are_unchanged(self):
+        content = "Intro.\n\n### Rules\n\n#### Detail\n"
+        self.assertEqual(self.migrated(content), content)
+
+    def test_levels_stop_at_six(self):
+        self.assertEqual(
+            self.migrated("Intro.\n\n# A\n\n##### B\n\n###### C\n"),
+            "Intro.\n\n### A\n\n###### B\n\n###### C\n",
+        )
+
+    def test_fenced_lines_are_left_alone(self):
+        content = (
+            "## Setup\n\n```sh\n# install deps\npnpm i\n```\n\n"
+            "~~~~\n## not a heading\n~~~\n# still inside\n~~~~\n\n## After\n"
+        )
+        self.assertEqual(
+            self.migrated(content),
+            "### Setup\n\n```sh\n# install deps\npnpm i\n```\n\n"
+            "~~~~\n## not a heading\n~~~\n# still inside\n~~~~\n\n### After\n",
+        )
+
+    def test_fence_closing_rules(self):
+        content = (
+            "## Setup\n\n```\n``` not a close\n~~~\n# inside\n```\n\n## After\n"
+        )
+        self.assertEqual(
+            self.migrated(content),
+            "### Setup\n\n```\n``` not a close\n~~~\n# inside\n```\n\n### After\n",
+        )
+
+    def test_backticks_with_a_backtick_after_them_do_not_open_a_fence(self):
+        self.assertEqual(
+            self.migrated("## A\n\n```npm i``` installs.\n\n``` js`x\n\n## B\n"),
+            "### A\n\n```npm i``` installs.\n\n``` js`x\n\n### B\n",
+        )
+
+    def test_tilde_fence_info_may_hold_backticks(self):
+        self.assertEqual(
+            self.migrated("## A\n\n~~~ `x`\n# inside\n~~~\n"),
+            "### A\n\n~~~ `x`\n# inside\n~~~\n",
+        )
+
+    def test_tab_after_the_hashes(self):
+        self.assertEqual(self.migrated("Intro.\n\n##\tRules\n"), "Intro.\n\n###\tRules\n")
+
+    def test_unclosed_fence_runs_to_the_end(self):
+        self.assertEqual(
+            self.migrated("## Setup\n\n```\n# comment\n"),
+            "### Setup\n\n```\n# comment\n",
+        )
+
+    def test_only_a_title_is_kept(self):
+        self.assertEqual(self.migrated("# My app\n"), "### My app\n")
+
+    def test_hash_without_a_space_is_not_a_heading(self):
+        content = "#hashtag\n\n####### seven\n\nText.\n"
+        self.assertEqual(self.migrated(content), content)
+
+    def test_indented_and_closing_hashes(self):
+        self.assertEqual(self.migrated("Intro.\n\n   ## Rules ##\n\n##\n"), "Intro.\n\n   ### Rules ##\n\n###\n")
+
+    def test_crlf_gives_the_same_result(self):
+        lf = "# My app\n\n## Rules\n\n```\n# c\n```\n"
+        self.assertEqual(self.migrated(lf.replace("\n", "\r\n")), self.migrated(lf))
 
 
 class OpenSpecDetection(TreeCase):

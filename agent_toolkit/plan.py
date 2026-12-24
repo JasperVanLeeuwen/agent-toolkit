@@ -100,6 +100,49 @@ def _with_block(text: str, block: str, before_block: str = "") -> str:
     return text[:start] + before_block + block + text[end:]
 
 
+_HEADING = re.compile(r"( {0,3})(#{1,6})(?=[ \t]|$)")
+_FENCE = re.compile(r" {0,3}(`{3,}|~{3,})")
+MIGRATED_TOP_LEVEL = 3  # the highest heading under `## Migrated from CLAUDE.md`
+
+
+def _headings(lines: list[str]) -> list[int]:
+    """Indexes of the ATX heading lines outside fenced code blocks."""
+    found, fence = [], None
+    for index, line in enumerate(lines):
+        opener = _FENCE.match(line)
+        if fence is not None:
+            if opener and opener.group(1)[0] == fence[0] and len(opener.group(1)) >= len(fence) \
+                    and not line[opener.end():].strip():
+                fence = None
+        elif opener and not (opener.group(1)[0] == "`" and "`" in line[opener.end():]):
+            fence = opener.group(1)  # a backtick fence's info string holds no backtick
+        elif _HEADING.match(line):
+            found.append(index)
+    return found
+
+
+def _tidy_headings(text: str) -> str:
+    """Drops a leading title and moves the headings below `## Migrated from CLAUDE.md`."""
+    lines = text.split("\n")
+    headings = _headings(lines)
+    first = next((i for i, line in enumerate(lines) if line.strip()), None)
+    title = first is not None and first in headings and len(_HEADING.match(lines[first]).group(2)) == 1
+    if title and any(line.strip() for line in lines[first + 1:]):
+        rest = first + 1
+        while not lines[rest].strip():
+            rest += 1
+        lines = lines[rest:]
+        headings = [i - rest for i in headings if i >= rest]
+    levels = [len(_HEADING.match(lines[i]).group(2)) for i in headings]
+    shift = MIGRATED_TOP_LEVEL - min(levels) if levels else 0
+    if shift > 0:
+        for i in headings:
+            match = _HEADING.match(lines[i])
+            level = min(len(match.group(2)) + shift, 6)
+            lines[i] = match.group(1) + "#" * level + lines[i][match.end():]
+    return "\n".join(lines)
+
+
 def _claude_md(current: str | None, options: PlanOptions) -> tuple[str | None, str]:
     """(new CLAUDE.md text or None, content to migrate into AGENTS.md)."""
     if current is None or not current.strip():
@@ -109,7 +152,7 @@ def _claude_md(current: str | None, options: PlanOptions) -> tuple[str | None, s
     if options.claude_md == "keep":
         return f"{CLAUDE_IMPORT}\n\n{current}", ""
     if options.claude_md == "migrate":
-        migrated = current.replace("\r\n", "\n").strip("\n")
+        migrated = _tidy_headings(current.replace("\r\n", "\n").strip("\n"))
         return CLAUDE_IMPORT + "\n", f"## Migrated from CLAUDE.md\n\n{migrated}\n\n"
     raise UsageError(
         f"{CLAUDE_MD} already has content and does not import {AGENTS_MD}. Choose one:\n"

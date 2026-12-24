@@ -131,8 +131,10 @@ lists go stale with every upgrade. Point at `.agents/toolkit.lock.json`, which l
 repository keeps worktrees somewhere other than outside its folder, such as `.claude/worktrees/`
 (add it to `.gitignore`), say so under Conventions: the `git` fragment defers to it.
 
-The old file comes across with its own headings (such as `# My app` or `## Rules`), which now sit
-inside the migrated section. Remove them as you go, and the section's heading once it is empty.
+The migration drops the old file's title (a `# My app` on its first line, unless it is all the file
+has) and moves its other headings down, so `## Rules` becomes `### Rules` inside the migrated
+section. Lines in fenced code blocks are left as they are. Remove those headings as you sort their
+rules, and the section's heading once it is empty.
 
 What each fragment covers:
 

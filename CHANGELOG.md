@@ -14,6 +14,9 @@ for consumer repos. Versions follow semantic versioning; consumer repos pin a ta
 - When `install` stops because `CLAUDE.md` already has content, it no longer adds
   "Run `agent-toolkit --help` for usage." after the error, which already explains both flags.
   Migration: none.
+- `install --migrate-claude-md` drops the old `CLAUDE.md`'s title (a level-1 heading on its first
+  line) and moves its other headings down, so the highest is `###` under
+  `## Migrated from CLAUDE.md`. Lines in fenced code blocks are left alone. Migration: none.
 
 ## v0.5.1 - 2026-12-24
 

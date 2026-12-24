@@ -35,6 +35,7 @@ Last updated: 2026-12-24.
 | `tighten-docs` | Docs pass before v0.5.1: shorter wording, no rule changed; Claude notes use `<tag>` in their examples |
 | `dogfood-toolkit` | This repository installs its own toolkit (`v0.5.1`): manifest pinned to a release tag (checked by a test), `check` in the evidence step, `AGENTS.md` without copies of the managed rules, an upgrade step after each release, the `team-workflow` plugin turned off in `.claude/settings.json` |
 | `drop-redundant-usage-hint` | The `CLAUDE.md` refusal in `install` is printed without the redundant pointer to `--help`; a usage error can now say it needs none |
+| `tidy-migrated-headings` | `--migrate-claude-md` drops the old file's title and moves its headings below `## Migrated from CLAUDE.md`, leaving fenced code alone |
 
 ## Releases
 
@@ -56,9 +57,6 @@ Nothing is planned. The known gaps below are the candidates for the next changes
 - **Never tested on macOS**, and not on Python 3.11 under Windows. Releases are tested on Windows
   (3.13 and 3.14) and on Linux in Docker (3.11 and 3.14); each changelog entry's `Tested:` line
   says so.
-- **`--migrate-claude-md` keeps the old file's headings as they are**, so a `# Title` or
-  `## Rules` ends up inside `## Migrated from CLAUDE.md`. The guide says to remove them while
-  sorting. Possible fix: demote or drop them during the move.
 - **Edits to vendored files are not detected** unless `localChanges` records them.
   `vendor update` to the recorded commit shows such edits and undoes them; `validate` cannot see
   them. Possible fix: store a hash per vendored file.
