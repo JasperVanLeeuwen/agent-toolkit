@@ -22,6 +22,8 @@ ADRS = {
     "0002": ("standard library", ["shell scripts", "Node.js", "PyPI packages"]),
     "0003": ("OpenSpec", []),
     "0004": ("Skill scripts", ["only git", "new toolkit commands", "git hooks only"]),
+    "0005": ("approved sources", ["an approval file", "only the started copy's source",
+                                  "never running the pinned release's code", "asking on the terminal"]),
 }
 ADR_HEADINGS = ["Status", "Context", "Decision", "Alternatives considered", "Consequences"]
 
@@ -140,6 +142,14 @@ class DecisionRecords(unittest.TestCase):
     def test_0002_links_to_the_record_that_amends_it(self):
         status = sections(read("docs/adr/0002-python-standard-library-only.md"))["Status"]
         self.assertIn("(0004-skill-scripts-run-listed-commands.md)", status)
+
+
+class ApprovedSources(unittest.TestCase):
+    def test_readme_says_how_to_approve_a_source(self):
+        adoption = " ".join(sections(read("README.md"))["Adoption"].split())
+        self.assertIn("git config --global --add agent-toolkit.approvedSource", adoption)
+        self.assertIn("official source needs no approval", adoption)
+        self.assertIn("a branch you do not trust", adoption)
 
 
 class RepositoryName(unittest.TestCase):

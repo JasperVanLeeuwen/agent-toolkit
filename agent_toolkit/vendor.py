@@ -18,7 +18,7 @@ from agent_toolkit.args import ArgumentParser, parse
 from agent_toolkit.errors import CheckFailed, UsageError
 from agent_toolkit.licenses import first_line, is_license_name, license_files
 from agent_toolkit.names import is_valid_name
-from agent_toolkit.source import SNAPSHOT_MARKER, absolute_source, cache_dir, resolve, snapshot
+from agent_toolkit.source import SNAPSHOT_MARKER, absolute_source, cache_outside, resolve, snapshot
 from agent_toolkit.textfiles import content_hash, folder_hashes, hash_changes, is_text, normalize
 from agent_toolkit.toolkit_root import load_toolkit_pyproject
 
@@ -272,7 +272,7 @@ def run_add(ctx, args) -> int:
     if folder.is_file() or (folder.is_dir() and any(folder.iterdir())):
         raise UsageError(f"{local_path} is not empty; remove the hand copy first or choose another --path")
     subpath = clean_subpath(args.subpath)
-    upstream = fetch_upstream(ctx, cache_dir(args.cache_dir, ctx.env), root, args.source, subpath, args.commit)
+    upstream = fetch_upstream(ctx, cache_outside(args.cache_dir, ctx.env, root), root, args.source, subpath, args.commit)
 
     diff = changes({}, upstream.files)
     ctx.stdout.write(f"vendor: {args.name} at {upstream.commit[:7]} from {args.source} ({subpath})\n")
@@ -311,7 +311,7 @@ def run_update(ctx, args) -> int:
     folder = local_folder(root, local_path)
     subpath = clean_subpath(entry_field(entry, "subpath", ""))
     source = entry_field(entry, "source")
-    upstream = fetch_upstream(ctx, cache_dir(args.cache_dir, ctx.env), root, source, subpath, args.commit)
+    upstream = fetch_upstream(ctx, cache_outside(args.cache_dir, ctx.env, root), root, source, subpath, args.commit)
 
     current = read_files(folder) if folder.is_dir() else {}
     diff = changes(current, upstream.files)

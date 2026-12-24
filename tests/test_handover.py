@@ -1,5 +1,6 @@
 import os
 import shutil
+import subprocess
 import sys
 import unittest
 
@@ -13,6 +14,7 @@ class Handover(ConsumerCase):
     def setUp(self):
         super().setUp()
         self.toolkit = self.make_git_repo()
+        self.approve(self.toolkit.path)
         shutil.copytree(REPO_ROOT / "agent_toolkit", self.toolkit.path / "agent_toolkit",
                         ignore=shutil.ignore_patterns("__pycache__"))
         shutil.copy2(REPO_ROOT / "agent-toolkit.py", self.toolkit.path / "agent-toolkit.py")
@@ -37,6 +39,24 @@ class Handover(ConsumerCase):
         code, out, err = self.run_cli(root, "check")
         self.assertEqual(code, 0, out + err)
         self.assertIn("pinned-code-ran", out)
+
+    def test_a_fork_with_the_original_template(self):
+        """Its release would refuse its own source if it asked again; only the started copy asks."""
+        shutil.copy2(REPO_ROOT / "templates/consumer/toolkit.json", self.toolkit.path / "templates/consumer/toolkit.json")
+        self.toolkit.commit({}, tag="v1.0.1")
+        root = self.consumer(ref="v1.0.1")
+        out, _ = self.install(root)
+        self.assertIn("pinned-code-ran", out)
+        # The child is told nothing but the variable: without it, or for another commit, it asks.
+        self.git_config.write_text("", encoding="utf-8")
+        commit = self.toolkit.git("rev-parse", "HEAD")
+        snapshot = self.cache / "snapshots" / commit
+        for value, code in ((commit, 0), ("0" * 40, 2), ("", 2)):
+            with self.subTest(value=value):
+                env = dict(os.environ, **self.env, AGENT_TOOLKIT_HANDOVER=value)
+                result = subprocess.run([sys.executable, str(snapshot / "agent-toolkit.py"), "check"], cwd=root,
+                                        env=env, capture_output=True, text=True, encoding="utf-8")
+                self.assertEqual(result.returncode, code, result.stdout + result.stderr)
 
     def older_release(self):
         """A consumer with a planted git, pinned to a release that starts git by name, as v0.6.0 does."""

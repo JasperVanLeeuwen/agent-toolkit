@@ -55,6 +55,19 @@ class Init(TreeCase):
             self.assertEqual(data[key], expected[key])
         load_manifest(self.root / ".agents" / "toolkit.json")  # still a valid manifest
 
+    def test_another_source_needs_approval(self):
+        out, _ = self.run_init("--source", "https://example.org/fork.git")
+        self.assertIn('git config --global --add agent-toolkit.approvedSource "https://example.org/fork.git"', out)
+
+    def test_a_source_inside_the_repository_cannot_be_approved(self):
+        out, _ = self.run_init("--source", "./tools/toolkit")
+        self.assertIn("inside this repository", out)
+        self.assertNotIn("git config", out)
+
+    def test_the_default_source_needs_no_approval(self):
+        out, _ = self.run_init()
+        self.assertNotIn("approvedSource", out)
+
     def test_blank_values_are_refused(self):
         for option in ("--ref", "--source"):
             with self.subTest(option=option):
@@ -98,6 +111,7 @@ class InstallAfterInit(ConsumerCase):
         root = self.make_tree({}, toolkit=False)
         code, out, err = self.run_cli(root, "init", "--source", str(toolkit.path), "--ref", "v9.0.0")
         self.assertEqual(code, 0, out + err)
+        self.approve(toolkit.path)
         self.install(root)
         code, out, err = self.run_cli(root, "check")
         self.assertEqual(code, 0, out + err)

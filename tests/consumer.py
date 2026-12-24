@@ -46,6 +46,7 @@ class ConsumerCase(TreeCase):
         self.cache = self.make_tree({}, toolkit=False)
         self.env = {"AGENT_TOOLKIT_CACHE": str(self.cache)}
         self.toolkit = self.make_git_repo(TOOLKIT_V1, tag="v1.0.0")
+        self.approve(self.toolkit.path)
 
     def consumer(self, files=None, **manifest):
         data = {

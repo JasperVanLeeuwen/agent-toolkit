@@ -37,7 +37,7 @@ and checks them for drift. See `README.md` and `docs/adr/` for the why.
 | Vendor a new skill | `python agent-toolkit.py vendor add <name> --source <url> --subpath <path> --commit <sha> --license <spdx>` |
 | Refresh a vendored skill | `python agent-toolkit.py vendor update <name> --commit <sha>` |
 | Record a change listed in `localChanges` | `python agent-toolkit.py vendor record <name>` |
-| Try a change in a scratch consumer | in an empty folder: `python <this repo>/agent-toolkit.py init --source <this repo> --ref <branch>`, then `install`, `check` |
+| Try a change in a scratch consumer | in an empty folder: `python <this repo>/agent-toolkit.py init --source <this repo> --ref <branch>`, approve that source once with the command `init` prints, then `install`, `check` |
 | Move a consumer to another ref | `python <toolkit>/agent-toolkit.py upgrade <ref>` |
 
 On Windows, `py` works in place of `python`. There is no install step: the repo uses

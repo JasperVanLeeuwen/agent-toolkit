@@ -1,10 +1,12 @@
 """Temporary toolkit and consumer trees for tests."""
 
+import os
 import shutil
 import subprocess
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from agent_toolkit.cli import DEFAULT_COMMANDS, run
 from agent_toolkit.source import remove_tree
@@ -88,6 +90,17 @@ class TreeCase(unittest.TestCase):
         if files is not None:
             repo.commit(files, "initial", tag=tag)
         return repo
+
+    def approve(self, *sources):
+        """Approves toolkit sources in a temporary global git configuration, for this test only."""
+        if not hasattr(self, "git_config"):
+            self.git_config = self.make_tree({"gitconfig": ""}, toolkit=False) / "gitconfig"
+            patch = mock.patch.dict(os.environ, {"GIT_CONFIG_GLOBAL": str(self.git_config)})
+            patch.start()
+            self.addCleanup(patch.stop)
+        for source in sources:
+            subprocess.run(["git", "config", "--global", "--add", "agent-toolkit.approvedSource", str(source)],
+                           check=True, capture_output=True)
 
     def cli(self, root, *argv, commands=None, env=None):
         """Runs `agent-toolkit <argv>` with cwd=root; returns (exit code, stdout, stderr)."""

@@ -8,7 +8,8 @@ module in `agent_toolkit/`, labelled with its file name.
 Every arrow is a real import, but only the main ones are drawn, so the diagram stays readable.
 Among those left out:
 - `cli.py` imports every command, and every command imports `args.py` and `errors.py`;
-- `init.py` imports `source.py` to find the toolkit copy it runs from;
+- `init.py` imports `source.py` to find the toolkit copy it runs from, and `approval.py` to say when
+  a source needs approval;
 - `plan.py` imports `manifest.py`, `source.py`, `mcp.py` and `textfiles.py`, and `install.py` and
   `check.py` also use `mcp.py` and `textfiles.py` directly;
 - `source.py` imports `textfiles.py`, and `manifest.py` and `mcp.py` import `names.py`.
@@ -35,6 +36,7 @@ C4Component
     Component(errors, "errors.py", "Python", "Exit codes; used by every command")
     Component(manifest, "manifest.py", "Python", "Manifest and lock")
     Component(source, "source.py", "Python", "Git cache, refs, handover")
+    Component(approval, "approval.py", "Python", "Which sources may run")
     Component(plan, "plan.py", "Pure function", "Expected files")
     Component(openspec, "openspec.py", "Python", "Recognises OpenSpec skills")
     Component(frontmatter, "frontmatter.py", "Python", "YAML subset parser")
@@ -54,6 +56,7 @@ C4Component
   Rel(check, manifest, "loads manifest, lock")
   Rel(check, source, "opens locked commit")
   Rel(check, plan, "plans")
+  Rel(source, approval, "asks before fetching")
   Rel(openspec, frontmatter, "")
   Rel(textfiles, frontmatter, "")
 
@@ -89,6 +92,9 @@ C4Component
 - **[source.py](../../agent_toolkit/source.py)** keeps a bare repository per source and a snapshot
   per commit in the cache, and holds `handover`, which re-runs a command with the pinned
   commit's own launcher. The [install flow](c4-dynamic-install.md) shows where that happens.
+- **[approval.py](../../agent_toolkit/approval.py)** decides which sources may be fetched and run: the
+  one the started copy's template names, and those in the user's git configuration
+  ([ADR 0005](../adr/0005-run-only-approved-sources.md)). `source.py` asks it before fetching.
 - **[manifest.py](../../agent_toolkit/manifest.py)** reads and validates `.agents/toolkit.json`
   and `.agents/toolkit.lock.json`. It edits a JSON string value in place, so the rest of the
   manifest's formatting is kept.

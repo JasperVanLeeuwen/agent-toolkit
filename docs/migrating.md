@@ -216,8 +216,10 @@ Before relying on it, know its limits:
   terminals after setting `AGENT_TOOLKIT`, or their first push is refused.
 - **The hook runs the toolkit the branch names.** `check` hands over to the toolkit commit that
   `.agents/toolkit.json` (its source) and `.agents/toolkit.lock.json` (its commit) pin, as it
-  does when run by hand. Before you push a branch someone else wrote, look at changes to those
-  two files and to `.githooks/`.
+  does when run by hand. It refuses a source you did not approve (see the
+  [README's Adoption section](../README.md#adoption), step 2), so with a fork each person approves
+  it before their first push. Before you push a branch someone else wrote, look at changes to
+  `.githooks/`: that code is not checked by anything.
 - **Keep it LF.** The `.gitattributes` line above does that; a CRLF checkout breaks the `sh`
   script.
 

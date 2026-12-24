@@ -23,6 +23,8 @@ import uuid
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 
+from agent_toolkit import approval
+from agent_toolkit.approval import absolute_source
 from agent_toolkit.errors import ToolkitEnvironmentError, UsageError
 from agent_toolkit.textfiles import normalize
 
@@ -50,6 +52,17 @@ def cache_dir(option: str | None, env) -> Path:
     if env.get("AGENT_TOOLKIT_CACHE"):
         return Path(env["AGENT_TOOLKIT_CACHE"])
     return default_cache_dir(env)
+
+
+def cache_outside(option: str | None, env, root: Path) -> Path:
+    """The cache folder, absolute. Refused inside the repository: a branch could fill it."""
+    cache = root / cache_dir(option, env)
+    repository = approval.repository_root(root)
+    if approval.is_inside(cache, repository):
+        raise UsageError(
+            f"the toolkit's cache folder {cache} is inside the repository {repository}, where a branch can "
+            "change it; set AGENT_TOOLKIT_CACHE or --cache-dir to a folder outside it", help_hint=False)
+    return cache
 
 
 # -- git -------------------------------------------------------------------------------------
@@ -108,27 +121,19 @@ def _try_git(*args) -> str | None:
         return None
 
 
-def absolute_source(source: str, consumer_root: Path) -> str:
-    """Local paths are made absolute against the consumer repo; URLs are left alone."""
-    if "://" in source or re.match(r"[\w.-]+@[\w.-]+:", source):
-        return source
-    path = Path(source)
-    if not path.is_absolute():
-        path = consumer_root / path
-    return str(path.resolve())
-
-
 def _bare_repo(cache: Path, source: str) -> tuple[Path, bool]:
     """The bare repo for `source`, cloning it first if needed. Returns (path, freshly cloned)."""
-    if source.lstrip().startswith("-"):  # every fetch passes here: manifest, vendor.json and --source
-        raise UsageError(f'toolkit source "{source}" must not start with "-": git would read it as an option')
+    approval.refuse_option(source)  # every fetch passes here: manifest, vendor.json and --source
+    cache = Path(os.path.abspath(cache))  # git runs in it
     bare = cache / "repos" / (hashlib.sha256(source.encode("utf-8")).hexdigest()[:16] + ".git")
     if (bare / "HEAD").is_file():
         return bare, False
     bare.parent.mkdir(parents=True, exist_ok=True)
     temporary = bare.with_name(f".tmp-{uuid.uuid4().hex}.git")
     try:
-        git("clone", "--bare", "--quiet", "--", source, temporary)
+        # In the cache folder, because git first looks for a folder named like the address in the
+        # current one. --no-local, because a copied object store holds commits nobody published.
+        git("clone", "--bare", "--no-local", "--quiet", "--", source, temporary, cwd=bare.parent)
     except ToolkitEnvironmentError as error:
         remove_tree(temporary)
         raise ToolkitEnvironmentError(f"could not fetch the toolkit from {source}: {error}") from None
@@ -164,6 +169,20 @@ def resolve(cache: Path, source: str, ref: str) -> str:
     if commit is None:
         raise ToolkitEnvironmentError(f'ref "{ref}" was not found in {source}')
     return commit
+
+
+def require_published(cache: Path, source: str, commit: str) -> None:
+    """Refuses a commit that no branch or tag of `source` contains, even when the cache holds it."""
+    bare, _ = _bare_repo(cache, source)
+
+    def published():
+        return git("-C", bare, "for-each-ref", "--count=1", f"--contains={commit}", "refs/heads", "refs/tags")
+
+    if not published():
+        _fetch(bare, source)  # it may have been published since the cache was filled
+        if not published():
+            raise ToolkitEnvironmentError(
+                f"commit {commit[:7]} is on no branch or tag of {source}; pin one that is, then run `install`")
 
 
 def snapshot(cache: Path, source: str, commit: str) -> Path:
@@ -271,7 +290,39 @@ def handover(command: str, ctx, tree: ToolkitTree, cache: Path) -> int | None:
     return result.returncode
 
 
+def handed_over(cache: Path) -> bool:
+    """Whether this code is the cached snapshot that a started copy handed over to.
+
+    The variable alone proves nothing: it could be left over in the user's shell.
+    """
+    commit = os.environ.get(HANDOVER_ENV, "")
+    return (FULL_COMMIT.match(commit) is not None and (TOOLKIT_ROOT / SNAPSHOT_MARKER).is_file()
+            and TOOLKIT_ROOT == (cache / "snapshots" / commit).resolve())
+
+
+def approved_location(source: str, consumer_root: Path) -> str:
+    """The source to fetch, absolute. Raises UsageError when the user did not approve it."""
+    never = approval.never_approved(source, consumer_root)
+    if never:
+        raise UsageError(never, help_hint=False)
+    location = absolute_source(source, consumer_root)
+    approval.refuse_option(location)
+    if location == approval.template_source(TOOLKIT_ROOT):
+        return location
+    find_git()  # without git, say that and not that the source is not approved
+    # Only the user's own configuration counts. No value and a git error both approve nothing.
+    values = _try_git("config", "--global", "--includes", "--null", "--get-all", approval.CONFIG_KEY)
+    if not any(approval.matches(value, location) for value in (values or "").split("\0") if value):
+        raise UsageError(approval.refusal(location), help_hint=False)
+    return location
+
+
 def open_toolkit(cache: Path, source: str, ref: str, consumer_root: Path) -> ToolkitTree:
-    source = absolute_source(source, consumer_root)
+    """The toolkit at `ref`, whose code may then run: only approved sources and published commits."""
+    if handed_over(cache):  # the started copy asked
+        source = absolute_source(source, consumer_root)
+    else:
+        source = approved_location(source, consumer_root)
     commit = resolve(cache, source, ref)
+    require_published(cache, source, commit)
     return ToolkitTree(snapshot(cache, source, commit), source, ref, commit)

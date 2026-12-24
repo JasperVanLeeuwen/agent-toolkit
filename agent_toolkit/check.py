@@ -13,7 +13,7 @@ from agent_toolkit.install import add_common_options, read_mcp_json, read_option
 from agent_toolkit.manifest import LOCK_PATH, effective_selections, load_lock, load_manifest
 from agent_toolkit.mcp import MCP_JSON, entry_hash
 from agent_toolkit.plan import AGENTS_MD, CLAUDE_IMPORT, CLAUDE_MD, PlanOptions, find_block, plan
-from agent_toolkit.source import ToolkitTree, absolute_source, cache_dir, handover, open_toolkit, resolve
+from agent_toolkit.source import ToolkitTree, absolute_source, cache_outside, handover, open_toolkit, resolve
 from agent_toolkit.textfiles import content_hash
 
 SUMMARY = "Fail if generated toolkit files differ from the locked ref (for CI and git hooks)."
@@ -46,7 +46,7 @@ def run(ctx) -> int | None:
     if disagreements:
         fail(ctx, disagreements)
 
-    cache = cache_dir(args.cache_dir, ctx.env)
+    cache = cache_outside(args.cache_dir, ctx.env, root)
     locked = open_toolkit(cache, manifest.source, lock.commit, root)
     tree = ToolkitTree(locked.root, locked.source, manifest.ref, lock.commit)
     handed_over = handover("check", ctx, tree, cache)

@@ -39,6 +39,7 @@ Last updated: 2026-12-24.
 | `detect-vendored-edits` | `vendor.json` records a hash per vendored file; `validate` reports edited, added and removed files; `vendor record` records a change listed in `localChanges` |
 | `add-ready-skill` | The `ready` skill: a standard-library script that checks a change before review and runs the commands listed in `.agents/ready.json`; used by `workflow` and `reviewer`; ADR 0004 |
 | `run-git-from-path` | The toolkit starts git by its full path from PATH, never from the current folder, also when it hands over to an older pinned release |
+| `approve-toolkit-sources` | `check`, `install` and `upgrade` run only toolkit sources the user approved, fetched from what was approved: no look-alike folder, no cache inside the repository, no unpublished commit; ADR 0005 |
 
 ## Releases
 
