@@ -21,6 +21,7 @@ ADRS = {
     "0001": ("neutral core", ["Claude plugins only", "per-repo copies", "git submodules"]),
     "0002": ("standard library", ["shell scripts", "Node.js", "PyPI packages"]),
     "0003": ("OpenSpec", []),
+    "0004": ("Skill scripts", ["only git", "new toolkit commands", "git hooks only"]),
 }
 ADR_HEADINGS = ["Status", "Context", "Decision", "Alternatives considered", "Consequences"]
 
@@ -125,6 +126,10 @@ class DecisionRecords(unittest.TestCase):
                 self.assertEqual(list(parts), ADR_HEADINGS)
                 for alternative in alternatives:
                     self.assertIn(alternative.lower(), parts["Alternatives considered"].lower())
+
+    def test_0002_links_to_the_record_that_amends_it(self):
+        status = sections(read("docs/adr/0002-python-standard-library-only.md"))["Status"]
+        self.assertIn("(0004-skill-scripts-run-listed-commands.md)", status)
 
 
 class RepositoryName(unittest.TestCase):

@@ -51,7 +51,8 @@ only the standard library.
 - **Cross-platform.** Code must run on Windows, macOS and Linux: use `pathlib`/`os.path`,
   never string-concatenated paths; accept CRLF and LF input; read and write text with an
   explicit `encoding="utf-8"` and an explicit `newline`; never call anything but `git`, and
-  call it with `subprocess.run([...])` and an argument list, never `shell=True`.
+  call it with `subprocess.run([...])` and an argument list, never `shell=True`. The one exception:
+  a script in `skills/` may also run the commands a consumer lists in its own file. (ADR 0004)
 - **OpenSpec skills are never toolkit content.** Nothing under `skills/` may be named
   `openspec*` or carry `metadata.author: openspec`. The OpenSpec skills in this repo's
   own `.claude/skills/` and `.agents/skills/` come from `openspec init`/`openspec update`;

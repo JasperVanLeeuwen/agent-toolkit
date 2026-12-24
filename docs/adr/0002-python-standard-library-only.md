@@ -2,7 +2,8 @@
 
 ## Status
 
-Accepted, 2026-12-23. First released in v0.1.0.
+Accepted, 2026-12-23. First released in v0.1.0. Amended by
+[ADR 0004](0004-skill-scripts-run-listed-commands.md) for scripts shipped in skills.
 
 ## Context
 

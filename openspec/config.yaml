@@ -3,7 +3,8 @@ skillsScope: project
 
 context: |
   Tooling is Python 3.11+ using only the standard library: no PyPI packages, not even for tests.
-  Code must run on Windows, macOS and Linux; git is the only external program it may call.
+  Code must run on Windows, macOS and Linux; git is the only external program it may call,
+  except that a script in skills/ may run the commands a consumer lists in its own file (ADR 0004).
   Tests use unittest (`python -m unittest`) and are written before the code.
   OpenSpec-generated skills are never toolkit content and the toolkit never touches them in consumers.
   Each change is implemented in a git worktree outside the repo folder, never on main.

@@ -2,8 +2,8 @@
 
 ## 1. The decision
 
-- [ ] 1.1 Extend the ADR test in `tests/test_release.py` with 0004 and its three alternatives. Verify it fails.
-- [ ] 1.2 Write `docs/adr/0004-skill-scripts-run-listed-commands.md`; link it from ADR 0002's Status; add the exception to `AGENTS.md` (hard rules) and `openspec/config.yaml`. Verify the ADR test passes.
+- [x] 1.1 Extend the ADR test in `tests/test_release.py` with 0004 and its three alternatives. Verify it fails.
+- [x] 1.2 Write `docs/adr/0004-skill-scripts-run-listed-commands.md`; link it from ADR 0002's Status; add the exception to `AGENTS.md` (hard rules) and `openspec/config.yaml`. Verify the ADR test passes.
 
 ## 2. Report, base and configuration
 
