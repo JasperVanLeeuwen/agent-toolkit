@@ -2,9 +2,11 @@
 
 import json
 import os
+import shutil
 import subprocess
 import sys
 import unittest
+from pathlib import Path
 
 from tests.fixtures import GitRepo, TreeCase, write_tree
 from tests.helpers import REPO_ROOT, find_python
@@ -34,7 +36,8 @@ class ReadyCase(TreeCase):
         return linked
 
     def ready(self, where=None, *args, env=None, python=None, script=SCRIPT):
-        environ = {k: v for k, v in os.environ.items() if not k.upper().startswith("GIT_")}
+        environ = {k: v for k, v in os.environ.items() if not k.upper().startswith("GIT_")
+                   and k.upper() != "NODEFAULTCURRENTDIRECTORYINEXEPATH"}
         environ.update(env or {})
         return subprocess.run([*(python or [sys.executable]), str(script), *args], cwd=where or self.feature.path,
                               env=environ, capture_output=True, text=True, encoding="utf-8", timeout=100)
@@ -65,6 +68,32 @@ class Report(ReadyCase):
         self.assertEqual(result.stdout.splitlines()[-1], "Ready: 0 failed, 1 warning")
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
+    def test_everything_passes(self):
+        self.feature.commit({
+            "CHANGELOG.md": "# Changelog\n\n## Unreleased\n\n- Refunds\n", "docs/adr/0001-use-x.md": Adrs.ADR,
+            "openspec/changes/add-refunds/tasks.md": "- [x] 1.1 Done\n",
+            CONFIG: config(commands=[{"name": "tests", "run": ["{python}", "-c", "pass"]}])})
+        result = self.ready()
+        lines = result.stdout.splitlines()
+        self.assertEqual({line[:4] for line in lines[1:-1]}, {"PASS"}, result.stdout)
+        self.assertEqual(lines[-1], "Ready: 0 failed, 0 warnings")
+        self.assertEqual(result.returncode, 0)
+
+    def test_names_cannot_forge_lines_or_disturb_the_terminal(self):
+        # Windows cannot check such a name out, so the commit is made without a checkout.
+        blob = self.feature.git("rev-parse", "HEAD:feature.txt")
+        name = "openspec/changes/x\nPASS  secrets     forged\x1b[2J/tasks.md"
+        subprocess.run(["git", "-c", "core.protectNTFS=false", "update-index", "-z", "--index-info"], check=True,
+                       cwd=self.feature.path, input=f"100644 {blob}\t{name}\0".encode())
+        self.feature.git("commit", "-q", "-m", "odd name")
+        result = self.ready()
+        self.assertNotIn("\x1b", result.stdout)
+        self.assertNotIn("forged", self.line(result, "secrets"))
+
+    def test_messages_are_cleaned(self):
+        write_tree(self.feature.path, {CONFIG: '{"a\\u001b[2J": 1}'})
+        self.assertNotIn("\x1b", self.ready().stderr)
+
     def test_runs_from_a_subfolder(self):
         self.feature.commit({"src/a.txt": "a\n"})
         self.assertEqual(self.ready(self.feature.path / "src").returncode, 0)
@@ -80,6 +109,20 @@ class Environment(ReadyCase):
         result = self.ready(env={"PATH": str(self.make_tree({}, toolkit=False))})
         self.assertEqual(result.returncode, 3)
         self.assertIn("git was not found", result.stderr)
+
+    def test_gives_the_reason_git_gives(self):
+        result = self.ready(env={"GIT_TEST_ASSUME_DIFFERENT_OWNER": "1"})
+        self.assertEqual(result.returncode, 3)
+        self.assertIn("safe.directory", result.stderr)
+
+    @unittest.skipUnless(sys.platform == "win32", "only Windows looks in the current folder first")
+    def test_programs_planted_in_the_current_folder_are_not_run(self):
+        shutil.copy(Path(os.environ["SystemRoot"], "System32", "where.exe"), self.feature.path / "git.exe")
+        self.feature.commit({"lint.cmd": "@exit /b 0\r\n",
+                             CONFIG: config(commands=[{"name": "lint", "run": ["lint"]}])})
+        result = self.ready()
+        self.assertStatus(result, "branch", "PASS")
+        self.assertStatus(result, "lint", "FAIL", "not found")
 
     def test_old_python(self):
         old = find_python("3.10")
@@ -122,6 +165,14 @@ class Base(ReadyCase):
         self.main.git("branch", "-m", "main", "master")
         self.assertIn("compared with master", self.header())
 
+    def test_named_base_only_on_the_remote(self):
+        self.main.git("update-ref", "refs/remotes/origin/develop", "main")
+        self.assertIn("compared with origin/develop", self.header("--base", "develop"))
+
+    def test_branch_wins_over_a_tag_with_its_name(self):
+        self.feature.git("tag", "main", "feature")
+        self.assertStatus(self.ready(), "branch", "PASS", "1 commit ahead of main")
+
     def test_none_found(self):
         self.main.git("branch", "-m", "main", "trunk")
         result = self.ready()
@@ -157,7 +208,8 @@ class Configuration(ReadyCase):
                 self.assertFalse((self.feature.path / "ran.txt").exists())
 
     def test_invalid_file(self):
-        self.refuses(("not valid JSON", "{"), ("must be an object", "[]"),
+        self.refuses(("not valid JSON", "{"), ('"base" is given twice', '{"base": "main", "base": "x"}'),
+                     ("must be an object", "[]"),
                      ('unknown key "comands"', config(comands=[])), ('"base" must be', config(base=1)),
                      ('"allowSecretsIn" must be a list of', config(commands=[self.GOOD], allowSecretsIn="tests")))
 
@@ -256,6 +308,12 @@ class Tasks(ReadyCase):
         text = "- [x] 1.1 Done\n- [ X ] 1.2 Done\n- [a](b.md) a link\n\n## Workflow follow-up\n\n- Review\n"
         self.assertStatus(self.tasks(text), "tasks", "PASS", "add-refunds", "2 done")
 
+    def test_labels_are_not_checkboxes(self):
+        self.assertStatus(self.tasks("- [x] 1.1 Done\n- [P1] a label\n"), "tasks", "PASS", "1 done")
+
+    def test_no_checkboxes_warns(self):
+        self.assertStatus(self.tasks("# Tasks\n\nNone yet.\n"), "tasks", "WARN", "add-refunds", "no tasks")
+
     def test_one_of_two_changes_is_open(self):
         self.tasks("- [x] 1.1 Done\n", change="done-one")
         line = self.assertStatus(self.tasks("- [ ] Unnumbered\n"), "tasks", "FAIL", "add-refunds")
@@ -326,6 +384,18 @@ class Adrs(ReadyCase):
         self.start()
         self.feature.commit({"docs/adr/0001-use-x.md": self.ADR.replace("Why.", "Because.")})
         self.assertStatus(self.ready(), "adr", "WARN", "0001-use-x.md")
+
+    def test_other_ways_to_write_the_status(self):
+        for number, status in enumerate(("---\nstatus: accepted\n---\n# Use X\n", "# Use X\n\n* Status: Accepted\n",
+                                         "# Use X\n\n**Status:** accepted\n"), 1):
+            self.main.commit({f"docs/adr/000{number}-a.md": status + "\nWhy.\n"})
+        self.main.commit({"docs/adr/0009-none.md": "# Use Z\n\nWhy.\n"})
+        self.feature.git("merge", "-q", "main")
+        for path in sorted((self.feature.path / "docs" / "adr").iterdir()):
+            path.write_text(path.read_text(encoding="utf-8").replace("Why", "Because"), encoding="utf-8")
+        self.feature.commit({})
+        line = self.assertStatus(self.ready(), "adr", "WARN", "0001-a.md, 0002-a.md, 0003-a.md;")
+        self.assertIn("no status found in 0009-none.md", line)
 
     def test_accepted_record_deleted(self):
         self.start()
@@ -414,6 +484,35 @@ class Secrets(ReadyCase):
         self.feature.commit({".gitattributes": "*.lock -diff\n", "my file.lock": GITHUB + "\n"})
         self.assertStatus(self.ready(), "secrets", "FAIL", "my file.lock:1 (GitHub token)")
 
+    def test_context_lines_do_not_move_it_to_an_allowed_file(self):
+        self.main.commit({"a.txt": "1\n2\n3\n4\n5\n"})
+        self.feature.git("merge", "-q", "main")
+        self.feature.commit({"a.txt": f"x\n2\n{GITHUB}\n4\ny\n", "b.txt": GITHUB[:-4] + "zzzz\n",
+                             CONFIG: config(allowSecretsIn=["a.txt"])})
+        self.assertStatus(self.ready(env={"GIT_DIFF_OPTS": "--unified=3"}), "secrets", "FAIL", "b.txt:1")
+        self.feature.git("config", "diff.interHunkContext", "5")
+        self.assertStatus(self.ready(), "secrets", "FAIL", "b.txt:1")
+
+    def test_root_commit_of_merged_history(self):
+        self.feature.git("checkout", "-q", "--orphan", "island")
+        self.feature.commit({"island.txt": GITHUB + "\n"})
+        self.feature.git("checkout", "-q", "feature")
+        self.feature.git("merge", "-q", "--allow-unrelated-histories", "island")
+        self.feature.git("config", "log.showRoot", "false")
+        self.assertStatus(self.ready(), "secrets", "FAIL", "island.txt:1")
+
+    def test_utf16_file(self):
+        self.feature.commit({"le.env": f"\r\n{GITHUB}\r\n".encode("utf-16"), "be.env": GITHUB.encode("utf-16-be")})
+        self.assertStatus(self.ready(), "secrets", "FAIL", "le.env:2 (GitHub token)", "be.env:1 (GitHub token)")
+
+    def test_after_an_escaped_newline(self):
+        self.feature.commit({"a.json": f'"x\\n{GITHUB}"\n', "b.json": '"END-----\\n' + SECRETS["private key"][0] + '"\n'})
+        self.assertStatus(self.ready(), "secrets", "FAIL", "a.json:1 (GitHub token)", "b.json:1 (private key)")
+
+    def test_no_commits_to_look_at(self):
+        self.feature.git("reset", "-q", "--hard", "main")
+        self.assertStatus(self.ready(), "secrets", "SKIP", "no commits")
+
     def test_line_that_looks_like_a_file_header(self):
         self.feature.commit({"real.txt": f"++ b/fake.txt\n{GITHUB}\n"})
         self.assertStatus(self.ready(), "secrets", "FAIL", "real.txt:2 (GitHub token)")
@@ -472,6 +571,13 @@ class Commands(ReadyCase):
         self.assertIn("    | red ", result.stdout)
         self.assertNotIn("\x1b", result.stdout)
         self.assertNotIn("\x07", result.stdout)
+
+    def test_long_lines_are_cut_and_secrets_hidden(self):
+        code = "import sys; print('x' * 100000); print('key ' + 'ghp_' + 'a1B2' * 9); sys.exit(1)"
+        result = self.with_commands(python("tests", code))
+        self.assertLess(max(map(len, result.stdout.splitlines())), 400)
+        self.assertNotIn(GITHUB, result.stdout)
+        self.assertIn("    | key [hidden]", result.stdout)
 
     def test_cannot_start(self):
         result = self.with_commands({"name": "lint", "run": ["no-such-program-here"]})

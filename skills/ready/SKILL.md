@@ -28,11 +28,15 @@ configuration error, 3 that it cannot run here.
 | --- | --- | --- |
 | branch | you are on the base branch | HEAD is detached, there are no commits, or it is not a linked worktree |
 | clean tree | something is uncommitted | |
-| tasks | a `tasks.md` this branch touches has an open task | a change has no `tasks.md` |
+| tasks | a `tasks.md` this branch touches has an open task | a change has no `tasks.md`, or no tasks in it |
 | changelog | | no line was added under `## Unreleased` |
 | adr | two records have the same number | an accepted record was edited or deleted |
 | secrets | a commit on the branch adds something shaped like a token or private key | |
 | your commands | one fails, cannot start or runs out of time | none are configured, or they change the tree |
+
+The secrets check reads what commits add to files, not commit messages or file names. A failing
+command's full output stays in a file in the temp folder, whose path is shown; delete it if it holds
+anything private.
 
 Put the output in your review request: it is the evidence. "Ready" means a review can start. It does
 not judge the code or the tests, and it does not replace the review or the owner's approval.
@@ -67,4 +71,6 @@ run. Take the commands from the repository's own instructions; don't invent them
   file like code.
 - On Windows, programs such as `npm` are `.cmd` files, which Windows runs through its command
   interpreter. Keep characters such as `&`, `|` and `%` out of their arguments.
+- When a command runs out of time on Windows, only that program is stopped. Programs it started, such
+  as what `npm` runs, can go on in the background.
 - `allowSecretsIn` lists exact paths of files that hold fake tokens on purpose.

@@ -23,16 +23,16 @@
 
 ## 5. Shipping it
 
-- [ ] 5.1 Write failing tests in `tests/test_seed_content.py`: the template selects `ready`; `workflow` and `reviewer` name it and say what to do without it; the skill installs for both targets, runs from each and passes `check`. Verify they fail.
-- [ ] 5.2 Edit `templates/consumer/toolkit.json`, `instructions/workflow.md` and `roles/reviewer.md`. Verify the tests pass.
-- [ ] 5.3 Write failing tests in `tests/test_release.py` and `tests/test_walkthrough.py` for the README and walkthrough text, then write it. Verify the tests pass.
-- [ ] 5.4 Update `docs/architecture/` (skills hold a script that runs in the consumer), the `AGENTS.md` commands table, `CHANGELOG.md` with a migration note, and `docs/roadmap.md`. Verify `tests/test_architecture.py` passes and the arrows match the design.
-- [ ] 5.5 Add this repository's `.agents/ready.json`. Verify that `python skills/ready/scripts/ready.py` runs every listed command on this branch.
+- [x] 5.1 Write failing tests in `tests/test_seed_content.py`: the template selects `ready`; `workflow` and `reviewer` name it and say what to do without it; the skill installs for both targets, runs from each and passes `check`. Verify they fail.
+- [x] 5.2 Edit `templates/consumer/toolkit.json`, `instructions/workflow.md` and `roles/reviewer.md`. Verify the tests pass.
+- [x] 5.3 Write failing tests in `tests/test_release.py` and `tests/test_walkthrough.py` for the README and walkthrough text, then write it. Verify the tests pass.
+- [x] 5.4 Update `docs/architecture/` (skills hold a script that runs in the consumer), the `AGENTS.md` commands table, `CHANGELOG.md` with a migration note, and `docs/roadmap.md`. Verify `tests/test_architecture.py` passes and the arrows match the design.
+- [x] 5.5 Add this repository's `.agents/ready.json`. Verify that `python skills/ready/scripts/ready.py` runs every listed command on this branch.
 
 ## 6. Evidence
 
-- [ ] 6.1 Run `python -m unittest`, `python agent-toolkit.py validate --strict`, `python agent-toolkit.py check` and `openspec validate add-ready-skill --strict`. Verify all pass.
-- [ ] 6.2 Run `tests/test_ready.py` on Linux with Python 3.11 (Docker). Verify it passes, or record that it was not run.
+- [x] 6.1 Run `python -m unittest`, `python agent-toolkit.py validate --strict`, `python agent-toolkit.py check` and `openspec validate add-ready-skill --strict`. Verify all pass.
+- [x] 6.2 Run `tests/test_ready.py` on Linux with Python 3.11 (Docker). Verify it passes, or record that it was not run.
 
 ## Workflow follow-up
 

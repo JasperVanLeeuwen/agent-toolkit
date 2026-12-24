@@ -69,8 +69,9 @@ ignore, naming up to ten of them and how many more there are.
 
 ### Requirement: Tasks check
 For each unarchived OpenSpec change the branch touches, the tasks check SHALL fail when `tasks.md`
-has a checkbox that is not ticked, naming the change, the count and the task numbers. It SHALL skip
-when the branch touches no such change.
+has a checkbox that is not ticked, naming the change, the count and the task numbers. It SHALL warn
+when a touched change has no `tasks.md` or no checkboxes in it, and skip when the branch touches no
+such change.
 
 #### Scenario: Open task
 - **WHEN** the branch touches change `add-refunds`, whose task 3.2 is not ticked
@@ -91,8 +92,8 @@ since only a person or agent can tell whether users see the change. It SHALL ski
 
 ### Requirement: ADR check
 The ADR check SHALL fail when two files in `docs/adr/` have the same number. It SHALL warn when the
-branch deletes a record that was accepted at the base, or changes one outside its Status section.
-It SHALL skip when there is no `docs/adr/`.
+branch deletes a record that was accepted at the base, or changes one outside its status, and SHALL
+name changed records in which it finds no status. It SHALL skip when there is no `docs/adr/`.
 
 #### Scenario: Two branches took the same number
 - **WHEN** `docs/adr/` holds `0004-a.md` and `0004-b.md`
@@ -107,6 +108,10 @@ The secrets check SHALL fail when a line added by any commit on the branch holds
 like a known token or a private key, even if a later commit removed it. It SHALL name the file and
 the kind of secret, and the line where it still exists or else the commit. It SHALL NOT print any
 part of the matched string.
+
+#### Scenario: Personal git settings
+- **WHEN** the user's git settings or environment change how git shows differences
+- **THEN** the same secret is found in the same file
 
 #### Scenario: Secret removed again
 - **WHEN** one commit adds a token to `config.py` and the next removes it
@@ -133,6 +138,10 @@ reason, and the time taken.
 #### Scenario: Time limit
 - **WHEN** a command runs past its `timeout`
 - **THEN** it is stopped and its line says it timed out
+
+#### Scenario: Planted program
+- **WHEN** the current folder holds a program named `git` or like a listed command
+- **THEN** it is not run in place of the one on PATH
 
 #### Scenario: Shell characters
 - **WHEN** an argument is `a; echo b`

@@ -15,10 +15,10 @@ if sys.version_info < (3, 11):
     sys.exit(3)
 
 import argparse
+import functools
 import json
 import os
 import re
-import shutil
 import signal
 import subprocess
 import tempfile
@@ -47,28 +47,67 @@ class Stop(Exception):
         self.code = code
 
 
-# -- git -------------------------------------------------------------------------------------
+def clean(text: str) -> str:
+    """The text on one line, without characters that could forge a line or disturb a terminal."""
+    return "".join(c if c.isprintable() else "?" for c in text)
+
+
+# -- programs and git ------------------------------------------------------------------------
 
 
 def clean_env() -> dict:
     return {k: v for k, v in os.environ.items() if k.upper() not in REPOSITORY_ENV}
 
 
-def try_git(cwd: Path, *args: str) -> str | None:
-    """git's output, or None when it fails."""
+def executable(path: Path) -> str | None:
+    """`path` when it can be run, on Windows with the extension it needs (npm is npm.cmd)."""
+    candidates = [path]
+    if os.name == "nt":
+        extensions = os.environ.get("PATHEXT", ".COM;.EXE;.BAT;.CMD").lower().split(";")
+        if path.suffix.lower() not in extensions:
+            candidates = [path.with_name(path.name + extension) for extension in extensions if extension]
+    return next((str(c) for c in candidates if c.is_file() and os.access(c, os.X_OK)), None)
+
+
+def find_program(root: Path, program: str) -> str | None:
+    """The program's full path: under `root` when it names a folder, otherwise on PATH.
+
+    Not shutil.which: on Windows that looks in the current folder first, as the system itself does,
+    so a branch could plant a git.exe that runs instead of git.
+    """
+    if os.path.dirname(program):
+        return executable(root / program)
+    folders = [folder.strip('"') for folder in os.environ.get("PATH", "").split(os.pathsep)]
+    found = (executable(Path(folder, program)) for folder in folders if os.path.isabs(folder))
+    return next((path for path in found if path), None)
+
+
+@functools.cache
+def git_program() -> str:
+    program = find_program(Path.cwd(), "git")
+    if program is None:
+        raise Stop(3, "git was not found on PATH")
+    return program
+
+
+def run_git(cwd: Path, *args: str) -> tuple[str | None, str]:
+    """(git's output or None when it fails, the end of its error text)."""
     env = dict(clean_env(), GIT_TERMINAL_PROMPT="0", GIT_OPTIONAL_LOCKS="0")
-    try:
-        result = subprocess.run(["git", "-c", "core.quotePath=false", *args], cwd=cwd, env=env,
-                                stdin=subprocess.DEVNULL, capture_output=True)
-    except FileNotFoundError:
-        raise Stop(3, "git was not found on PATH") from None
-    return result.stdout.decode("utf-8", "replace") if result.returncode == 0 else None
+    env.pop("GIT_DIFF_OPTS", None)  # it would override -U0
+    result = subprocess.run([git_program(), "-c", "core.quotePath=false", "-c", "log.showRoot=true", *args],
+                            cwd=cwd, env=env, stdin=subprocess.DEVNULL, capture_output=True)
+    error = " ".join(result.stderr.decode("utf-8", "replace").split())
+    return (result.stdout.decode("utf-8", "replace") if result.returncode == 0 else None), error[-600:]
+
+
+def try_git(cwd: Path, *args: str) -> str | None:
+    return run_git(cwd, *args)[0]
 
 
 def git(cwd: Path, *args: str) -> str:
-    output = try_git(cwd, *args)
+    output, error = run_git(cwd, *args)
     if output is None:
-        raise Stop(3, f"git {args[0]} failed")
+        raise Stop(3, f"git {args[0]} failed: {error}")
     return output
 
 
@@ -106,8 +145,14 @@ def load_config(root: Path) -> Config:
             if key not in allowed:
                 raise wrong(f'{where}unknown key "{key}"; allowed keys are {", ".join(allowed)}')
 
+    def once(pairs: list) -> dict:
+        for key, _ in pairs:
+            if [other for other, _ in pairs].count(key) > 1:
+                raise wrong(f'"{key}" is given twice')
+        return dict(pairs)
+
     try:
-        data = json.loads(path.read_text(encoding="utf-8-sig"))
+        data = json.loads(path.read_text(encoding="utf-8-sig"), object_pairs_hook=once)
     except (ValueError, RecursionError) as error:
         raise wrong(f"not valid JSON: {error}") from None
     if not isinstance(data, dict):
@@ -160,29 +205,33 @@ def resolve(root: Path, name: str) -> str | None:
     return commit.strip() if commit else None
 
 
-def find_base(root: Path, option: str | None, config: Config) -> str:
+def find_base(root: Path, option: str | None, config: Config) -> tuple[str, str]:
+    """(name, commit) of the branch to compare with. A branch wins over a tag with its name."""
     named = option or config.base
-    if named:
-        if resolve(root, named) is None:
-            raise Stop(2, f'the base "{named}" is not a branch or commit here')
-        return named
     remote = (try_git(root, "symbolic-ref", "--quiet", "--short", "refs/remotes/origin/HEAD") or "").strip()
-    for name in (remote, "main", "master"):
-        if name and resolve(root, name):
-            return name
+    for name in (named,) if named else (remote, "main", "master"):
+        if not name or name.startswith("-"):
+            continue
+        for shown, ref in ((name, f"refs/heads/{name}"), (name, f"refs/remotes/{name}"),
+                           (f"origin/{name}", f"refs/remotes/origin/{name}"), (name, name)):
+            commit = resolve(root, ref)
+            if commit:
+                return shown, commit
+    if named:
+        raise Stop(2, f'the base "{named}" is not a branch or commit here')
     raise Stop(2, f'cannot tell which branch to compare with: pass --base <branch> or set "base" in {CONFIG}')
 
 
 def open_repo(option: str | None) -> Repo:
-    top = try_git(Path.cwd(), "rev-parse", "--show-toplevel")
+    top, error = run_git(Path.cwd(), "rev-parse", "--show-toplevel")
     if not top or not top.strip():
-        raise Stop(3, "not a git repository with a working tree")
+        raise Stop(3, f"cannot use this folder as a git repository with a working tree: {error}")
     root = Path(top.strip())
     if resolve(root, "HEAD") is None:
         raise Stop(2, "this repository has no commits yet")
     config = load_config(root)
-    base = find_base(root, option, config)
-    merge_base = try_git(root, "merge-base", base, "HEAD")
+    base, base_commit = find_base(root, option, config)
+    merge_base = try_git(root, "merge-base", base_commit, "HEAD")
     if merge_base is None:
         raise Stop(2, f"the branch and {base} have no commit in common")
     branch = (try_git(root, "symbolic-ref", "--quiet", "--short", "HEAD") or "").strip() or None
@@ -195,9 +244,7 @@ MAX_NAMED = 10
 
 
 def some(items: list, limit: int = MAX_NAMED) -> str:
-    """The first items on one line, without characters that could disturb a terminal."""
-    named = ", ".join("".join(c if c.isprintable() else "?" for c in item) for item in items[:limit])
-    return named + (f" and {len(items) - limit} more" if len(items) > limit else "")
+    return ", ".join(items[:limit]) + (f" and {len(items) - limit} more" if len(items) > limit else "")
 
 
 def count(number: int, word: str) -> str:
@@ -254,24 +301,27 @@ def check_tree(repo: Repo) -> tuple[str, str]:
     return PASS, "nothing uncommitted"
 
 
-CHECKBOX = re.compile(r"^\s*[-*+][ \t]+\[([^\]\n]{0,3})\][ \t]+(\S.*)$", re.MULTILINE)
+CHECKBOX = re.compile(r"^\s*[-*+][ \t]+\[[ \t]*([^\s\]]?)[ \t]*\][ \t]+(\S.*)$", re.MULTILINE)
 
 
 def check_tasks(repo: Repo) -> tuple[str, str]:
     touched = git(repo.root, "diff", "--name-only", "--no-renames", "-z", repo.merge_base, "HEAD", "--",
                   "openspec/changes").split("\0")
     names = {path.split("/")[2] for path in touched if path.count("/") > 2} - {"archive"}
-    problems, missing, passed = [], [], []
+    problems, unclear, passed = [], [], []
     for name in sorted(names):
         folder = f"openspec/changes/{name}"
         if resolve_path(repo, folder) is None:
             continue  # archived or dropped on this branch
         text = file_at(repo, "HEAD", f"{folder}/tasks.md")
         if text is None:
-            missing.append(name)
+            unclear.append(f"no tasks.md in {name}")
             continue
         tasks = CHECKBOX.findall(text)
-        still_open = [task for mark, task in tasks if mark.strip().lower() != "x"]
+        if not tasks:
+            unclear.append(f"no tasks to tick in {name}")
+            continue
+        still_open = [task for mark, task in tasks if mark.lower() != "x"]
         if still_open:
             labels = [re.match(r"[\d.]*\d|.{1,40}", task).group(0) for task in still_open]
             problems.append(f"{name}: {len(still_open)} of {len(tasks)} open ({some(labels)})")
@@ -279,8 +329,8 @@ def check_tasks(repo: Repo) -> tuple[str, str]:
             passed.append(f"{name}: {len(tasks)} done")
     if problems:
         return FAIL, "; ".join(problems)
-    if missing:
-        return WARN, f"no tasks.md in {some(missing)}"
+    if unclear:
+        return WARN, some(unclear)
     if passed:
         return PASS, "; ".join(passed)
     return SKIP, "no OpenSpec change on this branch"
@@ -310,6 +360,15 @@ def adrs_at(repo: Repo, commit: str) -> list:
     return [name for name in names if re.match(r"\d+-.*\.md$", name)]
 
 
+def status_of(text: str) -> tuple[str, str]:
+    """(an ADR's status, the rest of its text): a Status section, or a line such as `Status: accepted`."""
+    body, rest = section(text, r"Status\b")
+    if body.strip():
+        return body.strip().lower(), rest
+    line = re.search(r"^[ \t]*(?:[-*][ \t]+)?\**status\**[ \t]*:\**[ \t]*(.*)$", text, re.MULTILINE | re.IGNORECASE)
+    return (line[1].strip().lower(), text[:line.start()] + text[line.end():]) if line else ("", text)
+
+
 def check_adrs(repo: Repo) -> tuple[str, str]:
     if resolve_path(repo, ADR_FOLDER) is None:
         return SKIP, f"no {ADR_FOLDER}/"
@@ -320,22 +379,27 @@ def check_adrs(repo: Repo) -> tuple[str, str]:
         return FAIL, f"the same number twice: {some(same)}"
     touched = git(repo.root, "diff", "--name-only", "--no-renames", "-z", repo.merge_base, "HEAD", "--",
                   ADR_FOLDER).split("\0")
-    changed = []
+    changed, unknown = [], []
     for name in adrs_at(repo, repo.merge_base):
         if f"{ADR_FOLDER}/{name}" not in touched:
             continue
         old = file_at(repo, repo.merge_base, f"{ADR_FOLDER}/{name}") or ""
         new = file_at(repo, "HEAD", f"{ADR_FOLDER}/{name}")
-        status, rest = section(old, r"Status\b")
-        if status.strip().lower().startswith("accepted") and (new is None or section(new, r"Status\b")[1] != rest):
+        status, rest = status_of(old)
+        if not status:
+            unknown.append(name)
+        elif status.lstrip("*_\"'").startswith("accepted") and (new is None or status_of(new)[1] != rest):
             changed.append(name)
+    note = f"; no status found in {some(unknown)}, which this branch changes" if unknown else ""
     if changed:
-        return WARN, f"accepted records edited or deleted: {some(changed)}; supersede a decision, don't rewrite it"
-    return PASS, "numbers are unique, no accepted record edited"
+        return WARN, f"accepted records edited or deleted: {some(changed)}; supersede a decision, don't rewrite it{note}"
+    return PASS, "numbers are unique, no accepted record edited" + note
 
 
 # Known token shapes only. Looser patterns, or measuring randomness, would raise false alarms.
-SECRETS = tuple((kind, re.compile(r"(?<![A-Za-z0-9])(?:" + pattern + ")")) for kind, pattern in (
+# A token may follow an escape such as the \n in "x\nghp_...", but not another letter or digit.
+START = r"(?:(?<![A-Za-z0-9])|(?<=\\[nrt]))"
+SECRETS = tuple((kind, re.compile(f"{START}(?:{pattern})")) for kind, pattern in (
     ("GitHub token", r"gh[pousr]_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{60}"),
     ("GitLab token", r"glpat-[A-Za-z0-9_-]{20}"),
     ("Anthropic key", r"sk-ant-[A-Za-z0-9_-]{24}"),
@@ -350,14 +414,15 @@ SECRETS = tuple((kind, re.compile(r"(?<![A-Za-z0-9])(?:" + pattern + ")")) for k
 ))
 # Fixed options, so that personal settings and .gitattributes cannot hide or reshape a line.
 PATCH = ("-p", "-U0", "--text", "--no-color", "--no-ext-diff", "--no-textconv", "--no-renames",
-         "--submodule=short", "--src-prefix=a/", "--dst-prefix=b/")
+         "--inter-hunk-context=0", "--submodule=short", "--src-prefix=a/", "--dst-prefix=b/")
 HUNK = re.compile(r"@@ -\d+(?:,(\d+))? \+(\d+)(?:,(\d+))? @@")
 
 
 def secrets_in_patch(patch: str):
     """(commit, path, line number, kind, matched text) for each secret in an added line.
 
-    Counts the lines of each hunk, so that content cannot pass for a header.
+    Counts the lines of each hunk, so that content cannot pass for a header. NUL characters are
+    dropped, so that UTF-16 text reads as plain text.
     """
     commit = path = ""
     old = new = number = 0
@@ -366,10 +431,13 @@ def secrets_in_patch(patch: str):
             old -= 1
         elif new > 0 and line.startswith("+"):
             new -= 1
+            content = line[1:].replace("\0", "")
             for kind, pattern in SECRETS:
-                for match in pattern.finditer(line, 1):
+                for match in pattern.finditer(content):
                     yield commit, path, number, kind, match.group(0)
             number += 1
+        elif old > 0 and new > 0 and line.startswith(" "):
+            old, new, number = old - 1, new - 1, number + 1
         elif line.startswith("commit:"):
             commit = line[7:]
         elif line.startswith("+++ "):
@@ -396,12 +464,14 @@ def added_secrets(repo: Repo) -> list:
 
 
 def check_secrets(repo: Repo) -> tuple[str, str]:
+    if repo.merge_base == git(repo.root, "rev-parse", "HEAD").strip():
+        return SKIP, f"no commits beyond {repo.base} to look at"
     allowed, places = [], []
     for path, kind, text, commit in added_secrets(repo):
         if path in repo.config.allow_secrets_in:
             allowed.append(path)
             continue
-        lines = (file_at(repo, "HEAD", path) or "").split("\n")
+        lines = (file_at(repo, "HEAD", path) or "").replace("\0", "").split("\n")
         number = next((n for n, line in enumerate(lines, 1) if text in line), None)
         places.append(f"{path}:{number} ({kind})" if number else f"{path} ({kind}) in commit {commit[:7]}")
     left_out = ""
@@ -427,14 +497,8 @@ CHECKS = (
 
 TAIL_LINES = 40
 TAIL_BYTES = 64 * 1024
+LINE_LENGTH = 300
 ESCAPE = re.compile(r"\x1b(?:\[[0-?]*[ -/]*[@-~]|\][^\x07\x1b]*(?:\x07|\x1b\\)|.)")
-
-
-def find_program(root: Path, program: str) -> str | None:
-    """The program's full path, found as the system finds it (`npm` is npm.cmd on Windows)."""
-    if os.path.dirname(program):
-        program = str(root / program)
-    return shutil.which(program)
 
 
 def end(process: subprocess.Popen) -> None:
@@ -454,13 +518,13 @@ def execute(root: Path, command: Command, log) -> tuple[bool, str]:
     argv = [sys.executable if arg == "{python}" else arg for arg in command.run]
     program = find_program(root, argv[0])
     if program is None:
-        return False, f"cannot start: {some([argv[0]])} was not found"
+        return False, f"cannot start: {argv[0]} was not found"
     started = time.monotonic()
     try:
         process = subprocess.Popen([program, *argv[1:]], cwd=root, env=clean_env(), stdin=subprocess.DEVNULL,
                                    stdout=log, stderr=subprocess.STDOUT, start_new_session=os.name == "posix")
     except (OSError, ValueError) as error:
-        return False, f"cannot start: {some([str(error)])}"
+        return False, f"cannot start: {error}"
     try:
         code = process.wait(command.timeout)
     except subprocess.TimeoutExpired:
@@ -473,12 +537,18 @@ def execute(root: Path, command: Command, log) -> tuple[bool, str]:
 
 
 def tail(path: Path) -> list:
-    """The last lines of the output, without colours and other control characters."""
+    """The last lines of the output, without control characters, secrets and the rest of long lines."""
     with path.open("rb") as file:
         file.seek(max(0, path.stat().st_size - TAIL_BYTES))
         text = file.read().decode("utf-8", "replace")
     lines = ESCAPE.sub("", text.replace("\r\n", "\n")).rstrip("\n").split("\n")[-TAIL_LINES:]
-    return ["".join(c for c in line.expandtabs() if c.isprintable()) for line in lines]
+    shown = []
+    for line in lines:
+        line = "".join(c for c in line.expandtabs() if c.isprintable())
+        for _, pattern in SECRETS:
+            line = pattern.sub("[hidden]", line)
+        shown.append(line if len(line) <= LINE_LENGTH else line[:LINE_LENGTH] + " [cut]")
+    return shown
 
 
 def run_command(root: Path, command: Command) -> tuple[str, str, list]:
@@ -511,7 +581,7 @@ class Report:
 
     def add(self, name: str, status: str, detail: str) -> None:
         self.counts[status] += 1
-        print(f"{status}  {name:<{self.width}}  {detail}", flush=True)
+        print(f"{status}  {clean(name):<{self.width}}  {clean(detail)}", flush=True)
 
     def verdict(self) -> int:
         failed, warned = self.counts[FAIL], self.counts[WARN]
@@ -528,7 +598,7 @@ def run(argv: list) -> int:
     names = [name for name, _ in CHECKS] + [command.name for command in repo.config.commands] + ["tree after"]
     report = Report(max(map(len, names)))
     commit = git(repo.root, "rev-parse", "--short", "HEAD").strip()
-    print(f"{repo.branch or 'detached HEAD'} at {commit}, compared with {repo.base}")
+    print(clean(f"{repo.branch or 'detached HEAD'} at {commit}, compared with {repo.base}"))
     for name, check in CHECKS:
         report.add(name, *check(repo))
     if not repo.config.commands:
@@ -552,7 +622,7 @@ def main() -> int:
     try:
         return run(sys.argv[1:])
     except Stop as stop:
-        print(f"ready: {stop}", file=sys.stderr)
+        print(f"ready: {clean(str(stop))}", file=sys.stderr)
         return stop.code
     except KeyboardInterrupt:
         print("ready: interrupted", file=sys.stderr)

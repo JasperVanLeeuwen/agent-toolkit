@@ -58,9 +58,12 @@ repository can call the script from its own hook or CI.
 - **Secrets are searched per commit**, `git log -p` over base..HEAD. A merge is compared with each of
   its parents, and only lines new to all of them count, so its resolution is covered and the merged
   branch's lines are not. Git runs with fixed options (no colour, no external diff or text
-  conversion, unquoted paths), so personal settings do not change the result.
-- **Starting commands.** The program is found with `shutil.which` and started from an argument list.
-  That finds `npm.cmd` on Windows, which a plain list would not. Windows runs `.cmd` files through
+  conversion, no context lines, unquoted paths), so personal settings do not change the result. NUL
+  characters are dropped before matching, so UTF-16 files are covered.
+- **Starting programs.** git and the commands are found by the script itself, in the absolute folders
+  on PATH, and started from an argument list. That finds `npm.cmd` on Windows, which a plain list
+  would not. `shutil.which` and Windows itself look in the current folder first, so a branch could
+  plant a `git.exe` that a reviewer then runs. Windows runs `.cmd` files through
   its command interpreter, so special characters in their arguments may be interpreted; `SKILL.md`
   says to avoid them there. The arguments come only from the repository's file.
 - **Command output goes straight to a file** in the temp folder, not through a pipe, so a leftover
