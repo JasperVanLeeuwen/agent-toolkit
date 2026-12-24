@@ -35,7 +35,9 @@ and SHALL print the version from `pyproject.toml` for `--version` and exit 0.
 
 ### Requirement: Usage errors
 The CLI SHALL treat a missing command, an unknown command or an unknown option as a usage
-error: it prints the problem and a pointer to `--help` on stderr and exits with code 2.
+error: it prints the problem and a pointer to `--help` on stderr and exits with code 2. A usage
+error that already explains every way forward, such as the choice between
+`--migrate-claude-md` and `--keep-claude-md`, SHALL be printed without the pointer.
 
 #### Scenario: Unknown command
 - **WHEN** the user runs `agent-toolkit frobnicate`
@@ -44,6 +46,10 @@ error: it prints the problem and a pointer to `--help` on stderr and exits with 
 #### Scenario: No command
 - **WHEN** the user runs `agent-toolkit` with no arguments
 - **THEN** usage is printed to stderr and the exit code is 2
+
+#### Scenario: Error that explains the choice
+- **WHEN** `install` stops because `CLAUDE.md` has content and no flag says what to do with it
+- **THEN** stderr explains both flags, does not contain "Run `agent-toolkit --help` for usage.", and the exit code is 2
 
 ### Requirement: Exit-code contract
 Every command SHALL exit 0 on success, 1 when a check or validation finds problems, 2 on a
