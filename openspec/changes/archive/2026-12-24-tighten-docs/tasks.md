@@ -7,5 +7,5 @@
 ## 2. Evidence and review
 
 - [x] 2.1 `python -m unittest`, `python agent-toolkit.py validate --strict`, `openspec validate tighten-docs --strict`.
-- [ ] 2.2 Review with `roles/reviewer.md`, together with `add-consumer-walkthrough`; fix the findings.
-- [ ] 2.3 Owner review; archive both and merge when approved.
+- [x] 2.2 Review with `roles/reviewer.md`, together with `add-consumer-walkthrough`; fix the findings.
+- [x] 2.3 Owner review; archive both and merge when approved.
