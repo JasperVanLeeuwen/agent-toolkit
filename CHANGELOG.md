@@ -3,7 +3,9 @@
 Each release lists what was added, changed and removed, and any migration notes
 for consumer repos. Versions follow semantic versioning; consumer repos pin a tag.
 
-## Unreleased
+## v0.5.0 - 2026-12-24
+
+Tested: TBD
 
 ### Added
 
