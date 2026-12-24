@@ -11,6 +11,9 @@ for consumer repos. Versions follow semantic versioning; consumer repos pin a ta
   `AGENTS.md` keeps only this repository's facts above the managed block, and the release steps
   end by upgrading this repository to the new tag. Its `.claude/settings.json` turns the
   `team-workflow` plugin off, so skills do not load twice. Consumers: nothing to do.
+- When `install` stops because `CLAUDE.md` already has content, it no longer adds
+  "Run `agent-toolkit --help` for usage." after the error, which already explains both flags.
+  Migration: none.
 
 ## v0.5.1 - 2026-12-24
 

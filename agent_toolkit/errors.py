@@ -10,9 +10,17 @@ class ToolkitError(Exception):
 
 
 class UsageError(ToolkitError):
-    """Bad command line: exit 2."""
+    """Bad command line: exit 2.
+
+    The CLI adds a pointer to `--help` unless `help_hint` is false, for an error whose message
+    already explains every way forward.
+    """
 
     exit_code = 2
+
+    def __init__(self, message: str, help_hint: bool = True) -> None:
+        super().__init__(message)
+        self.help_hint = help_hint
 
 
 class CheckFailed(ToolkitError):

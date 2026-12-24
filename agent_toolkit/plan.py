@@ -116,7 +116,8 @@ def _claude_md(current: str | None, options: PlanOptions) -> tuple[str | None, s
         f"  --migrate-claude-md  move its content into {AGENTS_MD} (above the managed block) "
         f"and make {CLAUDE_MD} just `{CLAUDE_IMPORT}`\n"
         f"  --keep-claude-md     keep its content and add `{CLAUDE_IMPORT}` as the first line\n"
-        "Nothing was changed."
+        "Nothing was changed.",
+        help_hint=False,
     )
 
 

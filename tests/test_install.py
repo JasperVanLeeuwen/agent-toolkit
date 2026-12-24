@@ -221,6 +221,7 @@ class ClaudeMd(ConsumerCase):
         before = self.snapshot(root)
         _, err = self.install(root, expect=2)
         self.assertIn("--migrate-claude-md", err)
+        self.assertNotIn("Run `agent-toolkit --help` for usage.", err)
         self.assertEqual(self.snapshot(root), before)
 
     def test_migrate(self):

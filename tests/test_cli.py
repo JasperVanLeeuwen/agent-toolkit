@@ -57,6 +57,20 @@ class UsageErrors(unittest.TestCase):
         self.assertIn('unknown command "frobnicate"', io.err())
         self.assertIn("--help", io.err())
 
+    HINT = "Run `agent-toolkit --help` for usage."
+
+    def test_usage_error_gets_the_help_pointer(self):
+        io = CapturedIo()
+        self.assertEqual(run(["boom"], io, commands=raising(UsageError("bad flag"))), 2)
+        self.assertIn(self.HINT, io.err())
+
+    def test_usage_error_without_help_hint_has_no_pointer(self):
+        io = CapturedIo()
+        error = UsageError("pick --this or --that", help_hint=False)
+        self.assertEqual(run(["boom"], io, commands=raising(error)), 2)
+        self.assertIn("pick --this or --that", io.err())
+        self.assertNotIn(self.HINT, io.err())
+
 
 class ExitCodes(unittest.TestCase):
     def test_typed_errors_map_to_exit_codes_without_traceback(self):
