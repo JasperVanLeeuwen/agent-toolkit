@@ -70,6 +70,15 @@ class Readme(unittest.TestCase):
         for command in ("upgrade", "check"):
             self.assertIn(f"`{command}", workflow)
 
+    def test_workflow_has_the_owner_review_between_review_and_merge(self):
+        rows = [line.split("|")[1].strip() for line in self.sections.get("Workflow", "").splitlines()
+                if line.startswith("| ") and not line.startswith("| ---")]
+        self.assertIn("Owner review", rows)
+        self.assertEqual(rows.index("Owner review"), rows.index("Review") + 1)
+        self.assertEqual(rows.index("Merge"), rows.index("Owner review") + 1)
+        row = next(line for line in self.sections["Workflow"].splitlines() if line.startswith("| Owner review"))
+        self.assertIn("`workflow`", row)
+
     def test_workflow_gives_the_working_steps(self):
         workflow = self.sections.get("Workflow", "")
         self.assertIn("worktree", workflow)
