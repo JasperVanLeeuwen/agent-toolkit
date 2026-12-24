@@ -70,6 +70,17 @@ class Readme(unittest.TestCase):
         for command in ("upgrade", "check"):
             self.assertIn(f"`{command}", workflow)
 
+    def test_workflow_says_what_the_owner_does(self):
+        part = self.sections.get("Workflow", "").split("**What you do.**", 1)
+        self.assertEqual(len(part), 2, "the Workflow section has a **What you do.** part")
+        text = " ".join(part[1].split("**When something needs to change.**", 1)[0].split())
+        for pattern in (r"(?i)once per repository", r"(?i)once per clone", r"(?i)approve the plan",
+                        r"(?i)new dependency, a push, a delete or a publish", r"(?i)owner review",
+                        r"(?i)also the request to merge", r"merge when the review passes",
+                        r"(?i)`check` fails on a push", r"`upgrade <ref>`"):
+            with self.subTest(pattern=pattern):
+                self.assertRegex(text, pattern)
+
     def test_workflow_has_the_owner_review_between_review_and_merge(self):
         rows = [line.split("|")[1].strip() for line in self.sections.get("Workflow", "").splitlines()
                 if line.startswith("| ") and not line.startswith("| ---")]

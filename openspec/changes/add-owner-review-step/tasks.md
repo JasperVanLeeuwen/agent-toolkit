@@ -10,6 +10,7 @@
 - [x] 2.3 `README.md`: the "Owner review" row.
 - [x] 2.4 `AGENTS.md` (How to work, step 5): the owner review for this repository.
 - [x] 2.5 `CHANGELOG.md` (Unreleased, Changed; migration: none) and `docs/roadmap.md` row.
+- [x] 2.6 `README.md`: the "What you do" part of the Workflow section, with its test in `tests/test_release.py`.
 
 ## 3. Evidence and review
 

@@ -18,6 +18,9 @@ looked at the result.
   wait for, so the owner is not asked twice.
 - `docs/migrating.md`: the fragment table's `workflow` row.
 - README Workflow table: an "Owner review" row between Review and Merge.
+- README Workflow section: a "What you do" part listing the owner's interactions (once per
+  repository, once per clone, for each piece of work, and now and then), since the agent takes the
+  other steps by itself.
 - This repository's own `AGENTS.md` (How to work, step 5): the same owner review before merging a
   worktree branch or archiving a change.
 - Changelog line and roadmap row.
@@ -32,7 +35,7 @@ None.
 
 - `seed-content`: the workflow fragment adds the owner review; the Superpowers fragment's finishing
   steps include it.
-- `toolkit-docs`: the README Workflow section names the owner review.
+- `toolkit-docs`: the README Workflow section names the owner review and says what the owner does.
 
 ## Impact
 
