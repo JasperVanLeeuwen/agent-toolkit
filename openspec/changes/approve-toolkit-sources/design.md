@@ -50,7 +50,8 @@ a source the user did not choose. The normal case needs no new step.
 - **"Inside the repository"** means below the nearest parent folder that holds `.git`, or below the
   current folder when there is none. It is tested on the path as written, before links are
   followed and one folder at a time, and again on the resolved path. Git also tries `<folder>.git`,
-  so that name is tested too. `file://` is refused, so that it is no way around this.
+  so that name is tested too. `..` after a folder name is refused: past a
+  link it means another folder than it seems to. `file://` is refused, so that it is no way around this.
 - **The started copy's folder gets no automatic approval.** It would let a manifest that guesses
   `../agent-toolkit` pin any branch of the user's clone. Maintainers approve their clone once.
 - **Without a readable template, no source is approved automatically.** Such a copy (`pipx`, `uvx`)
@@ -85,7 +86,8 @@ a source the user did not choose. The normal case needs no new step.
   `. _ : / \ @ ~ + -`, and no backslashes that Git Bash would change. Spaces are allowed only in a
   folder that exists, which a branch cannot create outside the repository. Otherwise the source is
   shown escaped and the command has `<source>`.
-- Other errors and `check` problems escape terminal codes, since they repeat the manifest and lock.
+- A manifest or lock with control or invisible characters is refused, since other messages repeat it.
+  Errors and `check` problems escape them as well.
 - **Exit code 2**, a usage error: the way forward is in the message, so no `--help` pointer.
 
 **A module of its own**, `agent_toolkit/approval.py`, because the rule must be easy to review.

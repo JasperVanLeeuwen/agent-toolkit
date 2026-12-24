@@ -46,6 +46,18 @@ def load_manifest(path: Path) -> Manifest:
     return parse_manifest(path.read_text(encoding="utf-8"), path)
 
 
+def refuse_control_characters(data, path) -> None:
+    """Refuses JSON whose text could clear the terminal or add lines of its own to the output."""
+    if isinstance(data, str):
+        if not data.isprintable():
+            raise UsageError(f"{path} holds control characters or invisible ones in a name or value; remove them")
+    elif isinstance(data, (dict, list)):
+        for item in data:
+            refuse_control_characters(item, path)
+            if isinstance(data, dict):
+                refuse_control_characters(data[item], path)
+
+
 def parse_manifest(text: str, path) -> Manifest:
     """The manifest in `text`; `path` only names it in errors."""
     try:
@@ -54,6 +66,7 @@ def parse_manifest(text: str, path) -> Manifest:
         raise UsageError(f"{path} is not valid JSON: {error.msg} (line {error.lineno})") from None
     if not isinstance(data, dict):
         raise UsageError(f"{path} must be a JSON object")
+    refuse_control_characters(data, path)
     for key in data:
         if key not in KEYS:
             raise UsageError(f'{path}: unknown key "{key}"; allowed keys are {", ".join(KEYS)}')
@@ -118,6 +131,7 @@ def load_lock(path: Path) -> Lock | None:
         data = json.loads(path.read_text(encoding="utf-8"))
     except (json.JSONDecodeError, UnicodeDecodeError):
         raise UsageError(problem) from None
+    refuse_control_characters(data, path)
     try:
         lock = Lock(
             source=data["source"],

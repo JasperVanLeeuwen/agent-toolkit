@@ -58,7 +58,8 @@ configuration SHALL NOT approve a source, and an error from git SHALL count as n
 ### Requirement: Sources inside the repository are refused
 A source that is a folder inside the repository SHALL be refused even when it is approved. Inside
 means below the nearest parent of the current folder that holds `.git`, or below the current folder
-when there is none. A `file://` source SHALL be refused with the advice to name the folder.
+when there is none. A `file://` source SHALL be refused with the advice to name the folder, and
+so SHALL a folder source with `..` after a folder name.
 
 #### Scenario: Toolkit committed on the branch
 - **WHEN** the manifest names `./tools/toolkit`
@@ -126,11 +127,12 @@ be left out of the command.
 - **THEN** the message does not hold that sentence
 
 ### Requirement: Repository text cannot control the terminal
-Errors and `check` problems SHALL show terminal codes and invisible characters escaped.
+A manifest or lock with control characters or invisible characters in a name or value SHALL be refused
+with exit code 2, without repeating them. Errors and `check` problems SHALL show such characters escaped.
 
-#### Scenario: Terminal code in the manifest
-- **WHEN** the manifest's source holds an escape character and `check` reports it
-- **THEN** the output holds `\x1b` as text and no escape character
+#### Scenario: Terminal code or line break in the manifest
+- **WHEN** the manifest's source holds an escape character or a line break
+- **THEN** `check`, `install` and `upgrade` exit 2 and the output does not hold the value
 
 ### Requirement: The manifest and lock are not read through links
 `check`, `install` and `upgrade` SHALL refuse, with exit code 2 and before opening it, a manifest or

@@ -46,13 +46,15 @@ for consumer repos. Versions follow semantic versioning; consumer repos pin a ta
     exact command. A copy whose own template names that source needs no approval.
   - With `AGENT_TOOLKIT_CACHE` or `--cache-dir` inside the repository, as some CI jobs have: move the
     cache outside the checkout.
-  - With a `file://` source: write the folder's path instead.
+  - With a `file://` source: write the folder's path instead. Write a folder without `..` after
+    a folder name (`../toolkit` is fine, `../x/../toolkit` is not).
   - With a link for `.agents`, the manifest or the lock: replace it with the real folder or file.
   - `vendor` follows the same rules for the cache folder and for commits: vendor a commit that a branch
     or tag of the source contains.
   This does not make it safe to work on a branch you do not trust: its tests and hooks are its
   author's code too.
-- Error messages and `check` show terminal codes from the manifest and lock as text.
+- A manifest or lock with control or invisible characters in a name or value is refused, and error
+  messages show such characters escaped. Migration: remove them.
 
 ## v0.6.0 - 2026-12-24
 

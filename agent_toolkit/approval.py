@@ -7,6 +7,7 @@ the user's own git configuration. This module only decides; `source.py` runs git
 
 from __future__ import annotations
 
+import itertools
 import json
 import os
 import re
@@ -112,11 +113,17 @@ def _is_link(path: Path) -> bool:
 def never_approved(source: str, consumer_root: Path) -> str | None:
     """Why this source is refused whatever the user approved, or None."""
     if source.strip().lower().startswith("file://"):
-        return f"the toolkit source {shown(source)} is a file:// address; name the folder itself instead"
+        return f"the toolkit source \"{shown(source)}\" is a file:// address; name the folder itself instead"
+    if not is_folder(source):
+        return None
+    parts = [part for part in re.split(r"[\\/]+", source) if part != "."]
+    if ".." in list(itertools.dropwhile(lambda part: part == "..", parts)):  # past a link, not what it seems
+        return f"the toolkit source \"{shown(source)}\" has \"..\" after a folder name; write the path without it"
     repository = repository_root(consumer_root)
     # git tries "<folder>.git" as well, so a repository in such a folder must not pass as "<folder>".
-    if is_folder(source) and any(is_inside(consumer_root / name, repository) for name in (source, source + ".git")):
-        return (f"the toolkit source {shown(source)} is inside this repository, where any branch can change it, "
+    if (is_inside(consumer_root / source, repository)
+            or is_inside(Path(absolute_source(source, consumer_root) + ".git"), repository)):
+        return (f"the toolkit source \"{shown(source)}\" is inside this repository, where any branch can change it, "
                 "so it cannot be approved; use a toolkit outside the repository")
     return None
 
@@ -147,22 +154,28 @@ def approved_from_the_start(location: str, toolkit_root: Path) -> bool:
 # -- telling the user ------------------------------------------------------------------------
 
 
-def shown(source: str) -> str:
+def shown(source: str, allowed: str = "") -> str:
     """The source, with every character that a shell or a terminal could act on escaped, and cut short.
 
-    Spaces too, so that an address cannot hold sentences for an agent. A folder that exists keeps them:
-    a branch cannot create one outside the repository.
+    Spaces too, unless `allowed`, so that it cannot hold sentences for an agent.
     """
-    spaces = " " if is_folder(source) and Path(source).is_dir() else ""
-    text = "".join(c if c in spaces or not UNSAFE.match(c) else escaped(c) for c in source[:MAX_SHOWN])
+    text = "".join(c if c in allowed or not UNSAFE.match(c) else escaped(c) for c in source[:MAX_SHOWN])
     return text + ("..." if len(source) > MAX_SHOWN else "")
+
+
+def _allowed(location: str) -> str:
+    """Spaces for a folder that exists: a branch cannot create one outside the repository.
+
+    Only for a location that never_approved() let through, or this would follow the branch's links.
+    """
+    return " " if is_folder(location) and Path(location).is_dir() else ""
 
 
 def how_to_approve(location: str) -> str:
     # sh turns two backslashes into one, and reads one before a quote as part of the text. Git Bash
     # also turns a leading // into /.
     changed_by_sh = "\\\\" in location or location.endswith("\\") or is_network_path(location)
-    if shown(location) != location or changed_by_sh:
+    if shown(location, _allowed(location)) != location or changed_by_sh:
         return f'    {APPROVE} "<source>"\nwith <source> replaced by that source, quoted for your shell.'
     return f'    {APPROVE} "{location}"'
 
@@ -171,6 +184,6 @@ def refusal(location: str) -> str:
     return ("the toolkit source is not approved, so nothing was fetched. Its code would run with your permissions.\n"
             "An agent must not approve it by itself: ask the person you work for.\n"
             "The source, as this repository gives it:\n"
-            f'    "{shown(location)}"\n'
+            f'    "{shown(location, _allowed(location))}"\n'
             "If you trust it, approve it once on this machine:\n"
             f"{how_to_approve(location)}")
