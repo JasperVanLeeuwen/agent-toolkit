@@ -3,6 +3,15 @@
 Each release lists what was added, changed and removed, and any migration notes
 for consumer repos. Versions follow semantic versioning; consumer repos pin a tag.
 
+## Unreleased
+
+### Security
+
+- A `source` that starts with `-` is refused, in the manifest and before any git call, and `git
+  clone` and `git fetch` get `--` before the source. A tracked manifest or lock with a source
+  such as `--upload-pack=<cmd>://x` could otherwise have reached git as an option. No
+  migration: no valid git URL or path starts with `-`.
+
 ## v0.4.0 - 2026-12-23
 
 Tested: Windows 11 with Python 3.14 and 3.13; Linux (Docker) with Python 3.11 and 3.14.

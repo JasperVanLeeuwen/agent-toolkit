@@ -100,13 +100,15 @@ def absolute_source(source: str, consumer_root: Path) -> str:
 
 def _bare_repo(cache: Path, source: str) -> tuple[Path, bool]:
     """The bare repo for `source`, cloning it first if needed. Returns (path, freshly cloned)."""
+    if source.startswith("-"):  # every fetch passes here; the lock's source is checked too
+        raise UsageError(f'toolkit source "{source}" must not start with "-": git would read it as an option')
     bare = cache / "repos" / (hashlib.sha256(source.encode("utf-8")).hexdigest()[:16] + ".git")
     if (bare / "HEAD").is_file():
         return bare, False
     bare.parent.mkdir(parents=True, exist_ok=True)
     temporary = bare.with_name(f".tmp-{uuid.uuid4().hex}.git")
     try:
-        git("clone", "--bare", "--quiet", source, temporary)
+        git("clone", "--bare", "--quiet", "--", source, temporary)
     except ToolkitEnvironmentError as error:
         remove_tree(temporary)
         raise ToolkitEnvironmentError(f"could not fetch the toolkit from {source}: {error}") from None
@@ -120,7 +122,7 @@ def _bare_repo(cache: Path, source: str) -> tuple[Path, bool]:
 
 def _fetch(bare: Path, source: str) -> None:
     try:
-        git("-C", bare, "fetch", "--quiet", "--prune", "--force", source,
+        git("-C", bare, "fetch", "--quiet", "--prune", "--force", "--", source,
             "+refs/heads/*:refs/heads/*", "+refs/tags/*:refs/tags/*")
     except ToolkitEnvironmentError as error:
         raise ToolkitEnvironmentError(f"could not fetch the toolkit from {source}: {error}") from None

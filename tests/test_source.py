@@ -67,6 +67,36 @@ class Fetching(TreeCase):
         with self.assertRaises(UsageError):
             self.open("--upload-pack=evil")
 
+    def test_source_that_looks_like_an_option_never_reaches_git(self):
+        import subprocess
+        real = subprocess.run
+        calls = []
+        def record(argv, *args, **kwargs):
+            calls.append(argv)
+            return real(argv, *args, **kwargs)
+        with mock.patch("agent_toolkit.source.subprocess.run", side_effect=record):
+            with self.assertRaisesRegex(UsageError, r"must not start with"):
+                self.open("v1.0.0", source="--upload-pack=touch x://host/repo")
+        self.assertEqual(calls, [])
+
+    def test_source_follows_a_double_dash_in_clone_and_fetch(self):
+        import subprocess
+        real = subprocess.run
+        calls = []
+        def record(argv, *args, **kwargs):
+            calls.append(list(map(str, argv)))
+            return real(argv, *args, **kwargs)
+        source = str(self.repo.path)
+        with mock.patch("agent_toolkit.source.subprocess.run", side_effect=record):
+            self.open("main")  # clones
+            self.open("main")  # fetches the branch
+        used = [argv for argv in calls if source in argv and ("clone" in argv or "fetch" in argv)]
+        self.assertTrue(any("clone" in argv for argv in used), calls)
+        self.assertTrue(any("fetch" in argv for argv in used), calls)
+        for argv in used:
+            with self.subTest(argv=argv):
+                self.assertEqual(argv[argv.index(source) - 1], "--")
+
     def test_cached_tag_works_offline(self):
         self.open("v1.0.0")
         shutil.rmtree(self.repo.path, ignore_errors=True)
