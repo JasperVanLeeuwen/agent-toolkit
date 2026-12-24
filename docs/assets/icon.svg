@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 4 240 240" role="img">
+  <title>agent-toolkit</title>
+  <style>svg{color:#211c1f}@media(prefers-color-scheme:dark){svg{color:#ffffff}}</style>
+  <mask id="face" maskUnits="userSpaceOnUse" x="0" y="0" width="240" height="240">
+    <rect width="240" height="240" fill="white"/>
+    <rect x="54" y="102" width="28" height="56" rx="14"/>
+    <path d="M134 132l18 18 30-38" fill="none" stroke="black" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/>
+  </mask>
+  <path d="M80 80V56a24 24 0 0 1 24-24h32a24 24 0 0 1 24 24V80" fill="none" stroke="currentColor" stroke-width="26"/>
+  <rect x="16" y="68" width="208" height="148" rx="34" fill="currentColor" mask="url(#face)"/>
+</svg>

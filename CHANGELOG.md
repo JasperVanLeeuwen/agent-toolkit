@@ -24,6 +24,7 @@ for consumer repos. Versions follow semantic versioning; consumer repos pin a ta
   shows you the result.
   Migration: to use it, add `bigfoot` to `skills` in `.agents/toolkit.json` and run `install`. Nothing
   changes for work where nobody asks for it.
+- A logo, in `docs/assets/`, shown at the top of the README. Consumers: nothing to do.
 
 ### Changed
 
