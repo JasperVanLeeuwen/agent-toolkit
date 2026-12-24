@@ -54,6 +54,7 @@ Last updated: 2026-12-24.
 | `v0.5.0` | 2026-12-24 | Option-like toolkit sources refused; Superpowers pinned by commit (Claude Code v2.1.324 or later); recommended-only settings snippet; docs for upgrades, the pre-push hook and worktree place; README Workflow section |
 | `v0.5.1` | 2026-12-24 | Owner review after the code review (`workflow`, `superpowers`, README, this repository's `AGENTS.md`); README Workflow section says what the owner does; consumer walkthrough (`docs/using-the-toolkit.md`); docs pass |
 | `v0.6.0` | 2026-12-24 | `vendor record` and a hash per vendored file, checked by `validate`; `--migrate-claude-md` tidies the old file's headings; no redundant `--help` line after the `CLAUDE.md` refusal |
+| `v0.7.0` | 2026-12-24 | `check`, `install` and `upgrade` run only toolkit sources the user approved; git is never started from the current folder; the `ready` and `bigfoot` skills; a logo |
 
 ## Still to do
 
