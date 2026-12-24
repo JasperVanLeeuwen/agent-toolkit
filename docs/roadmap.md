@@ -1,7 +1,7 @@
 # Roadmap
 
-What is done, what is left, and the known gaps. Each numbered item below becomes one
-OpenSpec change in its own worktree (see `AGENTS.md`). Update this file when a change is merged.
+What is done, what is left, and the known gaps. Each item under "Still to do" becomes one OpenSpec
+change in its own worktree (see `AGENTS.md`). Update this file when a change is merged.
 
 Last updated: 2026-12-24.
 
