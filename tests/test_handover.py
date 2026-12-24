@@ -1,4 +1,6 @@
+import os
 import shutil
+import sys
 import unittest
 
 from tests.consumer import TOOLKIT_V1, ConsumerCase
@@ -35,6 +37,32 @@ class Handover(ConsumerCase):
         code, out, err = self.run_cli(root, "check")
         self.assertEqual(code, 0, out + err)
         self.assertIn("pinned-code-ran", out)
+
+    def older_release(self):
+        """A consumer with a planted git, pinned to a release that starts git by name, as v0.6.0 does."""
+        launcher = "import subprocess, sys\nsys.exit(subprocess.run(['git', '--version']).returncode)\n"
+        self.toolkit.commit({"agent-toolkit.py": launcher}, tag="v1.1.0")
+        root = self.consumer(ref="v1.1.0")
+        self.plant_git(root)
+        return root
+
+    def assertRealGitRan(self, result):
+        self.assertIn("handing over", result.stdout, result.stderr)
+        self.assertIn("git version", result.stdout, result.stderr)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    @unittest.skipUnless(sys.platform == "win32", "only Windows looks in the current folder first")
+    def test_planted_git_does_not_run_in_an_older_release(self):
+        self.assertRealGitRan(self.launch(self.older_release(), "install"))
+
+    def test_relative_folders_on_path_do_not_reach_an_older_release(self):
+        root = self.older_release()
+        (root / "bin").mkdir()
+        self.plant_git(root / "bin")
+        for entry in (".", "", "bin"):
+            with self.subTest(entry=entry):
+                path = entry + os.pathsep + os.environ["PATH"]
+                self.assertRealGitRan(self.launch(root, "install", PATH=path))
 
     def test_child_exit_code_and_errors_pass_through(self):
         root = self.consumer({".claude/skills/c4-architecture/SKILL.md": "hand copy\n"})
