@@ -34,6 +34,7 @@ Last updated: 2026-12-24.
 | `add-consumer-walkthrough` | `docs/using-the-toolkit.md`: what install puts in a repository, one piece of work step by step with who does what, keeping the setup honest, taking a release |
 | `tighten-docs` | Docs pass before v0.5.1: shorter wording, no rule changed; Claude notes use `<tag>` in their examples |
 | `dogfood-toolkit` | This repository installs its own toolkit (`v0.5.1`): manifest pinned to a release tag (checked by a test), `check` in the evidence step, `AGENTS.md` without copies of the managed rules, an upgrade step after each release, the `team-workflow` plugin turned off in `.claude/settings.json` |
+| `drop-redundant-usage-hint` | The `CLAUDE.md` refusal in `install` is printed without the redundant pointer to `--help`; a usage error can now say it needs none |
 
 ## Releases
 
@@ -67,5 +68,3 @@ Nothing is planned. The known gaps below are the candidates for the next changes
   `adapters/gemini/README.md`.
 - **No plugin icon.** `claude plugin validate .` warns that the plugin has no icon; it matters only
   if the plugin is submitted to the plugin directory.
-- **Cosmetic:** the `CLAUDE.md` usage error during `install` prints a redundant
-  "Run `agent-toolkit --help` for usage." line.

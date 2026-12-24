@@ -103,7 +103,7 @@ def run(argv: list[str], io, commands: Mapping[str, Command] | None = None) -> i
     except ToolkitError as error:
         _flush(io.stdout)  # so a command's report comes out before the failure line
         io.stderr.write(f"agent-toolkit: {error}\n")
-        if isinstance(error, UsageError) and "--help" not in str(error):
+        if isinstance(error, UsageError) and error.help_hint and "--help" not in str(error):
             io.stderr.write("Run `agent-toolkit --help` for usage.\n")
         return error.exit_code
     except Exception:  # anything else is a bug in the toolkit
