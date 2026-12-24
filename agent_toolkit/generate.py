@@ -3,7 +3,7 @@
 Rules (openspec/specs/claude-plugin): the repository root is the plugin root, so skills come
 from the default `skills/` scan and every role brief is listed as an agent. Settings come from
 `[tool.agent-toolkit.claude]` and `[project]` in pyproject.toml; its `recommended-plugins`
-entries add plugins from other GitHub marketplaces, each pinned to a ref, to the settings
+entries add plugins from other GitHub marketplaces, each pinned to a commit, to the settings
 snippet. `render()` is pure and shared with `validate`, which fails when the files on disk
 differ from it.
 """
@@ -66,7 +66,7 @@ def _reserved(name: str) -> bool:
 
 def recommended_plugins(pyproject: dict, own_marketplace: str) -> list[dict[str, str]]:
     """The checked `recommended-plugins` entries, in order: plugins from other GitHub marketplaces,
-    each pinned to a ref, that the settings snippet enables next to the toolkit's own plugin."""
+    each pinned to a commit, that the settings snippet enables next to the toolkit's own plugin."""
     table = pyproject.get("tool", {}).get("agent-toolkit", {}).get("claude", {})
     entries = table.get(RECOMMENDED, [])
     shape = (f'{TABLE} "{RECOMMENDED}" must be an array of tables, each with the string keys '

@@ -12,7 +12,9 @@ for consumer repos. Versions follow semantic versioning; consumer repos pin a ta
   full commit SHA as each recommended plugin's `ref`.
   Migration: a marketplace pinned to a commit needs Claude Code v2.1.324 or later on every
   machine. Update Claude Code, then paste the new `superpowers-dev` entry into
-  `.claude/settings.json`.
+  `.claude/settings.json`. A machine that already registered `superpowers-dev` at the tag keeps
+  that registration: run `claude plugin marketplace remove superpowers-dev` (this uninstalls its
+  plugins) and register it again at the commit, as `adapters/claude/README.md` shows.
 
 ## v0.4.0 - 2026-12-23
 
