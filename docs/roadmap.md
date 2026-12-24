@@ -1,7 +1,7 @@
 # Roadmap
 
-What is done, what is left, and the known gaps. Each numbered item below becomes one
-OpenSpec change in its own worktree (see `AGENTS.md`). Update this file when a change is merged.
+What is done, what is left, and the known gaps. Each item under "Still to do" becomes one OpenSpec
+change in its own worktree (see `AGENTS.md`). Update this file when a change is merged.
 
 Last updated: 2026-12-24.
 
@@ -24,6 +24,7 @@ Last updated: 2026-12-24.
 | `add-plan-and-security-reviewer-roles` | `plan-reviewer` and `security-reviewer` role briefs, selected by the template and listed in the Claude plugin; `workflow` says when to use each |
 | `add-pre-push-hook-template` | `templates/consumer/hooks/pre-push`: runs `check` before every push and refuses it on failure; install steps in the README and the guide |
 | `rename-repository` | The repository is `JasperVanLeeuwen/agent-toolkit`: template `source`, Claude settings snippet, README, guide and pilot prompt; a test keeps the old name out of current files |
+| Pilot migration | Done in the pilot repository with `docs/pilot-migration-prompt.md`, outside this repository. Its feedback from upgrading from `v0.3.0` to `v0.4.0` became `reject-option-like-sources`, `pin-superpowers-by-commit`, `add-recommended-only-snippet` and `clarify-upgrade-and-hook-docs` |
 | `reject-option-like-sources` | A `source` starting with `-` is refused (manifest and git layer); `--` before the source in `clone` and `fetch` |
 | `pin-superpowers-by-commit` | The settings snippet pins Superpowers to the commit of `v7.1.0`; `generate` requires a full SHA for recommended plugins; the Claude notes state Claude Code v2.1.324 or later |
 | `add-recommended-only-snippet` | Generated `adapters/claude/settings-recommended.json` (recommended plugins only) for repositories that install the toolkit; the notes say which snippet to paste |
@@ -46,11 +47,7 @@ Last updated: 2026-12-24.
 
 ## Still to do
 
-### 1. Run the pilot migration
-
-- The owner pastes `docs/pilot-migration-prompt.md` into an agent session in the pilot
-  repository. The work happens there, as an OpenSpec change in a worktree, never from this
-  repository. Lessons from it come back here as toolkit changes.
+Nothing is planned. The known gaps below are the candidates for the next changes.
 
 ## Known gaps
 
