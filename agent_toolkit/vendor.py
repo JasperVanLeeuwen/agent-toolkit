@@ -1,8 +1,9 @@
-"""`vendor add` and `vendor update`: bring third-party content in and refresh it.
+"""`vendor add`, `vendor update` and `vendor record`: bring third-party content in, refresh it,
+and record a deliberate local change.
 
 Rules (openspec/specs/vendored-content): the vendored folder is replaced with the files under
 the upstream subpath at the resolved commit, plus the upstream root license file when the
-subpath has none; `vendor/vendor.json` records the full commit ID. Everything is checked and
+subpath has none; `vendor/vendor.json` records the full commit ID and a hash of every file. Everything is checked and
 compared in memory first, so a refusal or a dry run writes nothing.
 """
 
@@ -18,18 +19,19 @@ from agent_toolkit.errors import CheckFailed, UsageError
 from agent_toolkit.licenses import first_line, is_license_name, license_files
 from agent_toolkit.names import is_valid_name
 from agent_toolkit.source import SNAPSHOT_MARKER, absolute_source, cache_dir, resolve, snapshot
-from agent_toolkit.textfiles import is_text, normalize
+from agent_toolkit.textfiles import content_hash, folder_hashes, hash_changes, is_text, normalize
 from agent_toolkit.toolkit_root import load_toolkit_pyproject
 
-SUMMARY = "Vendor third-party content: `vendor add` brings it in, `vendor update` refreshes it."
+SUMMARY = "Vendor third-party content: `vendor add` brings it in, `vendor update` refreshes it, `vendor record` records a local change."
 
 VENDOR_JSON = "vendor/vendor.json"
-SUBCOMMANDS = ("add", "update")
+SUBCOMMANDS = ("add", "update", "record")
 USAGE = (
-    "usage: agent-toolkit vendor add|update ...\n\n"
+    "usage: agent-toolkit vendor add|update|record ...\n\n"
     "  add     Vendor a folder from another git repository.\n"
-    "  update  Refresh a vendored entry to another upstream commit.\n\n"
-    "Run `agent-toolkit vendor add --help` or `agent-toolkit vendor update --help` for the options.\n"
+    "  update  Refresh a vendored entry to another upstream commit.\n"
+    "  record  Record the files of an entry after a change listed in localChanges.\n\n"
+    "Run `agent-toolkit vendor <command> --help` for the options.\n"
 )
 
 
@@ -60,6 +62,14 @@ def find_entry(data: dict, name: str) -> dict | None:
         if isinstance(entry, dict) and entry.get("name") == name:
             return entry
     return None
+
+
+def require_entry(data: dict, name: str) -> dict:
+    entry = find_entry(data, name)
+    if entry is None:
+        names = ", ".join(sorted(e.get("name", "?") for e in data["vendored"] if isinstance(e, dict)))
+        raise UsageError(f'"{name}" is not vendored (vendored: {names or "nothing yet"})')
+    return entry
 
 
 def entry_field(entry: dict, key: str, default: str | None = None) -> str:
@@ -137,6 +147,10 @@ def fetch_upstream(ctx, cache: Path, root: Path, source: str, subpath: str, ref:
 
 
 # -- comparing and writing -------------------------------------------------------------------
+
+
+def upstream_hashes(upstream: Upstream) -> dict[str, str]:
+    return {path: content_hash(data) for path, data in sorted(upstream.files.items())}
 
 
 def changes(current: dict[str, bytes], new: dict[str, bytes]) -> list[tuple[str, str]]:
@@ -233,6 +247,18 @@ def _update_parser() -> ArgumentParser:
     return parser
 
 
+def _record_parser() -> ArgumentParser:
+    parser = ArgumentParser(
+        "agent-toolkit vendor record",
+        "Record the files of a vendored entry as they are now, after a change listed in localChanges.",
+    )
+    parser.add_argument("name", help="Name of the vendored entry.")
+    return parser
+
+
+PARSERS = {"add": _add_parser, "update": _update_parser, "record": _record_parser}
+
+
 def run_add(ctx, args) -> int:
     root = ctx.cwd
     load_toolkit_pyproject(root)
@@ -261,6 +287,7 @@ def run_add(ctx, args) -> int:
             "commit": upstream.commit,
             "license": args.license,
             "localChanges": [],
+            "files": upstream_hashes(upstream),
         })
         write_vendor_json(root, data)
     finish(ctx, args.dry_run, diff)
@@ -271,10 +298,7 @@ def run_update(ctx, args) -> int:
     root = ctx.cwd
     load_toolkit_pyproject(root)
     data = load_vendor_json(root, required=True)
-    entry = find_entry(data, args.name)
-    if entry is None:
-        names = ", ".join(sorted(e.get("name", "?") for e in data["vendored"] if isinstance(e, dict)))
-        raise UsageError(f'"{args.name}" is not vendored (vendored: {names or "nothing yet"})')
+    entry = require_entry(data, args.name)
     local_changes = entry.get("localChanges") or []
     if local_changes and not args.force:
         listed = "".join(f"\n  - {change}" for change in local_changes)
@@ -292,7 +316,7 @@ def run_update(ctx, args) -> int:
     current = read_files(folder) if folder.is_dir() else {}
     diff = changes(current, upstream.files)
     old = entry.get("commit") if isinstance(entry.get("commit"), str) else "?"
-    if not diff and old == upstream.commit and not local_changes:
+    if not diff and old == upstream.commit and not local_changes and entry.get("files") == upstream_hashes(upstream):
         ctx.stdout.write(f"vendor: {args.name} is already at {upstream.commit[:7]}; nothing to change\n")
         return 0
     ctx.stdout.write(f"vendor: {args.name} {old[:7]} -> {upstream.commit[:7]} from {source} ({subpath})\n")
@@ -304,8 +328,37 @@ def run_update(ctx, args) -> int:
         write(folder, upstream, diff)
         entry["commit"] = upstream.commit
         entry["localChanges"] = []
+        entry["files"] = upstream_hashes(upstream)
         write_vendor_json(root, data)
     finish(ctx, args.dry_run, diff)
+    return 0
+
+
+def run_record(ctx, args) -> int:
+    root = ctx.cwd
+    load_toolkit_pyproject(root)
+    data = load_vendor_json(root, required=True)
+    entry = require_entry(data, args.name)
+    local_path = entry_field(entry, "path")
+    folder = local_folder(root, local_path)
+    if not folder.is_dir():
+        raise UsageError(f"{local_path} is not a folder; restore it with `vendor update {args.name} --commit <commit>`")
+    recorded = entry.get("files") if isinstance(entry.get("files"), dict) else {}
+    current = folder_hashes(folder)
+    diff = hash_changes(recorded, current)
+    if not diff:
+        ctx.stdout.write(f"vendor: {args.name} matches its recorded files; nothing to record\n")
+        return 0
+    listed = "".join(f"\n  {kind} {local_path}/{relative}" for kind, relative in diff)
+    if not entry.get("localChanges"):
+        raise CheckFailed(
+            f'"{args.name}" differs from its recorded files, and localChanges is empty:{listed}\n'
+            f'List the change in localChanges in {VENDOR_JSON} first, or undo it with '
+            f'`vendor update {args.name} --commit {entry.get("commit", "<commit>")}`. Nothing was changed.'
+        )
+    entry["files"] = current
+    write_vendor_json(root, data)
+    ctx.stdout.write(f"vendor: recorded the files of {args.name}:{listed}\n")
     return 0
 
 
@@ -316,10 +369,9 @@ def run(ctx) -> int | None:
         return 0
     if not argv or argv[0] not in SUBCOMMANDS:
         found = f'unknown vendor command "{argv[0]}"' if argv else "vendor needs a command"
-        raise UsageError(f"{found}; use `vendor add` or `vendor update`")
+        raise UsageError(f"{found}; use `vendor add`, `vendor update` or `vendor record`")
     command, rest = argv[0], argv[1:]
-    parser = _add_parser() if command == "add" else _update_parser()
-    args = parse(parser, replace(ctx, argv=rest))
+    args = parse(PARSERS[command](), replace(ctx, argv=rest))
     if args is None:
         return 0
-    return run_add(ctx, args) if command == "add" else run_update(ctx, args)
+    return {"add": run_add, "update": run_update, "record": run_record}[command](ctx, args)

@@ -29,6 +29,7 @@ from agent_toolkit.manifest import effective_selections, load_manifest
 from agent_toolkit.markdown_links import find_links, is_relative_target, link_path
 from agent_toolkit.names import is_valid_name
 from agent_toolkit.plan import find_block
+from agent_toolkit.textfiles import content_hash, folder_hashes, hash_changes
 from agent_toolkit.toolkit_root import load_toolkit_pyproject
 
 SUMMARY = "Check this toolkit repository's content and code (run in the toolkit repo)."
@@ -413,6 +414,42 @@ def check_imports(report: Report) -> None:
 
 VENDOR_FIELDS = ("name", "path", "source", "commit", "license")
 COMMIT = re.compile(r"[0-9a-f]{7,40}\Z")
+FILE_HASH = re.compile(r"sha256:[0-9a-f]{64}\Z")
+CHANGE_WORDS = {"update": "changed", "add": "added", "remove": "removed"}
+
+
+def _recorded_files(entry: dict) -> dict[str, str] | None:
+    files = entry.get("files")
+    if not isinstance(files, dict) or not all(
+        isinstance(name, str) and isinstance(value, str) and FILE_HASH.match(value) for name, value in files.items()
+    ):
+        return None
+    return files
+
+
+def _check_vendored_files(report: Report, path: Path, label: str, entry: dict, local: str, resolved: Path) -> None:
+    commit = entry.get("commit") if isinstance(entry.get("commit"), str) and entry.get("commit") else "<commit>"
+    recorded = _recorded_files(entry)
+    if recorded is None:
+        report.error(
+            path,
+            f'vendored "{label}": "files" must map each vendored file to "sha256:" and 64 lowercase hex '
+            f"characters; run `vendor update {label} --commit {commit}` to record them",
+        )
+        return
+    current = folder_hashes(resolved) if resolved.is_dir() else {resolved.name: content_hash(resolved.read_bytes())}
+    diff = hash_changes(recorded, current)
+    if not diff:
+        return
+    listed = ", ".join(f"{CHANGE_WORDS[kind]} {local.rstrip('/')}/{relative}" for kind, relative in diff)
+    if entry.get("localChanges"):
+        advice = f"list the change in localChanges and run `vendor record {label}`"
+    else:
+        advice = (
+            f"localChanges is empty: undo the edit with `vendor update {label} --commit {commit}`, "
+            f"or list it in localChanges and run `vendor record {label}`"
+        )
+    report.error(path, f'vendored "{label}": files differ from the recorded hashes ({listed}); {advice}')
 
 
 def check_vendor(report: Report) -> None:
@@ -452,12 +489,14 @@ def check_vendor(report: Report) -> None:
                 report.error(path, f'vendored "{label}": path "{local}" must be inside the repository')
             elif not resolved.exists():
                 report.error(path, f'vendored "{label}": path "{local}" does not exist')
-            elif not license_files(resolved if resolved.is_dir() else resolved.parent):
-                report.error(
-                    path,
-                    f'vendored "{label}": no license file (LICENSE, LICENCE or COPYING) in "{local}"; '
-                    f"restore it with `vendor update {label} --commit <commit>`",
-                )
+            else:
+                if not license_files(resolved if resolved.is_dir() else resolved.parent):
+                    report.error(
+                        path,
+                        f'vendored "{label}": no license file (LICENSE, LICENCE or COPYING) in "{local}"; '
+                        f"restore it with `vendor update {label} --commit <commit>`",
+                    )
+                _check_vendored_files(report, path, label, entry, local, resolved)
         if label in names:
             report.error(path, f'vendored "{label}" is listed twice')
         names.add(label)

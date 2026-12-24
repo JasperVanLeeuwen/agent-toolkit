@@ -34,6 +34,7 @@ Last updated: 2026-12-24.
 | `add-consumer-walkthrough` | `docs/using-the-toolkit.md`: what install puts in a repository, one piece of work step by step with who does what, keeping the setup honest, taking a release |
 | `tighten-docs` | Docs pass before v0.5.1: shorter wording, no rule changed; Claude notes use `<tag>` in their examples |
 | `dogfood-toolkit` | This repository installs its own toolkit (`v0.5.1`): manifest pinned to a release tag (checked by a test), `check` in the evidence step, `AGENTS.md` without copies of the managed rules, an upgrade step after each release, the `team-workflow` plugin turned off in `.claude/settings.json` |
+| `detect-vendored-edits` | `vendor.json` records a hash per vendored file; `validate` reports edited, added and removed files; `vendor record` records a change listed in `localChanges` |
 
 ## Releases
 
@@ -58,9 +59,6 @@ Nothing is planned. The known gaps below are the candidates for the next changes
 - **`--migrate-claude-md` keeps the old file's headings as they are**, so a `# Title` or
   `## Rules` ends up inside `## Migrated from CLAUDE.md`. The guide says to remove them while
   sorting. Possible fix: demote or drop them during the move.
-- **Edits to vendored files are not detected** unless `localChanges` records them.
-  `vendor update` to the recorded commit shows such edits and undoes them; `validate` cannot see
-  them. Possible fix: store a hash per vendored file.
 - **Cursor is unverified.** Its docs URLs redirected to another domain on 2026-12-23; see
   `adapters/cursor/README.md`.
 - **Gemini CLI may be gone.** Its docs say it was replaced by Antigravity CLI; see

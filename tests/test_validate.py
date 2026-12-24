@@ -1,3 +1,4 @@
+import hashlib
 import json
 import unittest
 
@@ -275,7 +276,45 @@ class Vendored(ValidateCase):
         "commit": "3027f20",
         "license": "MIT",
         "localChanges": [],
+        "files": "AUTO",  # replaced by the hashes of the files as the test passes them to validate
     }
+    FOLDER = "skills/c4-architecture/"
+
+    def hashes(self, files):
+        """The `files` map for the folder as `files` holds it, text hashed with LF line endings."""
+        result = {}
+        for path, content in sorted(files.items()):
+            if path.startswith(self.FOLDER):
+                data = content.encode("utf-8") if isinstance(content, str) else content
+                result[path[len(self.FOLDER):]] = "sha256:" + hashlib.sha256(data.replace(b"\r\n", b"\n")).hexdigest()
+        return result
+
+    def validate(self, files, *args, toolkit=True):
+        """Fills in `"files": "AUTO"` with the hashes of the folder as passed, then validates."""
+        files = dict(files)
+        if '"AUTO"' in files.get("vendor/vendor.json", ""):
+            data = json.loads(files["vendor/vendor.json"])
+            for entry in data["vendored"]:
+                if entry.get("files") == "AUTO":
+                    entry["files"] = self.hashes(files)
+            files["vendor/vendor.json"] = json.dumps(data, indent=2)
+        return super().validate(files, *args, toolkit=toolkit)
+
+    def edited(self, changes, entry=None):
+        """Validates the folder recorded as `vendor_files` makes it, then changed by `changes`.
+
+        `changes` maps a path under FOLDER to its new content, or to None to remove it.
+        """
+        files = self.vendor_files([dict(entry or self.ENTRY, files="AUTO")])
+        data = json.loads(files["vendor/vendor.json"])
+        data["vendored"][0]["files"] = self.hashes(files)
+        files["vendor/vendor.json"] = json.dumps(data, indent=2)
+        for path, content in changes.items():
+            if content is None:
+                del files[self.FOLDER + path]
+            else:
+                files[self.FOLDER + path] = content
+        return super().validate(files)
 
     def vendor_files(self, entries):
         return {
@@ -310,11 +349,49 @@ class Vendored(ValidateCase):
         self.assertClean(self.vendor_files([self.ENTRY]))
 
     def test_missing_fields(self):
-        for field in ("name", "path", "source", "commit", "license", "localChanges"):
+        for field in ("name", "path", "source", "commit", "license", "localChanges", "files"):
             with self.subTest(field=field):
                 entry = {k: v for k, v in self.ENTRY.items() if k != field}
                 _, out, _ = self.validate(self.vendor_files([entry]))
                 self.assertProblem(out, "vendor/vendor.json", "error", f'"{field}"')
+
+    def test_missing_files_says_to_run_vendor_update(self):
+        entry = {k: v for k, v in self.ENTRY.items() if k != "files"}
+        _, out, _ = self.validate(self.vendor_files([entry]))
+        self.assertProblem(out, "vendor/vendor.json", "error", "vendor update c4-architecture --commit 3027f20")
+
+    def test_malformed_files(self):
+        for files in ([], {"SKILL.md": "abc"}, {"SKILL.md": "sha256:" + "A" * 64}, {"SKILL.md": 1}):
+            with self.subTest(files=files):
+                _, out, _ = self.validate(self.vendor_files([dict(self.ENTRY, files=files)]))
+                self.assertProblem(out, "vendor/vendor.json", "error", '"files"')
+
+    def test_edited_file_without_local_changes(self):
+        code, out, _ = self.edited({"SKILL.md": "edited\n"})
+        self.assertEqual(code, 1, out)
+        self.assertProblem(out, "vendor/vendor.json", "error", "changed skills/c4-architecture/SKILL.md")
+        self.assertProblem(out, "vendor/vendor.json", "error", "vendor update c4-architecture --commit 3027f20")
+        self.assertProblem(out, "vendor/vendor.json", "error", "vendor record c4-architecture")
+
+    def test_added_and_removed_files(self):
+        _, out, _ = self.edited({"references/new.md": "# New\n", "LICENSE": None})
+        self.assertProblem(out, "vendor/vendor.json", "error", "added skills/c4-architecture/references/new.md")
+        self.assertProblem(out, "vendor/vendor.json", "error", "removed skills/c4-architecture/LICENSE")
+
+    def test_edit_after_a_recorded_change(self):
+        entry = dict(self.ENTRY, localChanges=["shortened the description"])
+        _, out, _ = self.edited({"SKILL.md": "edited again\n"}, entry)
+        self.assertProblem(out, "vendor/vendor.json", "error", "changed skills/c4-architecture/SKILL.md")
+        self.assertProblem(out, "vendor/vendor.json", "error", "vendor record c4-architecture")
+        lines = [line for line in out.splitlines() if "SKILL.md" in line]
+        self.assertFalse(any("vendor update" in line for line in lines), out)
+
+    def test_crlf_copy_is_clean(self):
+        files = self.vendor_files([self.ENTRY])
+        for name in ("SKILL.md", "LICENSE"):
+            files[self.FOLDER + name] = files[self.FOLDER + name].replace("\n", "\r\n").encode("utf-8")
+        code, out, err = self.validate(files, "--strict")
+        self.assertEqual(code, 0, out + err)
 
     def test_bad_commit(self):
         _, out, _ = self.validate(self.vendor_files([dict(self.ENTRY, commit="main")]))

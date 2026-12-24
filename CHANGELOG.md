@@ -11,6 +11,10 @@ for consumer repos. Versions follow semantic versioning; consumer repos pin a ta
   `AGENTS.md` keeps only this repository's facts above the managed block, and the release steps
   end by upgrading this repository to the new tag. Its `.claude/settings.json` turns the
   `team-workflow` plugin off, so skills do not load twice. Consumers: nothing to do.
+- `vendor/vendor.json` records a SHA-256 for every vendored file (`files`), written by
+  `vendor add` and `vendor update`. `validate` requires it and reports each vendored file that was
+  changed, added or removed since. The new `vendor record <name>` records the files after a change
+  listed in `localChanges`. Only the toolkit repository is affected; consumers: nothing to do.
 
 ## v0.5.1 - 2026-12-24
 

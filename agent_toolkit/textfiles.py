@@ -7,7 +7,7 @@ checkout on Windows is not drift. Binary files are compared and hashed byte for 
 from __future__ import annotations
 
 import hashlib
-from pathlib import PurePosixPath
+from pathlib import Path, PurePosixPath
 
 from agent_toolkit.frontmatter import FrontmatterError, parse_frontmatter
 
@@ -33,6 +33,28 @@ def normalize(data: bytes) -> bytes:
 
 def content_hash(data: bytes) -> str:
     return "sha256:" + hashlib.sha256(normalize(data)).hexdigest()
+
+
+def folder_hashes(folder: Path) -> dict[str, str]:
+    """`content_hash` of every file under `folder`, hidden ones included, by POSIX relative path."""
+    return {
+        path.relative_to(folder).as_posix(): content_hash(path.read_bytes())
+        for path in sorted(folder.rglob("*"))
+        if path.is_file()
+    }
+
+
+def hash_changes(recorded: dict[str, str], current: dict[str, str]) -> list[tuple[str, str]]:
+    """(kind, relative path) for every difference, kind being add, update or remove."""
+    result = []
+    for path in sorted(set(recorded) | set(current)):
+        if path not in recorded:
+            result.append(("add", path))
+        elif path not in current:
+            result.append(("remove", path))
+        elif recorded[path] != current[path]:
+            result.append(("update", path))
+    return result
 
 
 def marker_line(ref: str, source_path: str) -> str:

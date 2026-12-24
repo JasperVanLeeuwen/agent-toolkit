@@ -1,3 +1,4 @@
+import hashlib
 import json
 import unittest
 
@@ -15,6 +16,19 @@ UPSTREAM_V1 = {
 V2_CHANGES = {
     "skills/demo/references/keep.md": "# Keep\n\nLine one.\nLine 2, changed.\n",
     "skills/demo/references/new.md": "# New\n",
+}
+
+
+def sha(text):
+    data = text.encode("utf-8") if isinstance(text, str) else text
+    return "sha256:" + hashlib.sha256(data).hexdigest()
+
+
+V1_FILES = {
+    "LICENSE": sha(UPSTREAM_V1["LICENSE"]),
+    "SKILL.md": sha(UPSTREAM_V1["skills/demo/SKILL.md"]),
+    "references/keep.md": sha(UPSTREAM_V1["skills/demo/references/keep.md"]),
+    "references/old.md": sha(UPSTREAM_V1["skills/demo/references/old.md"]),
 }
 
 
@@ -54,6 +68,15 @@ class VendorCase(TreeCase):
         return {p.relative_to(self.root).as_posix(): p.read_bytes()
                 for p in sorted(self.root.rglob("*")) if p.is_file()}
 
+    def set_local_changes(self, changes):
+        self.edit_entry(lambda entry: entry.__setitem__("localChanges", changes))
+
+    def edit_entry(self, change):
+        path = self.root / "vendor" / "vendor.json"
+        data = json.loads(path.read_text(encoding="utf-8"))
+        change(data["vendored"][0])
+        path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+
 
 class Add(VendorCase):
     def test_copies_files_and_writes_entry(self):
@@ -68,6 +91,7 @@ class Add(VendorCase):
             "commit": self.v1,
             "license": "MIT",
             "localChanges": [],
+            "files": V1_FILES,
         }])
         self.assertIn("add skills/demo/references/keep.md", out)
         self.assertIn(self.v1[:7], out)
@@ -116,6 +140,14 @@ class Add(VendorCase):
         code, out, err = self.add(ref="v1d")
         self.assertEqual(code, 0, out + err)
         self.assertEqual(self.files()["references/keep.md"], b"# Keep\n\nCRLF.\n")
+        self.assertEqual(self.entries()[0]["files"]["references/keep.md"], sha("# Keep\n\nCRLF.\n"))
+
+    def test_binary_file_hashed_byte_for_byte(self):
+        blob = b"\0\r\n" + bytes(range(256))
+        self.upstream.commit({"skills/demo/assets/logo.bin": blob}, "binary", tag="v1f")
+        code, out, err = self.add(ref="v1f")
+        self.assertEqual(code, 0, out + err)
+        self.assertEqual(self.entries()[0]["files"]["assets/logo.bin"], sha(blob))
 
     def test_binary_file_copied_as_is(self):
         blob = bytes(range(256))
@@ -203,6 +235,12 @@ class Update(VendorCase):
         self.assertEqual(sorted(self.files()), ["LICENSE", "SKILL.md", "references/keep.md", "references/new.md"])
         self.assertEqual(self.files()["references/keep.md"], V2_CHANGES["skills/demo/references/keep.md"].encode())
         self.assertEqual(self.entries()[0]["commit"], v2)
+        self.assertEqual(self.entries()[0]["files"], {
+            "LICENSE": V1_FILES["LICENSE"],
+            "SKILL.md": V1_FILES["SKILL.md"],
+            "references/keep.md": sha(V2_CHANGES["skills/demo/references/keep.md"]),
+            "references/new.md": sha(V2_CHANGES["skills/demo/references/new.md"]),
+        })
         self.assertIn("--- a/skills/demo/references/keep.md", out)
         self.assertIn("+++ b/skills/demo/references/keep.md", out)
         self.assertIn("-Line two.", out)
@@ -233,12 +271,22 @@ class Update(VendorCase):
         self.assertIn("nothing to change", out)
         self.assertEqual(self.tree_bytes(), before)
 
+    def test_entry_without_hashes_gets_them(self):
+        self.edit_entry(lambda entry: entry.pop("files"))
+        before = self.files()
+        code, out, err = self.vendor("update", "demo", "--commit", "v1")
+        self.assertEqual(code, 0, out + err)
+        self.assertEqual(self.entries()[0]["files"], V1_FILES)
+        self.assertEqual(self.files(), before)
+        self.assertNotIn("nothing to change", out)
+
     def test_hand_edit_restored(self):
         (self.root / "skills/demo/references/keep.md").write_text("# Keep\n\nEdited.\n", encoding="utf-8")
         code, out, err = self.vendor("update", "demo", "--commit", "v1")
         self.assertEqual(code, 0, out + err)
         self.assertIn("-Edited.", out)
         self.assertEqual(self.files()["references/keep.md"], UPSTREAM_V1["skills/demo/references/keep.md"].encode())
+        self.assertEqual(self.entries()[0]["files"], V1_FILES)
 
     def test_extra_local_file_removed(self):
         (self.root / "skills/demo/stray.md").write_text("# Stray\n", encoding="utf-8")
@@ -291,11 +339,65 @@ class Update(VendorCase):
         self.assertEqual(self.entries()[0]["commit"], v2)
         self.assertIn("shortened the description", out + err)
 
-    def set_local_changes(self, changes):
-        path = self.root / "vendor" / "vendor.json"
-        data = json.loads(path.read_text(encoding="utf-8"))
-        data["vendored"][0]["localChanges"] = changes
-        path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+
+class Record(VendorCase):
+    EDITED = "# Keep\n\nShortened.\n"
+
+    def setUp(self):
+        super().setUp()
+        self.added()
+
+    def edit(self):
+        (self.root / "skills/demo/references/keep.md").write_text(self.EDITED, encoding="utf-8", newline="\n")
+
+    def test_listed_change_is_recorded(self):
+        self.edit()
+        (self.root / "skills/demo/references/extra.md").write_text("# Extra\n", encoding="utf-8", newline="\n")
+        (self.root / "skills/demo/references/old.md").unlink()
+        self.set_local_changes(["shortened keep.md"])
+        code, out, err = self.vendor("record", "demo")
+        self.assertEqual(code, 0, out + err)
+        files = self.entries()[0]["files"]
+        self.assertEqual(files["references/keep.md"], sha(self.EDITED))
+        self.assertEqual(files["references/extra.md"], sha("# Extra\n"))
+        self.assertNotIn("references/old.md", files)
+        self.assertEqual(self.entries()[0]["localChanges"], ["shortened keep.md"])
+        self.assertIn("update skills/demo/references/keep.md", out)
+        self.assertIn("add skills/demo/references/extra.md", out)
+        self.assertIn("remove skills/demo/references/old.md", out)
+
+    def test_unlisted_change_is_refused(self):
+        self.edit()
+        before = self.tree_bytes()
+        code, out, err = self.vendor("record", "demo")
+        self.assertEqual(code, 1, out + err)
+        self.assertIn("skills/demo/references/keep.md", out + err)
+        self.assertIn("localChanges", out + err)
+        self.assertEqual(self.tree_bytes(), before)
+
+    def test_nothing_to_record(self):
+        before = self.tree_bytes()
+        code, out, err = self.vendor("record", "demo")
+        self.assertEqual(code, 0, out + err)
+        self.assertIn("nothing to record", out)
+        self.assertEqual(self.tree_bytes(), before)
+
+    def test_crlf_copy_is_not_a_change(self):
+        path = self.root / "skills/demo/references/keep.md"
+        path.write_bytes(path.read_bytes().replace(b"\n", b"\r\n"))
+        code, out, err = self.vendor("record", "demo")
+        self.assertEqual(code, 0, out + err)
+        self.assertIn("nothing to record", out)
+
+    def test_record_unknown_name(self):
+        code, out, err = self.vendor("record", "nope")
+        self.assertEqual(code, 2, out + err)
+        self.assertIn("demo", err)
+
+    def test_record_help(self):
+        code, out, err = self.vendor("record", "--help")
+        self.assertEqual(code, 0, out + err)
+        self.assertIn("usage: agent-toolkit vendor record", out)
 
 
 if __name__ == "__main__":
