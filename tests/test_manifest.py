@@ -52,6 +52,11 @@ class Manifest(ManifestCase):
                 self.refuses({k: v for k, v in BASE.items() if k != key}, f'"{key}"')
                 self.refuses(dict(BASE, **{key: ""}), f'"{key}"')
 
+    def test_source_that_looks_like_an_option(self):
+        for source in ("--upload-pack=touch x://host/repo", "-oProxyCommand=x@host:repo", "-", " --upload-pack=x://h/r"):
+            with self.subTest(source=source):
+                self.refuses(dict(BASE, source=source), r'"source" must not start with "-"')
+
     def test_targets(self):
         self.refuses(dict(BASE, targets=[]), '"targets" must list at least one')
         self.refuses(dict(BASE, targets=["agents", "cursor"]), r'"cursor" is not a supported target.*agents, claude')

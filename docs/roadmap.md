@@ -24,6 +24,7 @@ Last updated: 2026-12-23.
 | `add-plan-and-security-reviewer-roles` | `plan-reviewer` and `security-reviewer` role briefs, selected by the template and listed in the Claude plugin; `workflow` says when to use each |
 | `add-pre-push-hook-template` | `templates/consumer/hooks/pre-push`: runs `check` before every push and refuses it on failure; install steps in the README and the guide |
 | `rename-repository` | The repository is `JasperVanLeeuwen/agent-toolkit`: template `source`, Claude settings snippet, README, guide and pilot prompt; a test keeps the old name out of current files |
+| `reject-option-like-sources` | A `source` starting with `-` is refused (manifest and git layer); `--` before the source in `clone` and `fetch` |
 
 ## Releases
 

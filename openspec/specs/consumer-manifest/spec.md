@@ -69,3 +69,11 @@ server SHALL require the `claude` target.
 #### Scenario: MCP without the claude target
 - **WHEN** the manifest selects an MCP server and its targets are only `agents`
 - **THEN** `install` exits 2 saying MCP servers are written to `.mcp.json` for the `claude` target
+
+### Requirement: Source never looks like an option
+The manifest's `source` SHALL NOT start with `-`. A manifest whose source does SHALL be a usage
+error that names `source`, raised before any git command runs.
+
+#### Scenario: Option-like source
+- **WHEN** the manifest has `"source": "--upload-pack=touch x://host/repo"`
+- **THEN** `install` exits 2 saying `source` must not start with `-`, and runs no git command

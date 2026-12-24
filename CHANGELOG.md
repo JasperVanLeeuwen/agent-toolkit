@@ -3,6 +3,16 @@
 Each release lists what was added, changed and removed, and any migration notes
 for consumer repos. Versions follow semantic versioning; consumer repos pin a tag.
 
+## Unreleased
+
+### Security
+
+- A `source` that starts with `-` is refused, in the manifest and before any git call (which
+  also covers `vendor.json` and `vendor --source`), and `git clone` and `git fetch` get `--`
+  before the source. A tracked manifest with a source such as `--upload-pack=<cmd>://x` could
+  otherwise have reached git as an option. Migration: only for a local toolkit folder whose name
+  starts with `-`; write it as `./-name`.
+
 ## v0.4.0 - 2026-12-23
 
 Tested: Windows 11 with Python 3.14 and 3.13; Linux (Docker) with Python 3.11 and 3.14.

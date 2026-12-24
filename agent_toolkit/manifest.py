@@ -60,6 +60,8 @@ def parse_manifest(text: str, path) -> Manifest:
     for key in ("source", "ref"):
         if not isinstance(data.get(key), str) or not data[key].strip():
             raise UsageError(f'{path}: "{key}" must be a non-empty string')
+    if data["source"].lstrip().startswith("-"):
+        raise UsageError(f'{path}: "source" must not start with "-": git would read it as an option')
     lists = {key: _names(path, data, key) for key in LIST_KEYS}
     if not lists["targets"]:
         raise UsageError(f'{path}: "targets" must list at least one of {", ".join(TARGETS)}')
