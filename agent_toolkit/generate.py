@@ -27,6 +27,7 @@ PLUGIN_JSON = ".claude-plugin/plugin.json"
 SETTINGS_JSON = "adapters/claude/settings.json"
 RECOMMENDED_SETTINGS_JSON = "adapters/claude/settings-recommended.json"
 GENERATED = (MARKETPLACE_JSON, PLUGIN_JSON, SETTINGS_JSON)
+OPTIONAL_GENERATED = (RECOMMENDED_SETTINGS_JSON,)  # written only when there is something to put in it
 TABLE = "[tool.agent-toolkit.claude]"
 KEYS = ("marketplace", "plugin", "owner", "repository")
 RECOMMENDED = "recommended-plugins"
@@ -157,10 +158,9 @@ def render(root: Path, pyproject: dict) -> dict[str, bytes]:
     if recommended:
         # For repositories that install the toolkit: the full snippet would also enable the
         # toolkit's own plugin and load every installed skill twice.
-        own = settings["marketplace"]
         files[RECOMMENDED_SETTINGS_JSON] = _json({
-            "extraKnownMarketplaces": {k: v for k, v in marketplaces.items() if k != own},
-            "enabledPlugins": {k: v for k, v in enabled.items() if not k.endswith(f"@{own}")},
+            "extraKnownMarketplaces": {e["marketplace"]: marketplaces[e["marketplace"]] for e in recommended},
+            "enabledPlugins": {f"{e['plugin']}@{e['marketplace']}": True for e in recommended},
         })
     return files
 

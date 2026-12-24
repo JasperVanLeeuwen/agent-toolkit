@@ -463,6 +463,14 @@ class ClaudePlugin(ValidateCase):
                 self.assertEqual(code, 1)
                 self.assertProblem(out, "adapters/claude/settings-recommended.json", "error", "run `generate`")
 
+    def test_leftover_recommended_only_snippet(self):
+        root = self.plugin_tree()  # nothing recommended
+        path = root / "adapters/claude/settings-recommended.json"
+        path.write_text("{}\n", encoding="utf-8", newline="\n")
+        code, out, _ = self.run_validate(root)
+        self.assertEqual(code, 1)
+        self.assertProblem(out, "adapters/claude/settings-recommended.json", "error", "no longer generated")
+
     def test_crlf_copy_is_current(self):
         root = self.plugin_tree()
         path = root / ".claude-plugin/marketplace.json"

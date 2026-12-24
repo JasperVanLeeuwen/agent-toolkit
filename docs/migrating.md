@@ -146,10 +146,10 @@ fragment. Select it and delete those rules. Keep a difference only where the rep
 deliberately departs from the fragment.
 
 The fragment tells agents which skills to use. It does not install them. Claude Code users get
-the plugin as described in `<toolkit>/adapters/claude/README.md`. For the repository's
+the Superpowers plugin as described in `<toolkit>/adapters/claude/README.md`. For the repository's
 `.claude/settings.json`, merge `<toolkit>/adapters/claude/settings-recommended.json`, not
 `settings.json`: the repository installs the toolkit's skills, and `settings.json` would also
-enable the toolkit's plugin and load every skill twice. A copy of Superpowers installed
+enable the toolkit's plugin and load every toolkit skill twice. A copy of Superpowers installed
 from another marketplace must be removed first, or every skill loads twice.
 
 ## Leave OpenSpec alone

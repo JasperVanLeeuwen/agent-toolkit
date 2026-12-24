@@ -1,5 +1,15 @@
 # Spec Delta
 
+## ADDED Requirements
+
+### Requirement: Leftover recommended-only snippet is reported
+When there are no recommended plugins and `adapters/claude/settings-recommended.json` exists,
+`validate` SHALL report an error that says the file is no longer generated and to delete it.
+
+#### Scenario: Leftover recommended-only snippet
+- **WHEN** `recommended-plugins` is empty and `adapters/claude/settings-recommended.json` exists
+- **THEN** `validate` reports that it is no longer generated and says to delete it
+
 ## MODIFIED Requirements
 
 ### Requirement: Generated Claude files are current

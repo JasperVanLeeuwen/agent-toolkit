@@ -143,8 +143,8 @@ On Claude Code 2.1.275 or later, one line does both:
 `/plugin install team-workflow --marketplace JasperVanLeeuwen/agent-toolkit#v0.4.0`. To offer the plugin
 to everyone who opens a repository that does not install the toolkit, merge
 `adapters/claude/settings.json` into its `.claude/settings.json`. A repository that installs the
-toolkit merges `adapters/claude/settings-recommended.json` instead (Superpowers only), or every
-skill loads twice. The plugin carries no `AGENTS.md` instructions and `check` cannot see it,
+toolkit with the `claude` target merges `adapters/claude/settings-recommended.json` instead (Superpowers only), or every
+toolkit skill loads twice. The plugin carries no `AGENTS.md` instructions and `check` cannot see it,
 so `install` stays the supported route. See `adapters/claude/README.md`.
 
 ## Upgrading
