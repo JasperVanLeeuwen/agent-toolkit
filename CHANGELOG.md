@@ -3,10 +3,13 @@
 Each release lists what was added, changed and removed, and any migration notes
 for consumer repos. Versions follow semantic versioning; consumer repos pin a tag.
 
-## Unreleased
+## v0.5.1 - 2026-12-24
+
+Tested: TBD
 
 ### Changed
 
+- The pilot prompt pins `v0.5.1`, and the README's examples pin the current release.
 - `workflow`: after the review, show the person who owns the change what it does, the review's
   findings and what was done about each, and the test and check output; merge or archive only
   once they approve, which they can do in advance. The `superpowers` fragment's finishing steps
