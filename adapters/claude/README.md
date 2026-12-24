@@ -71,24 +71,28 @@ skill would load twice, once plugin-namespaced.
 
 ### Using the plugin
 
-For yourself, in every repository (user scope), pinned to a release tag:
+For yourself, in every repository (user scope), pinned to a release tag (`<tag>`, such as
+`v0.5.1`):
 
 ```
-claude plugin marketplace add JasperVanLeeuwen/agent-toolkit#v0.1.0
+claude plugin marketplace add JasperVanLeeuwen/agent-toolkit#<tag>
 claude plugin install team-workflow@agent-toolkit
 ```
 
-**Which snippet to paste.** A repository that installs the toolkit (target `claude`) pastes
-`adapters/claude/settings-recommended.json` into its `.claude/settings.json`: it holds only the
-recommended plugins (Superpowers). `settings.json` also enables the toolkit's own plugin, which
-would load every installed skill twice. Paste `settings.json` only in a repository that uses the
-plugin instead of installing.
+**Which snippet to paste** into a repository's `.claude/settings.json`. Both are generated; paste
+the copy from the release you install (`settings.json` pins the toolkit's marketplace to that
+release's tag):
 
-For everyone in a repository that uses the plugin, paste `adapters/claude/settings.json`
-(generated, pinned to the tag of the toolkit version it ships in) into that repository's
-`.claude/settings.json`. It
-reads as below, with that release's tag in place of `v0.1.0`. The `superpowers-dev` entries are
-new after v0.1.0; the v0.1.0 snippet has only the toolkit's own entries.
+- **A repository that installs the toolkit** (target `claude`) pastes
+  `adapters/claude/settings-recommended.json`. It holds only the recommended plugins
+  (Superpowers).
+- **A repository that uses the plugin instead of installing** pastes
+  `adapters/claude/settings.json`, which also enables the toolkit's own plugin. In a repository
+  that installs the toolkit, that would load every skill twice.
+
+`settings.json` reads as below, with the release's tag for `<tag>`; `settings-recommended.json` is
+the same without the `agent-toolkit` entries. Leave the Superpowers entries out if the repository
+does not want it.
 
 ```json
 {
@@ -97,7 +101,7 @@ new after v0.1.0; the v0.1.0 snippet has only the toolkit's own entries.
       "source": {
         "source": "github",
         "repo": "JasperVanLeeuwen/agent-toolkit",
-        "ref": "v0.1.0"
+        "ref": "<tag>"
       }
     },
     "superpowers-dev": {
@@ -115,13 +119,10 @@ new after v0.1.0; the v0.1.0 snippet has only the toolkit's own entries.
 }
 ```
 
-The second marketplace and plugin are Superpowers, recommended below; leave them out if the
-repository does not want it.
-
 Claude Code honours `extraKnownMarketplaces` in a repository only after the workspace trust
-dialog. Enabling a plugin in project settings does not install it: each person installs it
-once. Third-party marketplaces do not auto-update by default, so the pinned `ref` holds until
-someone changes it. To upgrade, change `ref` to the new tag.
+dialog. Enabling a plugin in project settings does not install it: each person installs it once.
+Third-party marketplaces do not auto-update by default, so the pinned `ref` holds until someone
+changes it. To upgrade, paste the new release's snippet.
 
 ### How the plugin is built
 
@@ -155,54 +156,54 @@ Superpowers checked: 2026-12-24 (its README, `.claude-plugin/marketplace.json` a
 | Find the root cause before fixing a bug | `systematic-debugging` |
 | Show the evidence / show the test output | `verification-before-completion` |
 | Get a review before merging or archiving | `requesting-code-review`, `receiving-code-review` |
-| Work in a git worktree | `using-git-worktrees`, `finishing-a-development-branch` |
+| Work in a git worktree | `using-git-worktrees` |
+| Then show the person who owns the change; archive and merge | `finishing-a-development-branch` |
 
 **The `superpowers` instruction fragment** (`instructions/superpowers.md`, selected in the consumer
-template) tells agents which skill to use at each step and how the skills fit the repository:
-where it uses OpenSpec, the design and the plan go into the OpenSpec change (`design.md`,
-`tasks.md`) and not into Superpowers' own files under `docs/superpowers/`; worktrees go where the
-Git rules say; where a skill's default differs from `AGENTS.md`, `AGENTS.md` wins. Without the
-skills, agents carry on under the rules and do not ask for an install. The fragment is tool-neutral:
-Superpowers also runs in Codex, Cursor, Copilot CLI and Gemini CLI.
+template) tells agents which skill to use at each step, and how the skills fit the repository:
+- with OpenSpec, the design and the plan go into the OpenSpec change, not `docs/superpowers/`;
+- worktrees go where the Git rules say;
+- where a skill's default differs from `AGENTS.md`, `AGENTS.md` wins;
+- without the skills, agents carry on under the rules and do not ask for an install.
 
-**The settings snippet** enables `superpowers@superpowers-dev`. The `obra/superpowers` repository
-is its own marketplace, named `superpowers-dev`. Despite the name, nobody tracks a development
-branch: the snippet pins it to commit `522986dabe61efd8bee711a6ffe30df679cf6195`, the release
-tag `v7.1.0`. It pins a commit rather than the tag, because the tag belongs to another
-repository and can be moved; the toolkit's own marketplace stays on its release tag, which this
-repository never moves. **A marketplace pinned to a commit needs Claude Code v2.1.324 or later**
-on every machine that loads the snippet; older versions can't load it (marketplace reference,
-`ref` field). The pin lives in `[[tool.agent-toolkit.claude.recommended-plugins]]` in
-`pyproject.toml`, and `generate` refuses anything but a full commit SHA there. To move it, look
-up the commit of the new tag (`git ls-remote https://github.com/obra/superpowers
-"refs/tags/<tag>^{}"`), set `ref` to it, update the tag in the comment and here, and run
-`generate`. The repository's marketplace describes itself as a
-"Development marketplace", and the Superpowers README offers Claude users two others instead:
-Claude's official marketplace (`superpowers@claude-plugins-official`) and
-`obra/superpowers-marketplace`. Neither pins Superpowers to a release (the second points at the
-repository's default branch), so the toolkit uses the repository's own marketplace.
+The fragment is tool-neutral: Superpowers also runs in Codex, Cursor, Copilot CLI and Gemini CLI.
 
-As with the toolkit's own plugin, enabling Superpowers in project settings does not install it:
-each person installs it once. In a repository with the snippet, trust the folder so the project
-entry registers `superpowers-dev`, then run only:
+**The pin.** The snippets enable `superpowers@superpowers-dev`: the `obra/superpowers`
+repository is its own marketplace, named `superpowers-dev`. Despite the name, nothing tracks a
+development branch:
+
+- The snippets pin commit `522986dabe61efd8bee711a6ffe30df679cf6195`, the release tag `v7.1.0`.
+  They pin the commit, not the tag, because that tag belongs to another repository and can be
+  moved. The commit pins the plugin's content too: Superpowers' marketplace lists the plugin with
+  `"source": "./"`.
+- **A marketplace pinned to a commit needs Claude Code v2.1.324 or later** on every machine that
+  loads the snippet (marketplace reference, `ref` field).
+- The pin lives in `[[tool.agent-toolkit.claude.recommended-plugins]]` in `pyproject.toml`, and
+  `generate` accepts only a full commit SHA there. To move it, look up the new tag's commit
+  (`git ls-remote https://github.com/obra/superpowers "refs/tags/<tag>^{}"`), set `ref` to it,
+  update the tag in the comment and here, and run `generate`.
+- The Superpowers README offers Claude users two other marketplaces
+  (`superpowers@claude-plugins-official` and `obra/superpowers-marketplace`). Neither pins a
+  release (the second follows the default branch), so the toolkit uses the repository's own.
+
+**Installing it.** Each person installs it once. In a repository with the snippet, trust the
+folder so the project entry registers `superpowers-dev`, then run:
 
 ```
 claude plugin install superpowers@superpowers-dev
 ```
 
-For yourself in other repositories, at user scope, register the same commit:
+For yourself in other repositories, register the same commit at user scope:
 
 ```
 claude plugin marketplace add obra/superpowers#522986dabe61efd8bee711a6ffe30df679cf6195
 claude plugin install superpowers@superpowers-dev
 ```
 
-Claude Code knows a marketplace by its name and registers it once, so register `superpowers-dev`
-at the commit, never at a tag, or the tag registration may stand in for the project's pin. A
-machine that already registered it at `v7.1.0` keeps that registration: to move it, run
-`claude plugin marketplace remove superpowers-dev` (which also uninstalls its plugins) and
-register it again as above. The commit pins the plugin's content too, because Superpowers'
-marketplace lists the plugin with `"source": "./"`, inside the pinned repository.
+Claude Code registers a marketplace once, by name, so always register `superpowers-dev` at the
+commit: a registration at a tag may stand in for the project's pin. To move a machine that
+registered it at `v7.1.0`, run `claude plugin marketplace remove superpowers-dev` (which also
+uninstalls its plugins) and register it again as above.
 
 Superpowers brings its own `SessionStart` hook (`hooks/hooks.json` in its repository). It adds
 context at the start of a session and blocks nothing; anyone who enables the plugin runs it.
