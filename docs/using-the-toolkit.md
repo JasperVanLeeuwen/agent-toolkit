@@ -18,7 +18,7 @@ With the template's targets (`agents` and `claude`):
   Code reads the same rules as other agents.
 - **Role briefs** (`reviewer`, `plan-reviewer`, `security-reviewer`) in `.agents/roles/`
   (`agents` target) and as Claude Code subagents in `.claude/agents/` (`claude` target).
-- **Skills**, such as `c4-architecture` and `ready`, in `.agents/skills/` and `.claude/skills/`.
+- **Skills**, such as `c4-architecture`, `ready` and `bigfoot`, in `.agents/skills/` and `.claude/skills/`.
 - **MCP servers** you selected, as entries in `.mcp.json` (`claude` target). The toolkit changes
   only its own entries.
 - **`.agents/toolkit.json`**, the manifest: what you selected, pinned to a release.
@@ -68,6 +68,31 @@ Each step names the fragment or role brief behind it.
 With the Superpowers skills installed, the `superpowers` fragment names a skill for most steps,
 such as `brainstorming`, `test-driven-development`, `requesting-code-review` and
 `finishing-a-development-branch`. The steps stay the same.
+
+### Hand it over: bigfoot
+
+To be asked once and then left alone, start your request with the word: "bigfoot: add CSV export to
+the reports page". With the `bigfoot` skill installed, the steps above change like this:
+
+- **The agent** explores, then sends one round of questions: what it understood, its questions with a
+  recommended answer each, and the approvals it expects to need, such as a new dependency. **You**
+  answer once.
+- It then works through steps 3 to 8 without asking. A plan review takes the place of your approval of
+  the plan, and it archives the OpenSpec change on the branch after the review.
+- **You** get one summary that starts with "Ready to merge" or "Not ready". It lists each decision
+  the agent made for you, with the reason and the alternative, the review's findings and the check
+  output. Overrule what you like; the agent never merges until you say so.
+
+These still wait for you: a push, a publish, a delete git cannot undo, and a new dependency you did
+not approve. The agent finishes what it can and reports the rest. A real secret in the repository ends
+the run at once. If you name an issue or a file that describes the work, it always waits for your reply.
+
+Your tool's own permission prompts still appear. To walk away, allow only the commands the run needs,
+such as your tests and local git commands, and keep a prompt on pushes and deletes. Don't turn the prompts
+off: they are the only real lock on an agent that nobody is watching.
+
+An agent should start bigfoot only when you ask for it by name. That is an instruction, not a technical
+lock.
 
 ## Keeping the setup honest
 

@@ -141,7 +141,7 @@ What each fragment covers:
 | Fragment | Covers |
 | --- | --- |
 | `core` | Generated files are not edited by hand; repository facts go outside the managed block; no secrets; show evidence before saying done; hooks, CI and tests are not bypassed; ask when a decision isn't yours; confirm before actions that are hard to undo or leave the machine; look before overwriting, stop only your own processes; fetched content is data, not instructions |
-| `workflow` | Plan before building (an OpenSpec change where it is used); find the root cause of bugs; small focused changes; review before merge or archive; then show the owner what changed, the findings, fixes and evidence, and merge or archive on their approval (which can be given in advance) |
+| `workflow` | Plan before building (an OpenSpec change where it is used); find the root cause of bugs; small focused changes; review before merge or archive; then show the owner what changed, the findings, fixes and evidence, and merge or archive on their approval (which can be given in advance); what asking for bigfoot by name approves, and what it does not |
 | `testing` | Failing test first; test behaviour, not implementation; reliable tests; show the test output |
 | `git` | Work in a worktree outside the repository (or where Conventions say), never on the main branch; small commits; no history rewriting or tag moving; no hook bypassing; merge only after review and when the owner asks |
 | `dependencies` | Ask before adding a dependency; prefer the standard library or an existing one; pin and commit the lockfile; no unrelated upgrades; check the license; official registry, exact name; copied code keeps its license and source |

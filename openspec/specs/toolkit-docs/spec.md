@@ -196,6 +196,42 @@ SHALL link to it.
 - **WHEN** ADR 0002 is read
 - **THEN** its Status names 0004 as the record that amends it, and its other sections are unchanged
 
+### Requirement: Docs cover bigfoot
+The README's "What you do" part and `docs/using-the-toolkit.md` SHALL say how to start bigfoot, that it
+asks one round of questions, what still waits for the owner, and that it stops before the merge. They
+SHALL say that only an instruction, not a technical lock, keeps an agent from starting it unasked. The
+walkthrough SHALL advise against turning permission prompts off for a run.
+
+#### Scenario: Handing over a piece of work
+- **WHEN** an owner reads the walkthrough
+- **THEN** it shows an example request, such as "bigfoot: add CSV export to the reports page", and what they get back
+
+### Requirement: README shows the logo
+`README.md` SHALL show the logo above its `# agent-toolkit` title, using `docs/assets/logo-dark.svg` for
+readers with a dark theme and `docs/assets/logo-light.svg` for everyone else, with alternative text. The
+title SHALL stay.
+
+#### Scenario: Dark theme
+- **WHEN** a reader whose theme is dark opens the README
+- **THEN** the logo comes from `docs/assets/logo-dark.svg`
+
+#### Scenario: No theme support
+- **WHEN** a viewer ignores the theme choice
+- **THEN** the logo comes from `docs/assets/logo-light.svg`
+
+### Requirement: Logo files stand on their own
+`logo-light.svg`, `logo-dark.svg` and `icon.svg` in `docs/assets/` SHALL be valid SVG that needs no
+installed font and loads nothing from elsewhere. The two logo files SHALL differ only in colour. The icon
+SHALL be square.
+
+#### Scenario: Font not installed
+- **WHEN** the logo is shown on a machine without the Lexend font
+- **THEN** the name looks the same, because its letters are shapes
+
+#### Scenario: One logo file edited
+- **WHEN** a shape changes in only one of the two logo files
+- **THEN** the tests fail
+
 ### Requirement: Decision record for approved sources
 `docs/adr/` SHALL hold record **0005**, with the same headings as the other records: the toolkit runs
 only sources the user approved. Its alternatives SHALL be an approval file of the toolkit's own,

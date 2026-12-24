@@ -1,3 +1,8 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/logo-dark.svg" />
+  <img src="docs/assets/logo-light.svg" alt="agent-toolkit logo: a toolbox with a face that winks with a check mark" width="420" />
+</picture>
+
 # agent-toolkit
 
 One place for the coding-agent setup that several repositories share: working instructions,
@@ -79,7 +84,7 @@ instead.
    ```
 
    This writes `.agents/toolkit.json`. It pins the release you ran it from and selects all the
-   shipped instructions, the `c4-architecture` and `ready` skills, the role briefs and both targets
+   shipped instructions, the `c4-architecture`, `ready` and `bigfoot` skills, the role briefs and both targets
    (`agents`, `claude`). Remove what you don't want. List MCP servers from `mcp/servers.json`
    under `mcp`. `--source` and `--ref` pin another source or ref.
 
@@ -268,6 +273,14 @@ For each piece of work:
 Your approval in the owner review is also the request to merge, so you are not asked twice. To
 skip the wait, say "merge when the review passes" at the start; you still get the summary when it
 merges.
+
+**To hand a piece of work over and walk away**, ask for bigfoot by name: "bigfoot: add CSV export to
+the reports page". The agent asks one round of questions, then plans, builds, has the plan and the
+result reviewed, and archives on its branch without asking again. It stops before the merge and
+shows you one summary, with every decision it made for you to overrule. A push, a delete or a new
+dependency still waits for your approval, and your tool's permission prompts still appear. Only your
+request should start it, but that is an instruction, not a technical lock. See the
+[bigfoot skill](skills/bigfoot/SKILL.md).
 
 Now and then:
 

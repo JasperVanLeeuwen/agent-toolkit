@@ -114,7 +114,7 @@ mcp/              neutral MCP server definitions
 vendor/           vendor.json: provenance of third-party content
 adapters/         per-tool notes and generated manifests
 templates/        consumer-repo templates
-docs/             ADRs, architecture/ (C4 model), migration guide, consumer walkthrough, roadmap.md (what is done and what is left)
+docs/             ADRs, architecture/ (C4 model), assets/ (logo), migration guide, consumer walkthrough, roadmap.md (what is done and what is left)
 openspec/         this repo's own specs and changes
 .agents/          toolkit.json (this repo's manifest), ready.json (commands for the ready script), toolkit.lock.json, installed roles and skills (generated), and the OpenSpec skills
 .claude/          settings.json (plugin off), installed skills and role agents (generated), and the OpenSpec skills
