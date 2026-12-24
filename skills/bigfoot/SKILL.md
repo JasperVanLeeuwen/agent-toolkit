@@ -76,16 +76,15 @@ Keep to what was asked: note other problems for the summary instead of fixing th
    configured, run the repository's tests and checks yourself.
 6. **Review.** Get a code review (the `reviewer` brief), and a security review where the instructions
    ask for one (the `security-reviewer` brief). Fix the blocking findings and the others worth fixing.
-   If you changed more than wording, get it reviewed again, with at most three code reviews in a run. If
-   the third, or the last security review, still has a blocking finding, end as not ready. After a third review without one, change
-   nothing more: list what it found in the summary. Get the security review again when you fixed one of
-   its findings, or when a later change touches what it is about.
+   If you changed more than wording, get it reviewed again, with at most three code reviews in a run.
+   If the third, or the last security review, still has a blocking finding, end as not ready. After a
+   third review without one, change nothing more: list what it found in the summary. Get the security
+   review again when you fixed one of its findings, or when a later change touches what it is about.
 7. **Archive.** With OpenSpec, archive the change on the branch.
-8. **Check again.** Repeat step 5 on the last commit. If the branch it will merge into has moved, go back
-   to step 4; after a merge without conflicts, skip step 6. After three times, hand over and name the
-   commit you are up to date with. Code you changed
-   after the last review, a resolved conflict included, goes back to step 6; with no review left, end as
-   not ready.
+8. **Check again.** Repeat step 5 on the last commit. If the branch it will merge into has moved, go
+   back to step 4; after a merge without conflicts, skip step 6. After three times, hand over and name
+   the commit you are up to date with. Code you changed after the last review, a resolved conflict
+   included, goes back to step 6; with no review left, end as not ready.
 9. **Hand over.** Send the summary below. Do not merge or push unless the person approved that by name,
    and then follow the repository's rules for it. Never merge a run that ends as not ready, also when the
    merge was approved in advance.
