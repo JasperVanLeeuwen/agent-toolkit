@@ -5,7 +5,9 @@ for consumer repos. Versions follow semantic versioning; consumer repos pin a ta
 
 ## v0.5.1 - 2026-12-24
 
-Tested: TBD
+Tested: Windows 11 with Python 3.14 and 3.13; Linux (Docker) with Python 3.11 and 3.14 (one test
+skipped there: it needs a Python 3.10, and ran on Windows).
+Not run: macOS, and Python 3.11 on Windows.
 
 ### Added
 
