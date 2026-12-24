@@ -28,8 +28,10 @@ for consumer repos. Versions follow semantic versioning; consumer repos pin a ta
   found in the absolute folders on PATH, and protects the pinned release it hands over to in the same
   way. Migration: replace the toolkit copy you start, `AGENT_TOOLKIT` for the pre-push hook included,
   with this release; upgrading the pinned ref alone is not enough. Until then, set the Windows
-  environment variable `NoDefaultCurrentDirectoryInExePath` to `1`. If your git is only in a relative
-  folder on PATH, make that folder absolute.
+  environment variable `NoDefaultCurrentDirectoryInExePath` to `1`, open a new terminal, and remove
+  relative folders such as `.` from PATH. If your git is only in a relative folder on PATH, make that
+  folder absolute. This does not make `check` safe on a branch you do not trust: the branch's own
+  `.agents/toolkit.json` names the toolkit whose code `check` runs, so read that file first.
 
 ## v0.6.0 - 2026-12-24
 

@@ -7,9 +7,12 @@ starts is Python itself, by its full path, for the handover.
 
 ## Goals / Non-Goals
 
-**Goals:** a file in the repository can never run in place of git, whichever release is pinned.
+**Goals:** no git comes from the current folder or a relative folder on PATH, whichever release is
+pinned.
 
-**Non-Goals:** protecting against a PATH that names an unsafe absolute folder; changing `ready.py`.
+**Non-Goals:** protecting against a PATH that names an unsafe absolute folder, such as an activated
+`.venv/Scripts` inside the repository; making `check` safe on a branch nobody trusts; changing
+`ready.py`.
 
 ## Approaches
 
@@ -23,6 +26,8 @@ starts is Python itself, by its full path, for the handover.
 
 - On Windows only `git.exe` is looked for, as today. Accepting `git.cmd` would run it through the
   command interpreter, where characters in a ref could be interpreted.
+- The PATH without empty and relative folders goes to git and to the handover child on every system:
+  the option above does not cover those folders, and other systems search them too.
 - The option is added only to the handover child's environment, and only on Windows. Its name is
   written in capitals: Windows ignores case, and `os.environ` holds capitals, so a value the user
   already set is replaced instead of duplicated.

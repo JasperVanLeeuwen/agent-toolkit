@@ -13,13 +13,15 @@ fixed.
 
 - The toolkit finds git in the absolute folders on PATH and starts it by its full path. The current
   folder, and empty or relative folders on PATH, are never searched, on any system.
-- When a command hands over to a pinned release, it starts that release's code with the Windows
-  option that takes the current folder out of the search. Releases up to v0.6.0 start `git` by name,
+- When a command hands over to a pinned release, it starts that release's code with only the absolute
+  folders on PATH and, on Windows, with the option that takes the current folder out of the search.
+  The programs git itself starts, such as ssh, get the same PATH. Releases up to v0.6.0 start `git` by name,
   and most consumers pin one of them.
-- When git is not on PATH, the message and exit code 3 stay the same.
+- When git is not on PATH, the exit code stays 3, and the message says which folders are searched.
 
 Out of scope: a toolkit copy of v0.6.0 or older that the user starts directly. It cannot be fixed
-from here; the changelog says what to do.
+from here; the changelog says what to do. Also out of scope: a branch whose manifest names another
+toolkit source, whose code `check` then runs. That needs a decision of its own.
 
 ## Capabilities
 

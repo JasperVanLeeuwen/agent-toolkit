@@ -77,13 +77,13 @@ class ConsumerCase(TreeCase):
         return out, err
 
     @staticmethod
-    def plant_git(folder):
-        """Puts a program named git in `folder` that fails when it runs."""
+    def plant_git(folder, name="git"):
+        """Puts a program (git, unless named) in `folder` that fails when it runs."""
         if sys.platform == "win32":
-            shutil.copy(Path(os.environ["SystemRoot"], "System32", "where.exe"), folder / "git.exe")
+            shutil.copy(Path(os.environ["SystemRoot"], "System32", "where.exe"), folder / f"{name}.exe")
         else:
-            (folder / "git").write_text("#!/bin/sh\necho planted git ran >&2\nexit 9\n", encoding="utf-8")
-            (folder / "git").chmod(0o755)
+            (folder / name).write_text("#!/bin/sh\necho planted program ran >&2\nexit 9\n", encoding="utf-8")
+            (folder / name).chmod(0o755)
 
     def launch(self, root, *argv, **env):
         """Runs the launcher as a user does: its own process, with `root` as the current folder."""

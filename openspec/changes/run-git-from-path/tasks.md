@@ -9,6 +9,7 @@
 
 - [x] 2.1 Write a failing test in `tests/test_handover.py` (Windows only): a pinned launcher that starts `git` by name, in a repository with a planted `git.exe`. Verify it fails.
 - [x] 2.2 Set the option for the handover. Verify the test passes.
+- [x] 2.3 From the reviews: give git and the handover only the absolute folders on PATH, with failing tests first for relative folders with an older release and for a program that git starts. Verify the tests pass.
 
 ## 3. Docs and evidence
 

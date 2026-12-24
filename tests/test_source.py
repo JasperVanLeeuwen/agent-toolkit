@@ -149,6 +149,13 @@ class PlantedGit(ConsumerCase):
         result = self.launch(self.root, "install", PATH=path)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
+    def test_programs_that_git_starts(self):
+        from agent_toolkit.source import git
+        self.plant_git(self.root, "git-planted")  # `git planted` looks for git-planted on PATH
+        with mock.patch.dict(os.environ, {"PATH": "." + os.pathsep + os.environ["PATH"]}):
+            with self.assertRaisesRegex(ToolkitEnvironmentError, "is not a git command"):
+                git("planted", cwd=self.root)
+
     def test_no_other_git(self):
         result = self.launch(self.root, "install", PATH=str(self.make_tree({}, toolkit=False)))
         self.assertEqual(result.returncode, 3, result.stdout + result.stderr)

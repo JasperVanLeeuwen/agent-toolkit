@@ -67,6 +67,12 @@ REPOSITORY_ENV = (
 )
 
 
+def absolute_path() -> str:
+    """PATH without its empty and relative folders, which mean somewhere in the current folder."""
+    folders = os.environ.get("PATH", os.defpath).split(os.pathsep)
+    return os.pathsep.join(folder for folder in folders if Path(folder.strip('"')).is_absolute())
+
+
 def find_git() -> str:
     """git's full path, from the absolute folders on PATH.
 
@@ -74,9 +80,9 @@ def find_git() -> str:
     is the consumer repository: a branch could hold a git.exe. `shutil.which` looks there too.
     """
     name = "git.exe" if os.name == "nt" else "git"
-    for folder in os.environ.get("PATH", os.defpath).split(os.pathsep):
+    for folder in absolute_path().split(os.pathsep):
         path = Path(folder.strip('"'), name)
-        if path.is_absolute() and path.is_file() and os.access(path, os.X_OK):
+        if folder and path.is_file() and os.access(path, os.X_OK):
             return str(path)
     raise ToolkitEnvironmentError(
         "git was not found on PATH (only its absolute folders are searched); install git to use agent-toolkit"
@@ -87,6 +93,7 @@ def git(*args, cwd: Path | None = None, binary: bool = False):
     """Runs git with an argument list (never a shell). Raises ToolkitEnvironmentError on failure."""
     env = {k: v for k, v in os.environ.items() if k.upper() not in REPOSITORY_ENV}
     env["GIT_TERMINAL_PROMPT"] = "0"
+    env["PATH"] = absolute_path()  # for the programs git starts, such as ssh
     result = subprocess.run([find_git(), *map(str, args)], cwd=cwd, capture_output=True, env=env)
     if result.returncode != 0:
         message = result.stderr.decode("utf-8", "replace").strip()
@@ -251,8 +258,9 @@ def handover(command: str, ctx, tree: ToolkitTree, cache: Path) -> int | None:
     if ctx.env.get(HANDOVER_ENV) == tree.commit:
         return None
     env = dict(os.environ, **{HANDOVER_ENV: tree.commit, "AGENT_TOOLKIT_CACHE": str(cache)})
+    env["PATH"] = absolute_path()  # releases up to v0.6.0 start git by name (see find_git)
     if os.name == "nt":
-        env[NO_CURRENT_FOLDER_ENV] = "1"  # releases up to v0.6.0 start git by name (see find_git)
+        env[NO_CURRENT_FOLDER_ENV] = "1"
     ctx.stdout.write(f"agent-toolkit: handing over to the pinned version {tree.ref} ({tree.commit[:7]})\n")
     result = subprocess.run(
         [sys.executable, str(launcher), command, *ctx.argv],
