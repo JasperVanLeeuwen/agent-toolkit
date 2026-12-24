@@ -22,7 +22,7 @@
 
 ## 5. Evidence
 
-- [ ] 5.1 Run `python skills/ready/scripts/ready.py` (it runs the tests, `validate --strict` and `check`) and `openspec validate add-bigfoot-skill --strict`. Verify all pass.
+- [x] 5.1 Run `python skills/ready/scripts/ready.py` (it runs the tests, `validate --strict` and `check`) and `openspec validate add-bigfoot-skill --strict`. Verify all pass.
 
 ## Workflow follow-up
 
