@@ -83,6 +83,30 @@ class Guide(unittest.TestCase):
         self.assertIn("docs/migrating.md", adoption)
 
 
+class GuideForUpgradesAndHooks(unittest.TestCase):
+    def setUp(self):
+        self.text = " ".join(read(GUIDE).split())
+
+    def test_opening_sends_upgraders_to_upgrade(self):
+        opening = self.text.split("## Before you start", 1)[0]
+        self.assertIn("`.agents/toolkit.json`", opening)
+        self.assertIn("upgrade <ref>", opening)
+        self.assertRegex(opening, r"Upgrading")
+
+    def test_hook_caveats(self):
+        section = self.text.split("## Check and commit", 1)[1].split("## Verify nothing was lost", 1)[0]
+        for pattern in (r"(?i)core\.hooksPath[^.]*relative", r"(?i)no check runs",
+                        r"(?i)setx[^.]*(started afterwards|start(ed)? after)", r"(?i)restart",
+                        r"`\.agents/toolkit\.lock\.json`", r"(?i)branch someone else wrote", r"text eol=lf"):
+            with self.subTest(pattern=pattern):
+                self.assertRegex(section, pattern)
+
+    def test_points_notes_at_the_lock_and_worktrees_at_conventions(self):
+        sort = self.text.split("## Sort the old instructions", 1)[1].split("## Leave OpenSpec alone", 1)[0]
+        self.assertIn("`.agents/toolkit.lock.json`", sort)
+        self.assertRegex(sort, r"(?i)worktrees[^.]*Conventions")
+
+
 class PilotPrompt(unittest.TestCase):
     def setUp(self):
         blocks = re.findall(r"(?ms)^(`{3,})[^\n]*\n(.*?)^\1[ \t]*$", read(PROMPT))

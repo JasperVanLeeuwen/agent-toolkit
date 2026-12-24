@@ -3,6 +3,22 @@
 Each release lists what was added, changed and removed, and any migration notes
 for consumer repos. Versions follow semantic versioning; consumer repos pin a tag.
 
+## Unreleased
+
+### Changed
+
+- Docs for repositories already on the toolkit. The guide's opening sends them to `upgrade`. The
+  README's Upgrading section lists what an upgrade leaves to you: new opt-in items, the hook,
+  Claude snippets, and notes that should point at `.agents/toolkit.lock.json`. The guide's hook
+  section covers worktrees without the hook, restarting after `setx`, trusting the manifest,
+  lock and hook folder of a branch someone else wrote, and LF.
+- `git`: worktrees go outside the repository unless its Conventions name another place, such as
+  a git-ignored folder a tool creates. `decisions-and-changelog`: `install` creates neither
+  `CHANGELOG.md` nor `docs/adr/`; the first change that needs one creates it. The `AGENTS.md`
+  template says to point at the lock instead of listing generated files.
+  Migration: run `install` after upgrading to get the new fragment lines. A repository that
+  already overrides the worktree place in Conventions keeps that override.
+
 ## v0.4.0 - 2026-12-23
 
 Tested: Windows 11 with Python 3.14 and 3.13; Linux (Docker) with Python 3.11 and 3.14.

@@ -6,6 +6,10 @@ Hand-written setup means rules in `CLAUDE.md`, plus skills copied into `.claude/
 Every step is a command you can review, and nothing here needs a tool other than git and
 Python 3.11+.
 
+**Already on the toolkit?** A repository that has `.agents/toolkit.json` does not follow this
+guide: `init` refuses an existing manifest. Move it to a new release with `upgrade <ref>`, as the
+README's Upgrading section shows, which also lists what an upgrade leaves to you.
+
 The examples write `<toolkit>` for the folder where you fetched the toolkit, and `main` for the
 repository's default branch. On Windows, `py` works in place of `python`.
 
@@ -122,6 +126,12 @@ Now go through `## Migrated from CLAUDE.md` rule by rule. Each rule goes to exac
    Commands, Architecture or Conventions, above the managed block.
 3. **A repository rule that no fragment covers**: move it to Conventions.
 
+Facts about the toolkit's own files go stale with every upgrade, so don't list the generated
+files (roles, skill folders, the lock) in Commands or Conventions: point at
+`.agents/toolkit.lock.json`, which lists them. If the repository keeps worktrees somewhere other
+than outside its folder, for example in the git-ignored `.claude/worktrees/` an agent tool
+creates, say so under Conventions: the `git` fragment defers to it.
+
 The old file comes across as it was, its own headings included (such as `# My app` or
 `## Rules`), so they now sit inside the migrated section. Remove them as you go. When the section is
 empty, delete its heading too.
@@ -195,6 +205,20 @@ Windows the user environment (in PowerShell:
 Python 3.11+ to use when it is not `python3`, `python` or `py`. Without `AGENT_TOOLKIT`, the hook
 refuses the push and says what to set. The hook checks the working tree, so commit or undo edits
 to generated files before pushing.
+
+Before relying on it, know its limits:
+
+- **`core.hooksPath` is relative**: each worktree reads `.githooks/` from its own checkout. In a
+  worktree whose branch predates the hook, no check runs, and git says nothing. Merge the main
+  branch into it first, or run `check` by hand there.
+- **`setx` reaches only programs started afterwards.** Restart VS Code, git GUIs and open
+  terminals after setting `AGENT_TOOLKIT`, or their first push is refused.
+- **The hook runs the toolkit the branch names.** `check` hands over to the commit that
+  `.agents/toolkit.json` and `.agents/toolkit.lock.json` pin, as `install` and `check` do when
+  run by hand. Before you push a branch someone else wrote, look at changes to those two files
+  and to `.githooks/`.
+- **Keep it LF.** The `.gitattributes` line above does that; a CRLF checkout breaks the `sh`
+  script.
 
 Commit everything in one change:
 - the manifest and the lock;

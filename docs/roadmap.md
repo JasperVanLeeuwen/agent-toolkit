@@ -24,6 +24,7 @@ Last updated: 2026-12-23.
 | `add-plan-and-security-reviewer-roles` | `plan-reviewer` and `security-reviewer` role briefs, selected by the template and listed in the Claude plugin; `workflow` says when to use each |
 | `add-pre-push-hook-template` | `templates/consumer/hooks/pre-push`: runs `check` before every push and refuses it on failure; install steps in the README and the guide |
 | `rename-repository` | The repository is `JasperVanLeeuwen/agent-toolkit`: template `source`, Claude settings snippet, README, guide and pilot prompt; a test keeps the old name out of current files |
+| `clarify-upgrade-and-hook-docs` | Upgraders sent to `upgrade`, with what an upgrade leaves to do; hook caveats (worktrees, `setx` restart, trust, LF); notes point at the lock; worktree place in Conventions; changelog and ADR folder created on first need |
 
 ## Releases
 
