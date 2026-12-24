@@ -25,8 +25,8 @@ skill's default differs from anything else in this `AGENTS.md`, `AGENTS.md` wins
     in `tasks.md` when it is done.
   - Finishing a branch means: review, fix the blocking findings, show the owner and wait for
     their approval (see the workflow rules), archive the change on the branch, then merge.
-- **Worktrees go where the Git rules say.** Where the Git rules say where worktrees go, put them
-  there, even when your tool has its own worktree command: if that command cannot create the
-  worktree there, use `git worktree add`. Clean up only worktrees in that place.
+- **Worktrees go where the Git rules say**, even when your tool has its own worktree command. If
+  that command cannot create the worktree there, use `git worktree add`. Clean up only worktrees
+  in that place.
 - **If these skills are not available, follow the rules in this file as written.** Do not stop,
   and do not ask the person to install anything.

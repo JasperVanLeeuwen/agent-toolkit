@@ -12,10 +12,9 @@
 - **Keep changes small and focused.** One change does one thing. Note unrelated problems you
   find instead of fixing them on the side.
 - **Get a review before merging or archiving.** When a branch or change is ready, have it
-  reviewed (the `reviewer` role brief describes how), fix the blocking findings, and only then
-  merge it or archive its plan.
-  When a change touches authentication, secrets, permissions or untrusted input (or adds shell
-  calls or new dependencies), also get a security review (the `security-reviewer` role brief).
+  reviewed (the `reviewer` role brief describes how) and fix the blocking findings. When a
+  change touches authentication, secrets, permissions or untrusted input (or adds shell calls or
+  new dependencies), also get a security review (the `security-reviewer` role brief).
 - **Then show the person who owns the change.** Before you merge or archive, show them what the
   change does, the review's findings and what you did about each, and the test and check output.
   Merge or archive only once they approve: their approval is the request to merge that the Git

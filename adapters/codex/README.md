@@ -25,7 +25,7 @@ before building a generator.
 | Settings | `~/.codex/config.toml` (user); `.codex/config.toml` (project, only when the project is trusted). |
 
 Candidate work for a real adapter: generate `.codex/agents/<role>.toml` from role briefs, and
-MCP tables from the neutral definitions (after `add-mcp`).
+MCP tables from the neutral definitions in `mcp/servers.json`.
 
 ## Superpowers
 
