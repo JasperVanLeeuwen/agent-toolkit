@@ -43,8 +43,10 @@ class PinRules(unittest.TestCase):
     def test_unreleased_version_fails(self):
         self.assertIn("no `## v9.9.9` section", " ".join(self.problems(ref="v9.9.9")))
 
-    def test_longer_version_does_not_match(self):
-        self.assertIn("no `## v0.5.10` section", " ".join(self.problems(ref="v0.5.10")))
+    def test_longer_released_version_does_not_count(self):
+        changelog = "# Changelog\n\n## v0.5.10 - 2027-01-01\n\nTested: x\n"
+        problems = pin_problems({"source": self.SOURCE, "ref": "v0.5.1"}, self.SOURCE, changelog)
+        self.assertIn("no `## v0.5.1` section", " ".join(problems))
 
     def test_other_source_fails(self):
         problems = pin_problems({"source": "https://elsewhere.test/x.git", "ref": "v0.5.1"},

@@ -31,6 +31,7 @@ and checks them for drift. See `README.md` and `docs/adr/` for the why.
 | --- | --- |
 | Run all tests | `python -m unittest` |
 | Validate content and manifests | `python agent-toolkit.py validate` |
+| Check this repo's installed toolkit files | `python agent-toolkit.py check` |
 | Regenerate the Claude plugin manifests | `python agent-toolkit.py generate` |
 | Vendor a new skill | `python agent-toolkit.py vendor add <name> --source <url> --subpath <path> --commit <sha> --license <spdx>` |
 | Refresh a vendored skill | `python agent-toolkit.py vendor update <name> --commit <sha>` |
@@ -73,7 +74,8 @@ owner approval, changelog. This is what they mean here.
 
 1. **Every change is an OpenSpec change.** Everything after the initial scaffold goes through
    `openspec/changes/<name>/`.
-2. **Worktrees go in `../coding-worktrees/<change>`**, beside the repository folder.
+2. **Worktrees go in `../coding-worktrees/<change>`**, beside the repository folder. This is the
+   worktree place the Git rules call this repository's Conventions.
 3. **Tests are `unittest` tests in `tests/test_*.py`.** They build temporary fixture repos with
    `tempfile` and never touch the real working tree or the network (a local bare repo is the
    toolkit source).
@@ -89,12 +91,12 @@ owner approval, changelog. This is what they mean here.
    `ref` to `v<version>` (`validate` checks it), and rename `## Unreleased` to `## v<version> - <date>`.
    Run `python -m unittest` and `validate --strict` on every operating system and Python version
    you have, Python 3.11 included (Docker's `python:3.11` image works), and record the result in a
-   `Tested:` line in that changelog section, naming what was not run. Tag `v<version>` only on a
-   `main` commit where all of those passed. Never move or delete a pushed tag: fix a broken
-   release with the next patch version. The release commit keeps this repository's old pin,
-   because the tag does not exist yet. After the tag is pushed, the next change runs
-   `python agent-toolkit.py upgrade v<version>` here, commits the manifest, the lock and the
-   generated files, and shows `check` passing.
+   `Tested:` line in that changelog section, naming what was not run. Run `check` once too: the
+   release commit keeps this repository's old pin, because the tag does not exist yet, so `check`
+   passes against that pin. Tag `v<version>` only on a `main` commit where all of those passed.
+   Never move or delete a pushed tag: fix a broken release with the next patch version. After the
+   tag is pushed, the next change runs `python agent-toolkit.py upgrade v<version>` here, commits
+   the manifest, the lock and the generated files, and shows `check` passing.
 
 ## Layout
 
@@ -111,7 +113,7 @@ adapters/         per-tool notes and generated manifests
 templates/        consumer-repo templates
 docs/             ADRs, architecture/ (C4 model), migration guide, consumer walkthrough, roadmap.md (what is done and what is left)
 openspec/         this repo's own specs and changes
-.agents/          toolkit.json (this repo's manifest), toolkit.lock.json and installed roles and skills (generated)
+.agents/          toolkit.json (this repo's manifest), toolkit.lock.json, installed roles and skills (generated), and the OpenSpec skills
 .claude/          settings.json (plugin off), installed skills and role agents (generated), and the OpenSpec skills
 ```
 

@@ -45,6 +45,12 @@
   `.claude/settings.json` sets the plugin named in `.claude-plugin/marketplace.json` to `false`
   under `enabledPlugins` (seen failing with no file), then the file, and the `AGENTS.md` paragraph
   in place of the per-user note from 3.4. Verify the test passes.
+- [x] 3.7 Review fixes: the pin test covers `v0.5.1` against a changelog with only `v0.5.10`
+  (seen failing without `\b`); the owner-review test checks that the block comes from
+  `instructions/workflow.md` instead of matching its wording (seen failing without it);
+  `check` in the Commands table, in "Releases" and in the README's Development section; the
+  `.agents/` layout line names the OpenSpec skills; the worktree step is named as the Git rules'
+  Conventions. Verify the tests and `check` pass.
 
 ## 4. Changelog and roadmap
 

@@ -336,5 +336,7 @@ into every user's plugin. `validate` enforces this.
 Run the tests with `python -m unittest` and the content checks with
 `python agent-toolkit.py validate --strict`. There is no CI service: before each release both run
 locally on every system and Python available, Python 3.11 included, and the changelog records
-where (`Tested:`). `AGENTS.md` has the rules for changing this repository. The
-`docs/roadmap.md` file lists what is done, what is planned and the known gaps.
+where (`Tested:`). This repository also installs its own toolkit from a release tag, so
+`python agent-toolkit.py check` is part of the evidence for every change. `AGENTS.md` has the
+rules for changing this repository. The `docs/roadmap.md` file lists what is done, what is planned
+and the known gaps.
