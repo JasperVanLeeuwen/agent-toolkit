@@ -30,7 +30,8 @@ and wait for the reply:
    and say why you recommend it: the package, its version, license and upkeep; the remote and branch;
    what is deleted.
 
-"Go" accepts your recommended answers and nothing else: each action needs its own yes. Say so in the
+"Go" accepts what you understood, your recommended answers and, where you asked for it, building the plan
+and archiving on the branch. It approves none of the actions: each needs its own yes. Say so in the
 message. Anything other than what you named is not approved.
 
 If the repository's instructions have no bigfoot rule, ask here for approval to build the plan you
@@ -56,7 +57,8 @@ in the commit message when there is no plan file. A long conversation gets short
 not. Leave out secrets and personal data, there and in the summary.
 
 A choice that loosens access, permissions, a security default or who can see data is not yours to make.
-Take the strict option, or leave that part out, and put it first in the summary.
+Take the strict option, or leave that part out, and put it first under Decisions in
+the summary.
 
 Keep to what was asked: note other problems for the summary instead of fixing them.
 
@@ -80,7 +82,8 @@ Keep to what was asked: note other problems for the summary instead of fixing th
    its findings, or when a later change touches what it is about.
 7. **Archive.** With OpenSpec, archive the change on the branch.
 8. **Check again.** Repeat step 5 on the last commit. If the branch it will merge into has moved, go back
-   to step 4; after three times, hand over and name the commit you are up to date with. Code you changed
+   to step 4; after a merge without conflicts, skip step 6. After three times, hand over and name the
+   commit you are up to date with. Code you changed
    after the last review, a resolved conflict included, goes back to step 6; with no review left, end as
    not ready.
 9. **Hand over.** Send the summary below. Do not merge or push unless the person approved that by name,
@@ -97,7 +100,7 @@ below. Their other steps apply as usual.
 
 | You run into | Do this |
 | --- | --- |
-| Merging, pushing, publishing, sending to an external service, deleting data, branches or what git cannot restore, adding a dependency, or anything else hard to undo, without the person's approval | Look for a way that does not need the action, not another route to it. If there is none, finish what does not depend on it and report the rest. If part of what was asked is missing, end as not ready; a merge or push that waits does not make it so. |
+| Merging into the base branch, pushing, publishing, sending to an external service, deleting data, branches or what git cannot restore, adding a dependency, or anything else hard to undo, without the person's approval | Look for a way that does not need the action, not another route to it. If there is none, finish what does not depend on it and report the rest. If part of what was asked is missing, end as not ready; a merge or push that waits does not make it so. |
 | A real secret in the tree or the branch's history | End the run and tell the person at once: name the file, never its value. |
 | A test, hook or check you cannot get to pass | Never skip, delete or loosen a test, hook or check to get through. Finish what you can and end as not ready. |
 
@@ -109,7 +112,8 @@ Every run ends with it, also one that stopped early. Start with `Ready to merge`
 
 - **Branch**: its name and its worktree's folder.
 - **What it does**, in a few lines.
-- **Decisions**: each decision, the reason and the alternative.
+- **Decisions**: each decision, the reason and the alternative; choices where you took the strict option
+  for security come first.
 - **Reviews**: the findings of each review and what you did about each.
 - **Evidence**: the output of the last check, on the last commit.
 - **Not verified**: what you did not or could not check.

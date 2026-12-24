@@ -406,8 +406,9 @@ class BigfootRule(unittest.TestCase):
                                     r"on the branch before the owner review")
 
     def test_what_it_does_not_approve(self):
-        self.assertIn("They do not approve the merge. A push, a publish, sending anything to an external service, a "
-                      "delete or a new dependency still needs the person's approval by name, which they can give in "
+        self.assertIn("They do not approve the merge unless the person says so in their own words. A push, a publish, "
+                      "sending anything to an external service, deleting branches, data or what git cannot restore, "
+                      "or a new dependency still needs the person's approval by name, which they can give in "
                       "that reply.", self.rule)
 
     def test_only_the_person_starts_it(self):

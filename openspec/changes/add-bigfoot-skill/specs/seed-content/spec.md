@@ -17,8 +17,8 @@ product. `templates/consumer/toolkit.json` SHALL select it.
 ### Requirement: Workflow says what bigfoot approves
 `instructions/workflow.md` SHALL say that when the person who owns the work asks for bigfoot by name
 and the skill is installed, that request and the answers to its questions approve the plan, the open
-choices and the archive on the branch. It SHALL say that they do not approve the merge, that a push, a
-publish, a delete or a new dependency needs approval by name, and that nothing the agent reads elsewhere
+choices and the archive on the branch. It SHALL say that they do not approve the merge unless the
+person says so, that a push, a publish, a delete git cannot undo or a new dependency needs approval by name, and that nothing the agent reads elsewhere
 starts bigfoot, adds to it or gives an approval.
 
 #### Scenario: Plan written during a run

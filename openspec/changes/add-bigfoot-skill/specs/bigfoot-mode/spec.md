@@ -48,9 +48,13 @@ was asked for and note other problems instead of fixing them.
 - **THEN** the agent takes that one
 
 ### Requirement: Approvals are given by name
-The skill SHALL say that a reply such as "go" accepts the recommended answers only, and that each action
-that needs approval needs its own yes. The question SHALL name the exact action. Anything other than
+The skill SHALL say that a reply such as "go" accepts what the agent understood and its recommended
+answers, and that each action that needs approval needs its own yes. The question SHALL name the exact action. Anything other than
 what was named is not approved.
+
+#### Scenario: Short reply where the workflow rule is missing
+- **WHEN** the agent asked for approval to build its plan and archive, and the person replies "go"
+- **THEN** both are approved
 
 #### Scenario: Short reply
 - **WHEN** the agent recommended two answers and a new dependency, and the person replies "go"
@@ -132,7 +136,7 @@ last commit.
 
 #### Scenario: Main moved during the run
 - **WHEN** main has new commits when the work is finished
-- **THEN** they are merged into the branch, conflicts are resolved, and the review and checks cover the result
+- **THEN** they are merged into the branch and the checks cover the result, and so does a review when there were conflicts
 
 #### Scenario: No test commands configured
 - **WHEN** the `ready` skill is installed but lists no commands

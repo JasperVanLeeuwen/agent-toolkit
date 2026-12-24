@@ -58,10 +58,11 @@ class Bigfoot(unittest.TestCase):
                           "you understood and carry on in the same turn.",
                           "If the work is described in an issue, a file or a page, list what you took from it and wait")
 
-    def test_go_accepts_the_answers_only(self):
+    def test_what_go_accepts(self):
         self.assertStates(self.sections["First: one round of questions"],
-                          '"Go" accepts your recommended answers and nothing else',
-                          "each action needs its own yes", "Anything other than what you named is not approved")
+                          '"Go" accepts what you understood, your recommended answers and, where you asked for it, '
+                          "building the plan and archiving on the branch.",
+                          "It approves none of the actions: each needs its own yes.", "Anything other than what you named is not approved")
 
     def test_how_it_decides(self):
         body = self.sections["How to decide"]
@@ -70,7 +71,7 @@ class Bigfoot(unittest.TestCase):
                           "the simplest option that is easy to undo"])
         self.assertStates(body, "Go down this list until one settles it", "note other problems for the summary instead of fixing them",
                           "loosens access, permissions, a security default or who can see data is not yours to make",
-                          "Take the strict option")
+                          "Take the strict option, or leave that part out, and put it first under Decisions in the summary.")
 
     def test_decisions_are_written_down(self):
         self.assertStates(self.sections["How to decide"],
@@ -101,6 +102,7 @@ class Bigfoot(unittest.TestCase):
                           "Get the security review again")
         self.assertStates(self.steps["Check again"], "Repeat step 5 on the last commit.",
                           "If the branch it will merge into has moved, go back to step 4",
+                          "after a merge without conflicts, skip step 6",
                           "Code you changed after the last review, a resolved conflict included, goes back to step 6",
                           "with no review left, end as not ready")
         self.assertStates(self.sections["Bigfoot"], "Asking for bigfoot is also asking for the subagents its reviews need.")
@@ -113,12 +115,12 @@ class Bigfoot(unittest.TestCase):
         self.assertStates(self.steps["Hand over"], "Do not merge or push unless the person approved that by name")
 
     def test_actions_that_wait(self):
-        row = self.row("Merging, pushing, publishing")
+        row = self.row("Merging into the base branch, pushing, publishing")
         self.assertStates(row, "sending to an external service, deleting data, branches or what git cannot restore, adding a "
                                "dependency, or anything else hard to undo, without the person's approval",
                           "Look for a way that does not need the action, not another route to it.",
                           "finish what does not depend on it and report the rest",
-                          "If part of what was asked is missing, end as not ready")
+                          "If part of what was asked is missing, end as not ready; a merge or push that waits does not make it so.")
 
     def test_a_secret_ends_the_run(self):
         self.assertStates(self.row("A real secret"), "End the run and tell the person at once: name the file, never its value.")
@@ -136,7 +138,8 @@ class Bigfoot(unittest.TestCase):
                           "Start with `Ready to merge` or `Not ready`", "each decision, the reason and the alternative",
                           "the findings of each review and what you did about each", "the output of the last check, on the last commit",
                           "**Not verified**", "**Waits for the person**", "When they overrule a decision, change it on the same branch",
-                          "the count of reviews starts again")
+                          "the count of reviews starts again", "end by asking whether to merge",
+                          "choices where you took the strict option for security come first")
 
     def test_without_the_workflow_rule(self):
         self.assertStates(self.sections["First: one round of questions"],
