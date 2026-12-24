@@ -3,7 +3,7 @@
 Rules (openspec/specs/claude-plugin): the repository root is the plugin root, so skills come
 from the default `skills/` scan and every role brief is listed as an agent. Settings come from
 `[tool.agent-toolkit.claude]` and `[project]` in pyproject.toml; its `recommended-plugins`
-entries add plugins from other GitHub marketplaces, each pinned to a ref, to the settings
+entries add plugins from other GitHub marketplaces, each pinned to a commit, to the settings
 snippet. `render()` is pure and shared with `validate`, which fails when the files on disk
 differ from it.
 """
@@ -36,6 +36,7 @@ RECOMMENDED_KEYS = ("plugin", "marketplace", "repository", "ref")
 RESERVED = {"claude-plugins-official", "claude-code-plugins", "anthropic-marketplace", "inline", "builtin",
             "skills-dir", "synced", "claude-plugin-test"}
 REPOSITORY = re.compile(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+\Z")
+COMMIT = re.compile(r"[0-9a-f]{40}\Z")
 
 
 def claude_settings(pyproject: dict) -> dict[str, str]:
@@ -65,7 +66,7 @@ def _reserved(name: str) -> bool:
 
 def recommended_plugins(pyproject: dict, own_marketplace: str) -> list[dict[str, str]]:
     """The checked `recommended-plugins` entries, in order: plugins from other GitHub marketplaces,
-    each pinned to a ref, that the settings snippet enables next to the toolkit's own plugin."""
+    each pinned to a commit, that the settings snippet enables next to the toolkit's own plugin."""
     table = pyproject.get("tool", {}).get("agent-toolkit", {}).get("claude", {})
     entries = table.get(RECOMMENDED, [])
     shape = (f'{TABLE} "{RECOMMENDED}" must be an array of tables, each with the string keys '
@@ -82,6 +83,9 @@ def recommended_plugins(pyproject: dict, own_marketplace: str) -> list[dict[str,
         for key in ("plugin", "marketplace"):
             if not is_valid_name(entry[key]):
                 raise UsageError(f'{where}: "{key}" = "{entry[key]}": use lowercase letters, digits and single hyphens')
+        if not COMMIT.match(entry["ref"]):
+            raise UsageError(f'{where}: "ref" = "{entry["ref"]}" must be a full 40-character lowercase commit SHA: '
+                             'a tag or branch can be moved (Claude Code v2.1.324 or later loads a SHA)')
         if not REPOSITORY.match(entry["repository"]):
             raise UsageError(f'{where}: "repository" must be a GitHub owner/name, not "{entry["repository"]}"')
         marketplace = entry["marketplace"]

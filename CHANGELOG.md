@@ -5,6 +5,17 @@ for consumer repos. Versions follow semantic versioning; consumer repos pin a ta
 
 ## Unreleased
 
+### Changed
+
+- The settings snippet pins Superpowers to commit `522986dabe61efd8bee711a6ffe30df679cf6195`
+  (its tag `v7.1.0`) instead of the tag, which its owner could move. `generate` now requires a
+  full commit SHA as each recommended plugin's `ref`.
+  Migration: a marketplace pinned to a commit needs Claude Code v2.1.324 or later on every
+  machine. Update Claude Code, then paste the new `superpowers-dev` entry into
+  `.claude/settings.json`. A machine that already registered `superpowers-dev` at the tag keeps
+  that registration: run `claude plugin marketplace remove superpowers-dev` (this uninstalls its
+  plugins) and register it again at the commit, as `adapters/claude/README.md` shows.
+
 ### Security
 
 - A `source` that starts with `-` is refused, in the manifest and before any git call (which

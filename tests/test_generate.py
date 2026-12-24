@@ -72,7 +72,12 @@ EXPECTED_SETTINGS = """{
 """
 
 
-def recommended(plugin="superpowers", marketplace="superpowers-dev", repository="obra/superpowers", ref="v7.1.0"):
+SHA_A = "522986dabe61efd8bee711a6ffe30df679cf6195"
+SHA_B = "b" * 40
+SHA_C = "c" * 40
+
+
+def recommended(plugin="superpowers", marketplace="superpowers-dev", repository="obra/superpowers", ref=SHA_A):
     """One [[tool.agent-toolkit.claude.recommended-plugins]] entry; a None value leaves its key out."""
     lines = ["[[tool.agent-toolkit.claude.recommended-plugins]]"]
     for key, value in (("plugin", plugin), ("marketplace", marketplace), ("repository", repository), ("ref", ref)):
@@ -94,7 +99,7 @@ EXPECTED_SETTINGS_WITH_SUPERPOWERS = """{
       "source": {
         "source": "github",
         "repo": "obra/superpowers",
-        "ref": "v7.1.0"
+        "ref": "522986dabe61efd8bee711a6ffe30df679cf6195"
       }
     }
   },
@@ -194,7 +199,7 @@ class RecommendedPlugins(GenerateCase):
         self.assertEqual(self.settings(PYPROJECT + recommended()), EXPECTED_SETTINGS_WITH_SUPERPOWERS)
 
     def test_order_follows_the_list(self):
-        pyproject = PYPROJECT + recommended("zeta", "zeta-market", "z/z", "v1") + recommended("alpha", "alpha-market", "a/a", "v2")
+        pyproject = PYPROJECT + recommended("zeta", "zeta-market", "z/z", SHA_B) + recommended("alpha", "alpha-market", "a/a", SHA_C)
         snippet = json.loads(self.settings(pyproject))
         self.assertEqual(list(snippet["extraKnownMarketplaces"]), ["agent-toolkit", "zeta-market", "alpha-market"])
         self.assertEqual(list(snippet["enabledPlugins"]),
@@ -266,6 +271,12 @@ class Refusals(GenerateCase):
                 self.assert_refused(PYPROJECT + recommended(**{key: None}), "recommended-plugins", key)
         self.assert_refused(PYPROJECT + recommended(ref=""), "recommended-plugins", "ref")
 
+    def test_recommended_plugin_ref_must_be_a_full_commit(self):
+        for ref in ("v7.1.0", "main", SHA_A[:12], SHA_A.upper(), SHA_A + "0"):
+            with self.subTest(ref=ref):
+                self.assert_refused(PYPROJECT + recommended(ref=ref), "recommended-plugins", "entry 1", "ref",
+                                    "40-character")
+
     def test_recommended_plugin_invalid_names(self):
         for key, value, fragments in (("plugin", "Superpowers", ("plugin",)),
                                       ("marketplace", "superpowers_dev", ("marketplace",)),
@@ -281,7 +292,7 @@ class Refusals(GenerateCase):
         self.assert_refused(PYPROJECT + recommended(marketplace="agent-toolkit"), "agent-toolkit", "toolkit's own")
 
     def test_one_marketplace_two_sources(self):
-        for second in (recommended(plugin="other", ref="v7.0.0"), recommended(plugin="other", repository="fork/superpowers")):
+        for second in (recommended(plugin="other", ref=SHA_B), recommended(plugin="other", repository="fork/superpowers")):
             with self.subTest(second=second):
                 self.assert_refused(PYPROJECT + recommended() + second, "superpowers-dev", "different")
 

@@ -29,10 +29,12 @@ plugin = "team-workflow"
 owner = "Jasper van Leeuwen"
 repository = "JasperVanLeeuwen/agent-toolkit"
 
-# Plugins from other marketplaces that the settings snippet also enables, each pinned to a ref.
-# Superpowers: its repository is its own marketplace, `superpowers-dev`; pin a release tag.
+# Plugins from other marketplaces that the settings snippet also enables, each pinned to a full
+# commit SHA (a tag can be moved). Superpowers: its repository is its own marketplace,
+# `superpowers-dev`. The commit below is the release tag v7.1.0; to move the pin, run
+# `git ls-remote https://github.com/obra/superpowers "refs/tags/<tag>^{}"` and use that commit.
 [[tool.agent-toolkit.claude.recommended-plugins]]
 plugin = "superpowers"
 marketplace = "superpowers-dev"
 repository = "obra/superpowers"
-ref = "v7.1.0"
+ref = "522986dabe61efd8bee711a6ffe30df679cf6195"
