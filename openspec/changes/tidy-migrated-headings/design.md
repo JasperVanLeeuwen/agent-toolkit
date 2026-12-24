@@ -15,10 +15,10 @@
 - A heading is an ATX heading: up to three spaces, one to six `#`, then a space, a tab or the end
   of the line. Setext headings (text underlined with `===` or `---`) are left as they are: they are
   rare in `CLAUDE.md` files, and a `---` line is more often a rule than a heading.
-- A fence opens with three or more backticks or tildes (up to three spaces in front) and closes
-  with at least as many of the same character and nothing else on the line. Backticks followed by
-  another backtick on the line (inline code such as `` ```npm i``` ``) open no fence. Nothing
-  between them is a heading. An unclosed fence runs to the end of the file.
+- A fence opens with three or more backticks or tildes (up to three spaces in front) and closes with
+  at least as many of the same character and nothing else on the line. Backticks followed by another
+  backtick on the line (inline code such as `` ```npm i``` ``) open no fence. Nothing between an
+  opening and a closing fence is a heading. An unclosed fence runs to the end of the file.
 - Not handled, as rare in `CLAUDE.md` files: headings inside blockquotes or list items stay as they
   are, and a `#` line inside an HTML comment counts as a heading.
 - The title is dropped only when it is the first non-blank line, at level 1, outside a fence, and

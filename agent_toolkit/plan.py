@@ -135,10 +135,11 @@ def _tidy_headings(text: str) -> str:
         headings = [i - rest for i in headings if i >= rest]
     levels = [len(_HEADING.match(lines[i]).group(2)) for i in headings]
     shift = MIGRATED_TOP_LEVEL - min(levels) if levels else 0
-    for i in headings if shift > 0 else ():
-        match = _HEADING.match(lines[i])
-        level = min(len(match.group(2)) + shift, 6)
-        lines[i] = match.group(1) + "#" * level + lines[i][match.end():]
+    if shift > 0:
+        for i in headings:
+            match = _HEADING.match(lines[i])
+            level = min(len(match.group(2)) + shift, 6)
+            lines[i] = match.group(1) + "#" * level + lines[i][match.end():]
     return "\n".join(lines)
 
 
