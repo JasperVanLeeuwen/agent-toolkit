@@ -11,7 +11,8 @@ for consumer repos. Versions follow semantic versioning; consumer repos pin a ta
   findings and what was done about each, and the test and check output; merge or archive only
   once they approve, which they can do in advance. The `superpowers` fragment's finishing steps
   and the README's Workflow table include this owner review. Migration: none; `upgrade` brings
-  it.
+  it. Agents now wait for the owner before merging or archiving; to keep merges unattended,
+  approve in advance ("merge when the review passes").
 
 ## v0.5.0 - 2026-12-24
 

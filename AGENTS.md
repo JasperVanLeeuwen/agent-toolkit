@@ -67,8 +67,8 @@ only the standard library.
 5. **Review before merge.** Get a code review (see `roles/reviewer.md`) before merging a
    worktree branch or archiving a change. Then show the owner what the change does, the findings
    and what you did about each, and the test and `validate` output, and merge or archive only
-   once they approve. They can approve in advance ("merge when the review passes"); then still
-   give them the same summary.
+   once they approve. They can approve in advance ("merge when the review passes"); then give
+   them the same summary when you merge.
 6. **Changelog.** Every user-visible change adds a line under `## Unreleased` in
    `CHANGELOG.md`, with migration notes when consumers must act.
 7. **Keep the architecture model current.** A change that adds, removes or renames a module in

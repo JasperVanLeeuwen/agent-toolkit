@@ -13,8 +13,10 @@ looked at the result.
   check output; merge or archive only once they approve. The owner can approve in advance (for
   example "merge when the review passes"); the agent then merges when it does and still gives the
   same summary.
-- `instructions/superpowers.md`: "finishing a branch" includes showing the owner, before archive
-  and merge.
+- `instructions/superpowers.md`: "finishing a branch" includes showing the owner and waiting for
+  their approval, before archive and merge. The approval is the request to merge the Git rules
+  wait for, so the owner is not asked twice.
+- `docs/migrating.md`: the fragment table's `workflow` row.
 - README Workflow table: an "Owner review" row between Review and Merge.
 - This repository's own `AGENTS.md` (How to work, step 5): the same owner review before merging a
   worktree branch or archiving a change.
@@ -36,6 +38,6 @@ None.
 
 - Distributed text only: `instructions/workflow.md`, `instructions/superpowers.md`. Consumers get it
   with `upgrade`; nothing to do.
-- `README.md`, `AGENTS.md`, `CHANGELOG.md`, `docs/roadmap.md`.
+- `README.md`, `AGENTS.md`, `docs/migrating.md`, `CHANGELOG.md`, `docs/roadmap.md`.
 - Tests in `tests/test_seed_content.py` and `tests/test_release.py`.
 - No code change.

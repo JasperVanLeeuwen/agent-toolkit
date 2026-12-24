@@ -14,12 +14,32 @@ SHALL allow the approval to be given in advance, and SHALL still require the sum
 
 #### Scenario: Approved in advance
 - **WHEN** the owner said beforehand to merge when the review passes
-- **THEN** the agent may merge once it passes, and still gives the owner the summary
+- **THEN** the agent may archive and merge once it passes, and gives the owner the summary when it does
 
-### Requirement: Superpowers finishing includes the owner review
-`instructions/superpowers.md` SHALL list showing the owner among the steps of finishing a branch,
-after fixing the review's blocking findings and before archiving and merging.
+### Requirement: Owner's approval is the request to merge
+`instructions/workflow.md` SHALL say that the owner's approval in the owner review is the request
+to merge that the Git rules wait for. When the approval was given in advance, it SHALL tell agents
+to give the summary when they archive and merge.
 
-#### Scenario: Finishing a branch with Superpowers
-- **WHEN** an agent finishes a branch with `finishing-a-development-branch`
-- **THEN** the Superpowers fragment has it show the owner before it archives and merges
+#### Scenario: Owner says it looks good
+- **WHEN** the owner approves after the summary
+- **THEN** the agent archives and merges without asking again
+
+## MODIFIED Requirements
+
+### Requirement: Superpowers fits OpenSpec
+`instructions/superpowers.md` SHALL say that where the repository uses OpenSpec, OpenSpec's
+propose step takes the place of `writing-plans`: the design goes into the OpenSpec change and the
+plan is its `tasks.md`, with no design or plan file under `docs/superpowers/`; and that finishing
+a branch means review, then showing the owner and waiting for their approval, then archiving the
+change on the branch, then merging.
+
+#### Scenario: Planning in an OpenSpec repository
+- **WHEN** an agent finishes brainstorming in a repository that uses OpenSpec
+- **THEN** the module tells it to write the design into the OpenSpec change and to plan in its
+  `tasks.md` through the propose step, not with `writing-plans` and not in `docs/superpowers/`
+
+#### Scenario: Finishing a branch in an OpenSpec repository
+- **WHEN** a reviewed branch is ready
+- **THEN** the module tells the agent to show the owner and wait for their approval, then to
+  archive the change on the branch before merging it

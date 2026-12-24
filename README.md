@@ -207,8 +207,8 @@ fragment (`instructions/`) or role brief (`roles/`) that describes the step. The
 | Record | A changelog line under `## Unreleased` for a user-visible change; an ADR for a lasting decision. | `decisions-and-changelog` |
 | Show the evidence | Run the tests and checks and show their output before saying the work is done. | `core`, `testing` |
 | Review | A review before merging or archiving. A security review as well when the change touches authentication, secrets, permissions or untrusted input, or adds shell calls or dependencies. | `workflow`, `reviewer`, `security-reviewer` |
-| Owner review | Show the owner what the change does, the review's findings and what was done about each, and the evidence. Merge or archive once they approve, which they can do in advance ("merge when the review passes"). | `workflow` |
-| Merge | Only after review, when the owner of the branch asks. With Superpowers and OpenSpec, archive the change on the branch first. | `git`, `workflow`, `superpowers` |
+| Owner review | Show the owner what the change does, the review's findings and what was done about each, and the evidence. Merge or archive once they approve; the approval is the request to merge. They can approve in advance ("merge when the review passes"); then the summary comes with the merge. | `workflow` |
+| Merge | Only after review, when the owner of the branch asks (the owner review's approval). With Superpowers and OpenSpec, archive the change on the branch first. | `git`, `workflow`, `superpowers` |
 
 Where the Superpowers skills are available, the `superpowers` fragment names a skill for most
 steps; without them, the steps hold as written.

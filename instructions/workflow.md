@@ -18,5 +18,6 @@
   calls or new dependencies), also get a security review (the `security-reviewer` role brief).
 - **Then show the person who owns the change.** Before you merge or archive, show them what the
   change does, the review's findings and what you did about each, and the test and check output.
-  Merge or archive only once they approve. They can approve in advance, for example "merge when
-  the review passes". Then merge once it passes, and still give them the same summary.
+  Merge or archive only once they approve: their approval is the request to merge that the Git
+  rules wait for. They can approve in advance, for example "merge when the review passes". Then
+  archive and merge once it passes, and give them the same summary when you do.

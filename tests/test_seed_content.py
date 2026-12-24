@@ -337,10 +337,6 @@ class InstallsIntoAConsumer(ConsumerCase):
             self.assertTrue((root / path).is_file(), path)
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class OwnerReview(unittest.TestCase):
     def test_workflow_shows_the_owner_before_merge(self):
         text = flat("instructions/workflow.md")
@@ -348,14 +344,21 @@ class OwnerReview(unittest.TestCase):
                         r"(?i)the review's findings and what you did about each",
                         r"(?i)the test and check output",
                         r"(?i)merge or archive only once they approve",
-                        r"(?i)approve in advance[^.]*\.[^.]*still give them the same summary"):
+                        r"(?i)show them what the change does",
+                        r"(?i)their approval is the request to merge that the Git rules wait for",
+                        r"(?i)approve in advance[^.]*\.[^.]*archive and merge once it passes, and give them the same summary when you do"):
             with self.subTest(pattern=pattern):
                 self.assertRegex(text, pattern)
+        self.assertLess(text.index("Get a review before merging or archiving"), text.index("Then show the person who owns the change"))
 
     def test_superpowers_finishing_shows_the_owner(self):
         self.assertRegex(flat("instructions/superpowers.md"),
-                         r"(?i)Finishing a branch means: review, fix the blocking findings, show the owner[^.]*, "
-                         r"archive the change on the branch, then merge")
+                         r"(?i)Finishing a branch means: review, fix the blocking findings, show the owner and wait for "
+                         r"their approval[^.]*, archive the change on the branch, then merge\.")
 
     def test_this_repository_has_the_owner_review(self):
         self.assertRegex(flat("AGENTS.md"), r"(?i)\*\*Review before merge\.\*\*[^*]*show the owner[^*]*approve")
+
+
+if __name__ == "__main__":
+    unittest.main()
