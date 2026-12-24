@@ -320,7 +320,7 @@ def run_update(ctx, args) -> int:
         ctx.stdout.write(f"vendor: {args.name} is already at {upstream.commit[:7]}; nothing to change\n")
         return 0
     ctx.stdout.write(f"vendor: {args.name} {old[:7]} -> {upstream.commit[:7]} from {source} ({subpath})\n")
-    if entry.get("files") != upstream_hashes(upstream):
+    if not diff and entry.get("files") != upstream_hashes(upstream):
         ctx.stdout.write(f"vendor: recording the file hashes in {VENDOR_JSON}\n")
     if local_changes:
         listed = "".join(f"\n  - {change}" for change in local_changes)
