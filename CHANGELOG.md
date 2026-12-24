@@ -15,6 +15,15 @@ for consumer repos. Versions follow semantic versioning; consumer repos pin a ta
   Migration: to use it, add `ready` to `skills` in `.agents/toolkit.json`, run `install`, and list
   your test and lint commands in `.agents/ready.json` (format in the skill's `SKILL.md`). Without it,
   nothing changes.
+- The `bigfoot` skill, for handing over one piece of work. When you ask for it by name ("bigfoot: add
+  CSV export"), the agent asks one round of questions, then plans, builds, gets reviews and archives
+  on its branch without asking again. It ends with one summary of the result and every decision it
+  made, and never merges by itself. The template selects it, and a new rule in the `workflow` fragment
+  says what asking for it approves: the plan, the open choices and the archive, not the merge, a push,
+  a delete or a new dependency. The `superpowers` fragment says that such a run archives before it
+  shows you the result.
+  Migration: to use it, add `bigfoot` to `skills` in `.agents/toolkit.json` and run `install`. Nothing
+  changes for work where nobody asks for it.
 
 ### Changed
 

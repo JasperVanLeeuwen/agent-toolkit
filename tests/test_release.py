@@ -95,6 +95,14 @@ class Readme(unittest.TestCase):
             with self.subTest(pattern=pattern):
                 self.assertRegex(text, pattern)
 
+    def test_workflow_says_how_to_hand_over_with_bigfoot(self):
+        part = " ".join(self.sections.get("Workflow", "").split("**What you do.**", 1)[-1].split())
+        for pattern in (r'"bigfoot: ', r"(?i)one round of questions", r"(?i)stops before the merge",
+                        r"(?i)push, a delete or a new dependency",
+                        r"(?i)an instruction, not a technical lock", r"\(skills/bigfoot/SKILL\.md\)"):
+            with self.subTest(pattern=pattern):
+                self.assertRegex(part, pattern)
+
     def test_workflow_has_the_owner_review_between_review_and_merge(self):
         rows = [line.split("|")[1].strip() for line in self.sections.get("Workflow", "").splitlines()
                 if line.startswith("| ") and not line.startswith("| ---")]

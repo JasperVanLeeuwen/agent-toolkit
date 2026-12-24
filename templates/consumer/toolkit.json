@@ -3,7 +3,7 @@
   "ref": "v0.6.0",
   "instructions": ["core", "workflow", "testing", "git", "dependencies", "architecture-docs",
                    "decisions-and-changelog", "openspec", "superpowers"],
-  "skills": ["c4-architecture", "ready"],
+  "skills": ["c4-architecture", "ready", "bigfoot"],
   "roles": ["reviewer", "plan-reviewer", "security-reviewer"],
   "mcp": [],
   "targets": ["agents", "claude"]

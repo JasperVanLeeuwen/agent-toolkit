@@ -24,7 +24,8 @@ skill's default differs from anything else in this `AGENTS.md`, `AGENTS.md` wins
   - Carry the plan out with `executing-plans` or `subagent-driven-development`, ticking each task
     in `tasks.md` when it is done.
   - Finishing a branch means: review, fix the blocking findings, show the owner and wait for
-    their approval (see the workflow rules), archive the change on the branch, then merge.
+    their approval (see the workflow rules), archive the change on the branch, then merge. A bigfoot
+    run archives before it shows the owner.
 - **Worktrees go where the Git rules say**, even when your tool has its own worktree command. If
   that command cannot create the worktree there, use `git worktree add`. Clean up only worktrees
   in that place.
