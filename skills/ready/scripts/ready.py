@@ -212,8 +212,8 @@ def find_base(root: Path, option: str | None, config: Config) -> tuple[str, str]
     for name in (named,) if named else (remote, "main", "master"):
         if not name or name.startswith("-"):
             continue
-        for shown, ref in ((name, f"refs/heads/{name}"), (name, f"refs/remotes/{name}"),
-                           (f"origin/{name}", f"refs/remotes/origin/{name}"), (name, name)):
+        for shown, ref in ((name, f"refs/heads/{name}"), (name, f"refs/remotes/{name}"), (name, name),
+                           (f"origin/{name}", f"refs/remotes/origin/{name}")):
             commit = resolve(root, ref)
             if commit:
                 return shown, commit
@@ -536,19 +536,25 @@ def execute(root: Path, command: Command, log) -> tuple[bool, str]:
     return code == 0, f"exit {code} in {time.monotonic() - started:.0f}s"
 
 
+KEY_BEGIN, KEY_END = (rf"-----{word} (?:[A-Z0-9]+ )*PRIVATE KEY(?: BLOCK)?-----" for word in ("BEGIN", "END"))
+# The patterns above match only the start of a longer token, so these take the rest of it too.
+HIDE = (re.compile(rf"{KEY_BEGIN}.*?(?:{KEY_END}|\Z)", re.DOTALL),
+        re.compile(rf"\A.*?{KEY_END}", re.DOTALL),  # its beginning is above what we read
+        *(re.compile(rf"(?:{pattern.pattern})[A-Za-z0-9_-]*") for _, pattern in SECRETS))
+
+
 def tail(path: Path) -> list:
     """The last lines of the output, without control characters, secrets and the rest of long lines."""
     with path.open("rb") as file:
         file.seek(max(0, path.stat().st_size - TAIL_BYTES))
         text = file.read().decode("utf-8", "replace")
-    lines = ESCAPE.sub("", text.replace("\r\n", "\n")).rstrip("\n").split("\n")[-TAIL_LINES:]
-    shown = []
-    for line in lines:
-        line = "".join(c for c in line.expandtabs() if c.isprintable())
-        for _, pattern in SECRETS:
-            line = pattern.sub("[hidden]", line)
-        shown.append(line if len(line) <= LINE_LENGTH else line[:LINE_LENGTH] + " [cut]")
-    return shown
+    # Control characters go first: a colour code or NUL inside a token would hide it from the patterns.
+    text = ESCAPE.sub("", text).expandtabs()
+    text = "".join(c for c in text if c == "\n" or c.isprintable())
+    for pattern in HIDE:
+        text = pattern.sub("[hidden]", text)
+    return [line if len(line) <= LINE_LENGTH else line[:LINE_LENGTH] + " [cut]"
+            for line in text.rstrip("\n").split("\n")[-TAIL_LINES:]]
 
 
 def run_command(root: Path, command: Command) -> tuple[str, str, list]:

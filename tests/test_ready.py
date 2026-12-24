@@ -169,6 +169,13 @@ class Base(ReadyCase):
         self.main.git("update-ref", "refs/remotes/origin/develop", "main")
         self.assertIn("compared with origin/develop", self.header("--base", "develop"))
 
+    def test_relative_name_is_not_taken_from_the_remote(self):
+        self.feature.commit({"b.txt": "b\n"})
+        self.main.commit({"m.txt": "m\n"})
+        self.main.git("update-ref", "refs/remotes/origin/main", "main")
+        self.main.git("symbolic-ref", "refs/remotes/origin/HEAD", "refs/remotes/origin/main")
+        self.assertStatus(self.ready(None, "--base", "HEAD~1"), "branch", "PASS", "1 commit ahead of HEAD~1")
+
     def test_branch_wins_over_a_tag_with_its_name(self):
         self.feature.git("tag", "main", "feature")
         self.assertStatus(self.ready(), "branch", "PASS", "1 commit ahead of main")
@@ -578,6 +585,28 @@ class Commands(ReadyCase):
         self.assertLess(max(map(len, result.stdout.splitlines())), 400)
         self.assertNotIn(GITHUB, result.stdout)
         self.assertIn("    | key [hidden]", result.stdout)
+
+    def shown_output(self, text):
+        """What a failing command that prints `text` leaves in the report."""
+        write_tree(self.feature.path, {"output.txt": text})
+        result = self.with_commands(python("tests", "import sys; sys.stdout.buffer.write(open('output.txt', 'rb').read()); "
+                                                    "sys.exit(1)"))
+        return [line[6:] for line in result.stdout.splitlines() if line.startswith("    | ")]
+
+    def test_whole_tokens_are_hidden(self):
+        rest = "-Zz9_" * 20
+        tokens = [value + rest for kind, values in SECRETS.items() if kind not in ("private key", "AWS access key")
+                  for value in values] + SECRETS["AWS access key"]
+        shown = self.shown_output("".join(f"key={token} end\n" for token in tokens))
+        self.assertEqual(shown, ["key=[hidden] end"] * len(tokens))
+
+    def test_whole_private_keys_are_hidden(self):
+        body = "".join(f"MIIbody{i}\n" for i in range(60))
+        key = SECRETS["private key"][1] + "\n" + body
+        end = "-----END RSA " + "PRIVATE KEY-----"
+        shown = self.shown_output(f"before\n{key}{end}\nafter\n{key}")
+        self.assertEqual(shown, ["before", "[hidden]", "after", "[hidden]"])
+        self.assertEqual(self.shown_output(f"{body}{end}\nafter\n"), ["[hidden]", "after"])
 
     def test_cannot_start(self):
         result = self.with_commands({"name": "lint", "run": ["no-such-program-here"]})
