@@ -230,6 +230,7 @@ class ClaudeMd(ConsumerCase):
         agents = (root / "AGENTS.md").read_text(encoding="utf-8")
         self.assertIn("Use pnpm. See @docs/setup.md.", agents)
         self.assertLess(agents.index("Use pnpm"), agents.index("agent-toolkit:begin"))
+        self.assertNotIn("# Project", agents)
         out, _ = self.install(root)
         self.assertIn("nothing to change", out)
 

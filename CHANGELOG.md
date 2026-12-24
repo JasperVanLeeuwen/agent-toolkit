@@ -11,6 +11,9 @@ for consumer repos. Versions follow semantic versioning; consumer repos pin a ta
   `AGENTS.md` keeps only this repository's facts above the managed block, and the release steps
   end by upgrading this repository to the new tag. Its `.claude/settings.json` turns the
   `team-workflow` plugin off, so skills do not load twice. Consumers: nothing to do.
+- `install --migrate-claude-md` drops the old `CLAUDE.md`'s title (a level-1 heading on its first
+  line) and moves its other headings down, so the highest is `###` under
+  `## Migrated from CLAUDE.md`. Lines in fenced code blocks are left alone. Migration: none.
 
 ## v0.5.1 - 2026-12-24
 
