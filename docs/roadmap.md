@@ -33,6 +33,7 @@ Last updated: 2026-12-24.
 | `add-owner-review-step` | The `workflow` fragment, the `superpowers` finishing steps, the README and this repository's `AGENTS.md` add an owner review after the code review: findings, fixes and evidence shown, merge or archive on approval (which may be given in advance) |
 | `add-consumer-walkthrough` | `docs/using-the-toolkit.md`: what install puts in a repository, one piece of work step by step with who does what, keeping the setup honest, taking a release |
 | `tighten-docs` | Docs pass before v0.5.1: shorter wording, no rule changed; Claude notes use `<tag>` in their examples |
+| `dogfood-toolkit` | This repository installs its own toolkit (`v0.5.1`): manifest pinned to a release tag (checked by a test), `check` in the evidence step, `AGENTS.md` without copies of the managed rules, an upgrade step after each release, the `team-workflow` plugin turned off in `.claude/settings.json` |
 
 ## Releases
 

@@ -1,0 +1,54 @@
+{
+  "agentsMd": "sha256:47c85d8d6cb4de7ac9ea4117fa57942b115ec411c633276e0c77dbebf7d07bb0",
+  "commit": "4457e75ea0258d7cf33b424eda4cde21677e6947",
+  "files": {
+    ".agents/roles/plan-reviewer.md": "sha256:09d6a6e1bdcec4deb97b1e1fd03321be0630358c182e9b20ca60503d73cb334b",
+    ".agents/roles/reviewer.md": "sha256:1ac0a8de916f0d262abfc7c6779052609a7148f696690515711dcd231568c3b4",
+    ".agents/roles/security-reviewer.md": "sha256:dcdef4836f4d07137ecb70d882c5bdaa935c43cdcde69a6912ec51cdcfec87c5",
+    ".agents/skills/c4-architecture/LICENSE": "sha256:4b4447da5344f8b2d3a8a19ba8366d1ac7a24d9ab4690bd04576dc772ddf8321",
+    ".agents/skills/c4-architecture/README.md": "sha256:93aa6006b4a29bac0e2cfb561de141176cd736537659d8ae9fc594f45974dfcb",
+    ".agents/skills/c4-architecture/SKILL.md": "sha256:89496bc099dc82a81de8fa98fbc56b8d163fc04b75c650b80bee61695dac3420",
+    ".agents/skills/c4-architecture/references/advanced-patterns.md": "sha256:cb299b61412272f383159ba99c62437d1b46e5d2cf44c2b7e0744b953e4d8c29",
+    ".agents/skills/c4-architecture/references/c4-syntax.md": "sha256:cb6c2b94ed64b010f1d7a3b4c99bce409bb8cf8699c1e72da8149a832b1ccbbe",
+    ".agents/skills/c4-architecture/references/common-mistakes.md": "sha256:ce67bfdf0e7921eb1b1209c2d20020c73c297abc1b0c0058080698e9faa3377b",
+    ".claude/agents/plan-reviewer.md": "sha256:09d6a6e1bdcec4deb97b1e1fd03321be0630358c182e9b20ca60503d73cb334b",
+    ".claude/agents/reviewer.md": "sha256:1ac0a8de916f0d262abfc7c6779052609a7148f696690515711dcd231568c3b4",
+    ".claude/agents/security-reviewer.md": "sha256:dcdef4836f4d07137ecb70d882c5bdaa935c43cdcde69a6912ec51cdcfec87c5",
+    ".claude/skills/c4-architecture/LICENSE": "sha256:4b4447da5344f8b2d3a8a19ba8366d1ac7a24d9ab4690bd04576dc772ddf8321",
+    ".claude/skills/c4-architecture/README.md": "sha256:93aa6006b4a29bac0e2cfb561de141176cd736537659d8ae9fc594f45974dfcb",
+    ".claude/skills/c4-architecture/SKILL.md": "sha256:89496bc099dc82a81de8fa98fbc56b8d163fc04b75c650b80bee61695dac3420",
+    ".claude/skills/c4-architecture/references/advanced-patterns.md": "sha256:cb299b61412272f383159ba99c62437d1b46e5d2cf44c2b7e0744b953e4d8c29",
+    ".claude/skills/c4-architecture/references/c4-syntax.md": "sha256:cb6c2b94ed64b010f1d7a3b4c99bce409bb8cf8699c1e72da8149a832b1ccbbe",
+    ".claude/skills/c4-architecture/references/common-mistakes.md": "sha256:ce67bfdf0e7921eb1b1209c2d20020c73c297abc1b0c0058080698e9faa3377b"
+  },
+  "generatedBy": "agent-toolkit: do not edit; run install",
+  "lockVersion": 1,
+  "ref": "v0.5.1",
+  "selected": {
+    "instructions": [
+      "core",
+      "workflow",
+      "testing",
+      "git",
+      "dependencies",
+      "architecture-docs",
+      "decisions-and-changelog",
+      "openspec",
+      "superpowers"
+    ],
+    "mcp": [],
+    "roles": [
+      "reviewer",
+      "plan-reviewer",
+      "security-reviewer"
+    ],
+    "skills": [
+      "c4-architecture"
+    ],
+    "targets": [
+      "agents",
+      "claude"
+    ]
+  },
+  "source": "https://github.com/JasperVanLeeuwen/agent-toolkit.git"
+}
