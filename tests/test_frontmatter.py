@@ -1,4 +1,6 @@
+import tempfile
 import unittest
+from pathlib import Path
 
 from agent_toolkit.frontmatter import FrontmatterError, parse_frontmatter
 from tests.helpers import REPO_ROOT
@@ -256,13 +258,27 @@ class Rejections(Case):
         self.assertEqual(caught.exception.file, "skills/x/SKILL.md")
 
 
+def openspec_skill_files(root):
+    """The SKILL.md of each OpenSpec skill under .agents/skills/ and .claude/skills/."""
+    return [
+        path
+        for folder in (".agents/skills", ".claude/skills")
+        for path in sorted((root / folder).glob("*/SKILL.md"))
+        if path.parent.name.startswith("openspec")
+    ]
+
+
 class RealFiles(unittest.TestCase):
+    def test_only_openspec_folders_are_read(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for name in ("openspec-x", "c4-architecture"):
+                (root / ".claude/skills" / name).mkdir(parents=True)
+                (root / ".claude/skills" / name / "SKILL.md").write_text("---\nname: x\n---\n", encoding="utf-8")
+            self.assertEqual(openspec_skill_files(root), [root / ".claude/skills/openspec-x/SKILL.md"])
+
     def test_openspec_skills_in_this_repo_parse(self):
-        files = [
-            path
-            for folder in (".agents/skills", ".claude/skills")
-            for path in sorted((REPO_ROOT / folder).glob("*/SKILL.md"))
-        ]
+        files = openspec_skill_files(REPO_ROOT)
         if not files:
             self.skipTest("no OpenSpec skills in this checkout")
         for path in files:

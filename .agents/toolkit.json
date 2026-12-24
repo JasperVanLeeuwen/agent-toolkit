@@ -1,0 +1,10 @@
+{
+  "source": "https://github.com/JasperVanLeeuwen/agent-toolkit.git",
+  "ref": "v0.5.1",
+  "instructions": ["core", "workflow", "testing", "git", "dependencies", "architecture-docs",
+                   "decisions-and-changelog", "openspec", "superpowers"],
+  "skills": ["c4-architecture"],
+  "roles": ["reviewer", "plan-reviewer", "security-reviewer"],
+  "mcp": [],
+  "targets": ["agents", "claude"]
+}
