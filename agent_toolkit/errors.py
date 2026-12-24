@@ -18,7 +18,7 @@ class UsageError(ToolkitError):
 
     exit_code = 2
 
-    def __init__(self, message: str, help_hint: bool = True) -> None:
+    def __init__(self, message: str, *, help_hint: bool = True) -> None:
         super().__init__(message)
         self.help_hint = help_hint
 
