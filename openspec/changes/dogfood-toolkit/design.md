@@ -78,8 +78,10 @@ with `openspec`, the same test ADR 0003 and `validate` use for OpenSpec skills.
 
 - [`check` needs the network or a warm cache, and the suite does not run it] → It is a named
   command in "Show the evidence", and the reviewer checks that its output is shown.
-- [Contributors with `team-workflow` enabled see every skill twice] → A note in `AGENTS.md`. The
-  plugin is per user, so the repository can't turn it off for them.
+- [Contributors with `team-workflow` enabled would see every skill twice] → A committed
+  `.claude/settings.json` sets it to `false`. Project settings take precedence over user
+  settings, and the committed file is in every worktree. A `.claude/settings.local.json` would
+  not be: on Windows the local file stays in the folder the session starts in.
 - [`AGENTS.md` becomes longer for agents to read: about 100 hand-written lines plus about 160
   managed lines] → The trim removes the duplicates, so the total grows less than the block's
   size.

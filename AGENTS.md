@@ -14,9 +14,9 @@ skill under `.agents/skills/` and `.claude/skills/`) come from the pinned releas
 working tree. A change to `instructions/`, `skills/` or `roles/` reaches them only once it is
 released and this repository is upgraded. Never fix a copy: fix the source.
 
-If you use Claude Code with the `team-workflow` plugin enabled, turn it off for this repository
-(`"enabledPlugins": {"team-workflow@agent-toolkit": false}` in `.claude/settings.local.json`), or
-every toolkit skill and role agent loads twice.
+`.claude/settings.json` turns the toolkit's own Claude plugin off in this repository
+(`"team-workflow@agent-toolkit": false` under `enabledPlugins`). With the plugin on, every toolkit
+skill and role agent would load a second time. Keep it off here.
 
 ## What this repo is
 
@@ -112,7 +112,7 @@ templates/        consumer-repo templates
 docs/             ADRs, architecture/ (C4 model), migration guide, consumer walkthrough, roadmap.md (what is done and what is left)
 openspec/         this repo's own specs and changes
 .agents/          toolkit.json (this repo's manifest), toolkit.lock.json and installed roles and skills (generated)
-.claude/          installed skills and role agents (generated), and the OpenSpec skills
+.claude/          settings.json (plugin off), installed skills and role agents (generated), and the OpenSpec skills
 ```
 
 <!-- agent-toolkit:begin ref=v0.5.1 -->

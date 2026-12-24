@@ -60,6 +60,13 @@ class ThisRepository(unittest.TestCase):
         template_source = json.loads(read(TEMPLATE))["source"]
         self.assertEqual(pin_problems(manifest, template_source, read("CHANGELOG.md")), [])
 
+    def test_project_settings_turn_the_plugin_off(self):
+        """The plugin would load every installed skill and role agent a second time here."""
+        marketplace = json.loads(read(".claude-plugin/marketplace.json"))
+        plugin = f"{marketplace['plugins'][0]['name']}@{marketplace['name']}"
+        settings = json.loads(read(".claude/settings.json"))
+        self.assertIs(settings.get("enabledPlugins", {}).get(plugin), False, f"{plugin} must be false")
+
 
 if __name__ == "__main__":
     unittest.main()

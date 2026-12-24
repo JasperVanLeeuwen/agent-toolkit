@@ -41,6 +41,10 @@
   `test_this_repository_has_the_owner_review` wants the hand-written "**Review before merge.**"
   step that 3.2 removes. Make it find the owner review in the managed block's `workflow` text
   instead, and fail on a hand-kept copy. Verify it passes.
+- [x] 3.6 Added on the owner's request: a test in `tests/test_self_install.py` that
+  `.claude/settings.json` sets the plugin named in `.claude-plugin/marketplace.json` to `false`
+  under `enabledPlugins` (seen failing with no file), then the file, and the `AGENTS.md` paragraph
+  in place of the per-user note from 3.4. Verify the test passes.
 
 ## 4. Changelog and roadmap
 

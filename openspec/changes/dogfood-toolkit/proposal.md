@@ -30,9 +30,11 @@ and `.agents/skills/` is an OpenSpec skill, so the installed `c4-architecture` b
     releases) and leaves the general rules to the managed block;
   - "Show the evidence" adds `check` to `python -m unittest` and `validate`;
   - "Releases" adds a last step: after the tag is pushed, upgrade this repository to it;
-  - a note that a contributor who has the `team-workflow` plugin should turn it off here, or
-    the skills and role agents load twice;
+  - why `.claude/settings.json` keeps the `team-workflow` plugin off here;
   - the layout lists `.agents/toolkit.json` and the lock.
+- `.claude/settings.json`: `"team-workflow@agent-toolkit": false` under `enabledPlugins`. With the
+  plugin on, the skills and role agents load twice. The setting is committed, so it holds in every
+  worktree, and a test checks it.
 - `CHANGELOG.md`: an `## Unreleased` line. `docs/roadmap.md`: a Done row.
 
 Out of scope: the pre-push hook. Running `check` is part of "Show the evidence", and the hook
@@ -44,7 +46,7 @@ later.
 ### New Capabilities
 - `self-install`: this repository is a consumer of its own released toolkit. Its manifest pins a
   release tag, `check` passes, and its `AGENTS.md` gets distributed rules only through the managed
-  block.
+  block. Its project settings turn the toolkit's own Claude plugin off.
 
 ### Modified Capabilities
 - `toolkit-release`: after a release tag is pushed, this repository is upgraded to it.
@@ -59,6 +61,6 @@ later.
 - `AGENTS.md` grows by the managed block (about 160 lines) and loses most of "How to work".
   `tests/test_architecture.py` still finds `docs/architecture/` in "How to work" and in "Layout".
 - No code in `agent_toolkit/` changes. Consumers have nothing to do.
-- Contributors: `check` needs network access or a toolkit cache to fetch `v0.5.1`. Contributors
-  who have the `team-workflow` plugin see each skill twice until they turn it off for this
-  repository.
+- Contributors: `check` needs network access or a toolkit cache to fetch `v0.5.1`. The
+  `team-workflow` plugin is off in this repository even for contributors who enabled it for their
+  user.

@@ -52,11 +52,18 @@ same folders SHALL NOT make them fail.
 - **WHEN** `install` has written `.claude/skills/c4-architecture/SKILL.md`
 - **THEN** the OpenSpec frontmatter test checks only the `openspec*` folders and passes
 
-### Requirement: Contributors are warned about loading the plugin twice
-This repository's `AGENTS.md` SHALL say that a contributor who has the `team-workflow` Claude
-plugin enabled gets each toolkit skill and role agent twice in this repository, and should turn the
-plugin off here.
+### Requirement: The project settings turn the toolkit's plugin off
+This repository's `.claude/settings.json` SHALL set the toolkit's own Claude plugin
+(`<plugin>@<marketplace>` from `.claude-plugin/marketplace.json`) to `false` under
+`enabledPlugins`, so its skills and role agents do not load next to the installed copies.
+`AGENTS.md` SHALL say why. The test suite SHALL check the setting.
 
-#### Scenario: Contributor with the plugin
-- **WHEN** a contributor who has `team-workflow` enabled reads `AGENTS.md`
-- **THEN** it tells them to turn the plugin off for this repository
+#### Scenario: Contributor with the plugin enabled for their user
+- **WHEN** a contributor who enabled `team-workflow` in their user settings opens this repository
+  or one of its worktrees
+- **THEN** the committed project setting keeps the plugin off, and each skill and role agent loads
+  once
+
+#### Scenario: Setting removed
+- **WHEN** `.claude/settings.json` no longer sets `team-workflow@agent-toolkit` to `false`
+- **THEN** the test suite fails

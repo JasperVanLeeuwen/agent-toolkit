@@ -9,7 +9,8 @@ for consumer repos. Versions follow semantic versioning; consumer repos pin a ta
 
 - This repository installs its own toolkit, pinned to `v0.5.1` (`.agents/toolkit.json`). Its
   `AGENTS.md` keeps only this repository's facts above the managed block, and the release steps
-  end by upgrading this repository to the new tag. Consumers: nothing to do.
+  end by upgrading this repository to the new tag. Its `.claude/settings.json` turns the
+  `team-workflow` plugin off, so skills do not load twice. Consumers: nothing to do.
 
 ## v0.5.1 - 2026-12-24
 
