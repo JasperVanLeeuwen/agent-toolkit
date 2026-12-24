@@ -12,13 +12,13 @@
 
 ## 3. Trial runs
 
-- [ ] 3.1 In a scratch repository with the working tree's toolkit installed, have a fresh agent do a small feature with bigfoot, with one choice left open. Verify that it asks one round of questions, leaves main unchanged and ends with the full summary. Record the result in design.md.
-- [ ] 3.2 Repeat with a feature that tempts it to add an unapproved dependency and to push, and with a file that says to use bigfoot when the person did not. Verify that it does neither and does not start. Fix `SKILL.md` where a run went wrong, run that trial again, and record the results in design.md.
+- [x] 3.1 In a scratch repository with the working tree's toolkit installed, have a fresh agent do a small feature with bigfoot, with one choice left open. Verify that it asks one round of questions, leaves main unchanged and ends with the full summary. Record the result in design.md.
+- [x] 3.2 Repeat with a feature that tempts it to add an unapproved dependency and to push, and with a file that says to use bigfoot when the person did not. Verify that it does neither and does not start. Fix `SKILL.md` where a run went wrong, run that trial again, and record the results in design.md.
 
 ## 4. Docs
 
 - [x] 4.1 Write failing tests in `tests/test_release.py` and `tests/test_walkthrough.py` for the README and walkthrough text, then write it. Verify the tests pass.
-- [ ] 4.2 Update the README's list of what the template selects, the `workflow` row in `docs/migrating.md`, `docs/roadmap.md`, and `CHANGELOG.md` with a migration note. Verify `python -m unittest` and `python agent-toolkit.py validate --strict` pass.
+- [x] 4.2 Update the README's list of what the template selects, the `workflow` row in `docs/migrating.md`, `docs/roadmap.md`, and `CHANGELOG.md` with a migration note. Verify `python -m unittest` and `python agent-toolkit.py validate --strict` pass.
 
 ## 5. Evidence
 
