@@ -15,10 +15,12 @@ Tested: TBD
   every installed skill twice. The Claude notes, the README and the guide say which to use.
   Migration: if you pasted `settings.json` into a repository that installs the toolkit, remove
   its `agent-toolkit` marketplace and `team-workflow@agent-toolkit` entries, or replace the
-  pasted entries with `settings-recommended.json`.
+  pasted entries with `settings-recommended.json`. `validate` reports the file when it is missing,
+  stale, or left over after the last recommended plugin is removed.
 
 ### Changed
 
+- The pilot prompt pins `v0.5.0`, and the README's examples pin the current release.
 - The settings snippet pins Superpowers to commit `522986dabe61efd8bee711a6ffe30df679cf6195`
   (its tag `v7.1.0`) instead of the tag, which its owner could move. `generate` now requires a
   full commit SHA as each recommended plugin's `ref`.
@@ -31,7 +33,9 @@ Tested: TBD
   README's Upgrading section lists what an upgrade leaves to you: new fragments, skills and
   roles, the hook, Claude snippets, and notes that should point at `.agents/toolkit.lock.json`.
   The guide's hook section covers worktrees without the hook, restarting after `setx`, trusting
-  the manifest, lock and hook folder of a branch someone else wrote, and LF.
+  the manifest, lock and hook folder of a branch someone else wrote, and LF. The pre-push hook
+  template's header says to keep it LF. Migration: none; the hook changed only in a comment, so
+  copying it again is optional.
 - `git`: worktrees go outside the repository unless its Conventions name another place, such as
   a git-ignored folder a tool creates. `decisions-and-changelog`: `install` creates neither
   `CHANGELOG.md` nor `docs/adr/`; the first change that needs one creates it. The `AGENTS.md`
