@@ -32,6 +32,7 @@ and checks them for drift. See `README.md` and `docs/adr/` for the why.
 | Run all tests | `python -m unittest` |
 | Validate content and manifests | `python agent-toolkit.py validate` |
 | Check this repo's installed toolkit files | `python agent-toolkit.py check` |
+| Check that a branch is ready for review | `python skills/ready/scripts/ready.py` (runs the commands in `.agents/ready.json`) |
 | Regenerate the Claude plugin manifests | `python agent-toolkit.py generate` |
 | Vendor a new skill | `python agent-toolkit.py vendor add <name> --source <url> --subpath <path> --commit <sha> --license <spdx>` |
 | Refresh a vendored skill | `python agent-toolkit.py vendor update <name> --commit <sha>` |
@@ -115,7 +116,7 @@ adapters/         per-tool notes and generated manifests
 templates/        consumer-repo templates
 docs/             ADRs, architecture/ (C4 model), migration guide, consumer walkthrough, roadmap.md (what is done and what is left)
 openspec/         this repo's own specs and changes
-.agents/          toolkit.json (this repo's manifest), toolkit.lock.json, installed roles and skills (generated), and the OpenSpec skills
+.agents/          toolkit.json (this repo's manifest), ready.json (commands for the ready script), toolkit.lock.json, installed roles and skills (generated), and the OpenSpec skills
 .claude/          settings.json (plugin off), installed skills and role agents (generated), and the OpenSpec skills
 ```
 

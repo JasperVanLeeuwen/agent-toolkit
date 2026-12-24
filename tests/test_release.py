@@ -63,6 +63,16 @@ class Readme(unittest.TestCase):
         self.assertIn(f"/plugin marketplace add {claude['repository']}", adoption)
         self.assertIn(f"/plugin install {claude['plugin']}@{claude['marketplace']}", adoption)
 
+    def test_adoption_covers_the_ready_commands(self):
+        adoption = " ".join(read("README.md").split("## Adoption", 1)[1].split("\n## ", 1)[0].split())
+        self.assertIn("`.agents/ready.json`", adoption)
+        self.assertIn('"commands": [', adoption)
+        self.assertRegex(adoption, r"(?i)run with your permissions")
+
+    def test_workflow_names_ready_at_the_evidence_step(self):
+        row = next(line for line in self.sections["Workflow"].splitlines() if line.startswith("| Show the evidence |"))
+        self.assertIn("`ready`", row)
+
     def test_upgrading_names_upgrade(self):
         self.assertIn("upgrade", self.sections["Upgrading"])
 

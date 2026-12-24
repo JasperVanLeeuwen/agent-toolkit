@@ -11,6 +11,9 @@
   fails without the fix.
 - **Keep changes small and focused.** One change does one thing. Note unrelated problems you
   find instead of fixing them on the side.
+- **Check that the change is ready for review.** If the `ready` skill is installed, run it before
+  asking for a review and fix what fails; its output is evidence for the reviewer and the owner. It
+  does not replace the review or the owner's approval.
 - **Get a review before merging or archiving.** When a branch or change is ready, have it
   reviewed (the `reviewer` role brief describes how) and fix the blocking findings. When a
   change touches authentication, secrets, permissions or untrusted input (or adds shell calls or

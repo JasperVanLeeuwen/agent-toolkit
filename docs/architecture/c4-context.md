@@ -2,8 +2,10 @@
 
 Who uses agent-toolkit and which systems it works with. This is the outermost level; the
 [container diagram](c4-containers.md) opens up the agent-toolkit box. On the user's machine the
-toolkit runs only one other program, git, to fetch refs and snapshots
-([ADR 0002](../adr/0002-python-standard-library-only.md)). git is the technology of the git
+toolkit's CLI runs only one other program, git, to fetch refs and snapshots
+([ADR 0002](../adr/0002-python-standard-library-only.md)). A script installed with a skill may also
+run the commands the consumer lists
+([ADR 0004](../adr/0004-skill-scripts-run-listed-commands.md)). git is the technology of the git
 cache in the [container diagram](c4-containers.md), and a box in the
 [install flow](c4-dynamic-install.md).
 
@@ -24,7 +26,7 @@ C4Context
   Rel(developer, toolkit, "Runs install and check")
   Rel(toolkit, consumer, "Writes and checks")
   Rel(toolkit, github, "Is published on")
-  Rel(agents, consumer, "Read installed files from")
+  Rel(agents, consumer, "Read installed files, run skill scripts")
   Rel(claude, github, "Reads the plugin from")
   Rel(toolkit, upstream, "Vendors from", "git")
 
@@ -44,7 +46,8 @@ C4Context
   manifest; everything else the toolkit writes there is generated.
 - **Consumer repository.** Holds `.agents/toolkit.json` (the manifest), `.agents/toolkit.lock.json`
   (the lock), the managed block in `AGENTS.md`, and the installed skills, roles and `.mcp.json`
-  entries. Its developers run `check` before every merge, by hand or in a git hook.
+  entries. Its developers run `check` before every merge, by hand or in a git hook. Its own
+  `.agents/ready.json` lists the commands the `ready` skill's script runs there.
 - **Coding agent tools.** Claude Code, Codex, GitHub Copilot, Gemini CLI and Cursor. They are one
   box because the toolkit stays tool-neutral and reaches each one through a thin adapter
   ([ADR 0001](../adr/0001-neutral-core-with-thin-adapters.md)). Where each tool looks is in

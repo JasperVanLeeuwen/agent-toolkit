@@ -14,13 +14,16 @@ you find, ranked, so the author knows what to fix before merging.
   issue or description.
 - Find the diff: the branch compared with the branch it will merge into.
 - Read the repository's rules: its `AGENTS.md` and the docs it points to.
+- If the `ready` skill is installed, run it first. Report what fails, and spend the review on what
+  it cannot judge.
 
 ## What to check
 
 1. **Correctness against the plan.** The change does what the plan and specs say, all of it, and
    nothing they rule out. Edge cases and error paths are handled.
 2. **Tests and evidence.** Each new behaviour has a test that would fail without the change. Run
-   the tests and checks yourself; do not rely on the author's report.
+   the tests and checks yourself (the `ready` skill runs the ones the repository lists); do not
+   rely on the author's report.
 3. **The repository's hard rules.** Dependencies, supported platforms, generated files, layout
    and anything else its instructions say must hold.
 4. **Security.** No secrets in the change; untrusted input, paths and commands are handled safely;

@@ -5,6 +5,17 @@ for consumer repos. Versions follow semantic versioning; consumer repos pin a ta
 
 ## Unreleased
 
+### Added
+
+- The `ready` skill: a script that checks, before a review, that a change is ready. It checks the
+  branch, the working tree, the OpenSpec tasks, the changelog, the ADRs and token-like strings in
+  what the branch adds, runs the commands the repository lists in `.agents/ready.json`, and prints
+  one line per check. The template selects it, the `workflow` fragment and the `reviewer` brief use
+  it where it is installed, and ADR 0004 records that skill scripts may run listed commands.
+  Migration: to use it, add `ready` to `skills` in `.agents/toolkit.json`, run `install`, and list
+  your test and lint commands in `.agents/ready.json` (format in the skill's `SKILL.md`). Without it,
+  nothing changes.
+
 ### Changed
 
 - This repository upgraded its own toolkit to `v0.6.0` (`.agents/toolkit.json`). Consumers:
