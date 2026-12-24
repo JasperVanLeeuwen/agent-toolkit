@@ -14,6 +14,10 @@ for consumer repos. Versions follow semantic versioning; consumer repos pin a ta
 
 ### Changed
 
+- Docs pass: shorter, clearer wording in the README, the migration guide, the Claude notes, the
+  `core`, `workflow` and `superpowers` fragments and the security brief, with no rule changed.
+  The Claude notes use `<tag>` in their examples instead of `v0.1.0`. Migration: none.
+
 - `workflow`: after the review, show the person who owns the change what it does, the review's
   findings and what was done about each, and the test and check output; merge or archive only
   once they approve, which they can do in advance. The `superpowers` fragment's finishing steps

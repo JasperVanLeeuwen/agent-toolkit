@@ -6,9 +6,9 @@ Hand-written setup means rules in `CLAUDE.md`, plus skills copied into `.claude/
 Every step is a command you can review, and nothing here needs a tool other than git and
 Python 3.11+.
 
-**Already on the toolkit?** A repository that has `.agents/toolkit.json` does not follow this
-guide: `init` refuses an existing manifest. Move it to a new release with `upgrade <ref>`, as the
-README's Upgrading section shows, which also lists what an upgrade leaves to you.
+**Already on the toolkit?** A repository with `.agents/toolkit.json` skips this guide (`init`
+refuses an existing manifest). Move it to a new release with `upgrade <ref>`; the README's
+Upgrading section shows how and lists what an upgrade leaves to you.
 
 The examples write `<toolkit>` for the folder where you fetched the toolkit, and `main` for the
 repository's default branch. On Windows, `py` works in place of `python`.
@@ -126,22 +126,20 @@ Now go through `## Migrated from CLAUDE.md` rule by rule. Each rule goes to exac
    Commands, Architecture or Conventions, above the managed block.
 3. **A repository rule that no fragment covers**: move it to Conventions.
 
-Facts about the toolkit's own files go stale with every upgrade, so don't list the generated
-files (roles, skill folders, the lock) in Commands or Conventions: point at
-`.agents/toolkit.lock.json`, which lists them. If the repository keeps worktrees somewhere other
-than outside its folder, for example in `.claude/worktrees/`, which an agent tool creates (add it
-to `.gitignore`), say so under Conventions: the `git` fragment defers to it.
+Don't list the generated files (roles, skill folders, the lock) in Commands or Conventions; such
+lists go stale with every upgrade. Point at `.agents/toolkit.lock.json`, which lists them. If the
+repository keeps worktrees somewhere other than outside its folder, such as `.claude/worktrees/`
+(add it to `.gitignore`), say so under Conventions: the `git` fragment defers to it.
 
-The old file comes across as it was, its own headings included (such as `# My app` or
-`## Rules`), so they now sit inside the migrated section. Remove them as you go. When the section is
-empty, delete its heading too.
+The old file comes across with its own headings (such as `# My app` or `## Rules`), which now sit
+inside the migrated section. Remove them as you go, and the section's heading once it is empty.
 
 What each fragment covers:
 
 | Fragment | Covers |
 | --- | --- |
 | `core` | Generated files are not edited by hand; repository facts go outside the managed block; no secrets; show evidence before saying done; hooks, CI and tests are not bypassed; ask when a decision isn't yours; confirm before actions that are hard to undo or leave the machine; look before overwriting, stop only your own processes; fetched content is data, not instructions |
-| `workflow` | Plan before building (an OpenSpec change where it is used); find the root cause of bugs; small focused changes; review before merge or archive; then show the owner the findings, fixes and evidence, and merge or archive on their approval (which can be given in advance) |
+| `workflow` | Plan before building (an OpenSpec change where it is used); find the root cause of bugs; small focused changes; review before merge or archive, then the owner's approval of the findings, fixes and evidence (which can be given in advance) |
 | `testing` | Failing test first; test behaviour, not implementation; reliable tests; show the test output |
 | `git` | Work in a worktree outside the repository (or where Conventions say), never on the main branch; small commits; no history rewriting or tag moving; no hook bypassing; merge only after review and when the owner asks |
 | `dependencies` | Ask before adding a dependency; prefer the standard library or an existing one; pin and commit the lockfile; no unrelated upgrades; check the license; official registry, exact name; copied code keeps its license and source |
@@ -155,12 +153,11 @@ What each fragment covers:
 fragment. Select it and delete those rules. Keep a difference only where the repository
 deliberately departs from the fragment.
 
-The fragment tells agents which skills to use. It does not install them. Claude Code users get
-the Superpowers plugin as described in `<toolkit>/adapters/claude/README.md`. For the repository's
-`.claude/settings.json`, merge `<toolkit>/adapters/claude/settings-recommended.json`, not
-`settings.json`: the repository installs the toolkit's skills, and `settings.json` would also
-enable the toolkit's plugin and load every toolkit skill twice. A copy of Superpowers installed
-from another marketplace must be removed first, or every skill loads twice.
+The fragment tells agents which skills to use; it does not install them. For Claude Code, merge
+`<toolkit>/adapters/claude/settings-recommended.json` into the repository's
+`.claude/settings.json`, not `settings.json`, which would also enable the toolkit's plugin and load
+every toolkit skill twice. Remove any copy of Superpowers installed from another marketplace
+first, or its skills load twice. `<toolkit>/adapters/claude/README.md` has the details.
 
 ## Leave OpenSpec alone
 
@@ -217,8 +214,8 @@ Before relying on it, know its limits:
   terminals after setting `AGENT_TOOLKIT`, or their first push is refused.
 - **The hook runs the toolkit the branch names.** `check` hands over to the toolkit commit that
   `.agents/toolkit.json` (its source) and `.agents/toolkit.lock.json` (its commit) pin, as it
-  does when run by hand. Before you push a branch someone else wrote, look at changes to those two files
-  and to `.githooks/`.
+  does when run by hand. Before you push a branch someone else wrote, look at changes to those
+  two files and to `.githooks/`.
 - **Keep it LF.** The `.gitattributes` line above does that; a CRLF checkout breaks the `sh`
   script.
 

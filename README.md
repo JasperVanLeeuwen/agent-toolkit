@@ -38,7 +38,7 @@ mcp/                servers.json: neutral MCP server definitions (format in mcp/
 vendor/             vendor.json: where third-party content came from, and its license
 adapters/           per-tool notes (adapters/<tool>/README.md) and generated Claude files
 templates/consumer/ AGENTS.md and toolkit.json for consumer repos
-docs/               decision records (docs/adr/), the C4 model (docs/architecture/), roadmap
+docs/               guides (migrating, using the toolkit), ADRs, the C4 model, roadmap
 tests/              unittest suite (python -m unittest)
 .claude-plugin/     generated: makes this repository a Claude plugin marketplace
 ```
@@ -128,8 +128,7 @@ instead.
    `AGENT_TOOLKIT_PYTHON` to use another one.
 
    `check` exits 1 when a generated file, the managed block, the `CLAUDE.md` import, a managed
-   `.mcp.json` entry or the lock differs from what the pinned commit produces. To change a
-   generated file, change it here in the toolkit, release, and upgrade.
+   `.mcp.json` entry or the lock differs from what the pinned commit produces.
 
 **Claude plugin (optional, per user).** Claude Code users can also get the skills and the role
 agents as the `team-workflow` plugin, without `install`:
@@ -140,12 +139,14 @@ agents as the `team-workflow` plugin, without `install`:
 ```
 
 On Claude Code 2.1.275 or later, one line does both:
-`/plugin install team-workflow --marketplace JasperVanLeeuwen/agent-toolkit#v0.5.0`. To offer the plugin
-to everyone who opens a repository that does not install the toolkit, merge
+`/plugin install team-workflow --marketplace JasperVanLeeuwen/agent-toolkit#v0.5.0`.
+
+To offer the plugin to everyone who opens a repository that does not install the toolkit, merge
 `adapters/claude/settings.json` into its `.claude/settings.json`. A repository that installs the
-toolkit with the `claude` target merges `adapters/claude/settings-recommended.json` instead (Superpowers only), or every
-toolkit skill loads twice. The plugin carries no `AGENTS.md` instructions and `check` cannot see it,
-so `install` stays the supported route. See `adapters/claude/README.md`.
+toolkit with the `claude` target merges `adapters/claude/settings-recommended.json` instead
+(Superpowers only), or every toolkit skill loads twice. The plugin carries no `AGENTS.md`
+instructions and `check` cannot see it, so `install` stays the supported route. See
+`adapters/claude/README.md`.
 
 ## Upgrading
 
@@ -167,8 +168,7 @@ python ~/agent-toolkit-v0.5.0/agent-toolkit.py upgrade v0.5.0
 Before you commit, read the [changelog](CHANGELOG.md) entries between the two releases for
 migration notes. An upgrade changes only `ref`, so some steps stay with you:
 
-- **New fragments, skills and roles.** New fragments, skills and roles are not selected for you.
-  Add the ones you want to `instructions`, `skills` or `roles` in the manifest, then run
+- **New items.** New fragments, skills and roles are not selected for you. Add the ones you want to `instructions`, `skills` or `roles` in the manifest, then run
   `install`.
 - **The hook.** If the release changed `templates/consumer/hooks/pre-push`, copy it into
   `.githooks/` again.
@@ -177,8 +177,8 @@ migration notes. An upgrade changes only `ref`, so some steps stay with you:
 - **Your own notes.** Don't list generated files in `AGENTS.md`; point at
   `.agents/toolkit.lock.json`, which lists them and stays current.
 
-Then commit the manifest, lock and generated files as one change, so the review
-shows exactly what the upgrade does.
+Then commit the manifest, lock and generated files as one change, so the review shows exactly
+what the upgrade does.
 
 ## Workflow
 
@@ -207,19 +207,18 @@ fragment (`instructions/`) or role brief (`roles/`) that describes the step. The
 | Record | A changelog line under `## Unreleased` for a user-visible change; an ADR for a lasting decision. | `decisions-and-changelog` |
 | Show the evidence | Run the tests and checks and show their output before saying the work is done. | `core`, `testing` |
 | Review | A review before merging or archiving. A security review as well when the change touches authentication, secrets, permissions or untrusted input, or adds shell calls or dependencies. | `workflow`, `reviewer`, `security-reviewer` |
-| Owner review | Show the owner what the change does, the review's findings and what was done about each, and the evidence. Merge or archive once they approve; the approval is the request to merge. They can approve in advance ("merge when the review passes"); then the summary comes with the merge. | `workflow` |
-| Merge | Only after review, when the owner of the branch asks (the owner review's approval). With Superpowers and OpenSpec, archive the change on the branch first. | `git`, `workflow`, `superpowers` |
+| Owner review | Show the owner what the change does, the review's findings and what was done about each, and the evidence. Their approval, which can be given in advance ("merge when the review passes"), is the request to merge. | `workflow` |
+| Merge | Only after the owner's approval. With OpenSpec, archive the change on the branch first. | `git`, `workflow`, `superpowers` |
 
 Where the Superpowers skills are available, the `superpowers` fragment names a skill for most
 steps; without them, the steps hold as written.
 
-For one piece of work told step by step, see [docs/using-the-toolkit.md](docs/using-the-toolkit.md).
-
-**What you do.** Most of the steps above the agent takes by itself: the worktree, the tests,
+**What you do.** The agent takes most of the steps above by itself: the worktree, the tests,
 the commits, the changelog line, the review (usually by a subagent), the archive and, once you
 approve, the merge. If the repository has the pre-push hook, it runs `check` on every push;
 otherwise run `check` before merging (see [Adoption](#adoption), step 5). This is what is left to
-you, the person who owns the work:
+you, the person who owns the work. For one piece of work told step by step, see
+[docs/using-the-toolkit.md](docs/using-the-toolkit.md).
 
 - **Once per repository:** run `init` and `install`, write the repository's facts (Commands,
   Architecture, Conventions) in `AGENTS.md` above the managed block, and commit. Optionally add
@@ -248,12 +247,11 @@ merges.
 
 Now and then:
 
-- **`check` fails on a push.** Undo the hand edit to the generated file, or have the fix made in
-  the toolkit (see below).
-- **A new toolkit release.** Run (or ask the agent for) `upgrade <ref>` and read the changelog's
-  migration notes. Do the steps an upgrade leaves to you: select any new fragments, skills or
-  roles you want, copy the hook again if it changed, and paste the new Claude settings snippet.
-  Then review the result and commit it as one change (see [Upgrading](#upgrading)).
+- **`check` fails on a push.** Undo the hand edit, or have the fix made in the toolkit (see
+  below).
+- **A new toolkit release.** Run `upgrade <ref>`, read the changelog's migration notes, do the
+  steps it leaves to you, then review the result and commit it as one change (see
+  [Upgrading](#upgrading)).
 
 **When something needs to change.**
 
