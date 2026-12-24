@@ -6,7 +6,9 @@ markers at the end; do not edit between them. -->
 
 ## Commands
 
-<!-- How to install, build, test, lint and run, as commands to copy. -->
+<!-- How to install, build, test, lint and run, as commands to copy. Do not list the files the
+toolkit generates: they change with each upgrade. Point at `.agents/toolkit.lock.json`, which
+lists them. -->
 
 ## Architecture
 

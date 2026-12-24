@@ -5,11 +5,48 @@ for consumer repos. Versions follow semantic versioning; consumer repos pin a ta
 
 ## Unreleased
 
+### Added
+
+- `adapters/claude/settings-recommended.json`, generated when there are recommended plugins: only
+  their marketplaces and `enabledPlugins` entries (Superpowers), without the toolkit's own
+  plugin. A repository that installs the toolkit pastes this one; `settings.json` would load
+  every installed skill twice. The Claude notes, the README and the guide say which to use.
+  Migration: if you pasted `settings.json` into a repository that installs the toolkit, remove
+  its `agent-toolkit` marketplace and `team-workflow@agent-toolkit` entries, or replace the
+  pasted entries with `settings-recommended.json`.
+
 ### Changed
 
+- The settings snippet pins Superpowers to commit `522986dabe61efd8bee711a6ffe30df679cf6195`
+  (its tag `v7.1.0`) instead of the tag, which its owner could move. `generate` now requires a
+  full commit SHA as each recommended plugin's `ref`.
+  Migration: a marketplace pinned to a commit needs Claude Code v2.1.324 or later on every
+  machine. Update Claude Code, then paste the new `superpowers-dev` entry into
+  `.claude/settings.json`. A machine that already registered `superpowers-dev` at the tag keeps
+  that registration: run `claude plugin marketplace remove superpowers-dev` (this uninstalls its
+  plugins) and register it again at the commit, as `adapters/claude/README.md` shows.
+- Docs for repositories already on the toolkit. The guide's opening sends them to `upgrade`. The
+  README's Upgrading section lists what an upgrade leaves to you: new fragments, skills and
+  roles, the hook, Claude snippets, and notes that should point at `.agents/toolkit.lock.json`.
+  The guide's hook section covers worktrees without the hook, restarting after `setx`, trusting
+  the manifest, lock and hook folder of a branch someone else wrote, and LF.
+- `git`: worktrees go outside the repository unless its Conventions name another place, such as
+  a git-ignored folder a tool creates. `decisions-and-changelog`: `install` creates neither
+  `CHANGELOG.md` nor `docs/adr/`; the first change that needs one creates it. The `AGENTS.md`
+  template says to point at the lock instead of listing generated files.
+  Migration: none; `upgrade` brings the new `git` and `decisions-and-changelog` lines. A
+  repository that already overrides the worktree place in Conventions keeps that override.
 - README: a Workflow section after Upgrading. It shows how a change reaches consumers (made here,
   released as a tag, taken with `upgrade`, guarded by `check`), the working steps the installed
   fragments and role briefs set out, and where fixes go. Migration: none.
+
+### Security
+
+- A `source` that starts with `-` is refused, in the manifest and before any git call (which
+  also covers `vendor.json` and `vendor --source`), and `git clone` and `git fetch` get `--`
+  before the source. A tracked manifest with a source such as `--upload-pack=<cmd>://x` could
+  otherwise have reached git as an option. Migration: only for a local toolkit folder whose name
+  starts with `-`; write it as `./-name`.
 
 ## v0.4.0 - 2026-12-23
 

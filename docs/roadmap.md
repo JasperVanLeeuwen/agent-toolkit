@@ -24,6 +24,10 @@ Last updated: 2026-12-24.
 | `add-plan-and-security-reviewer-roles` | `plan-reviewer` and `security-reviewer` role briefs, selected by the template and listed in the Claude plugin; `workflow` says when to use each |
 | `add-pre-push-hook-template` | `templates/consumer/hooks/pre-push`: runs `check` before every push and refuses it on failure; install steps in the README and the guide |
 | `rename-repository` | The repository is `JasperVanLeeuwen/agent-toolkit`: template `source`, Claude settings snippet, README, guide and pilot prompt; a test keeps the old name out of current files |
+| `reject-option-like-sources` | A `source` starting with `-` is refused (manifest and git layer); `--` before the source in `clone` and `fetch` |
+| `pin-superpowers-by-commit` | The settings snippet pins Superpowers to the commit of `v7.1.0`; `generate` requires a full SHA for recommended plugins; the Claude notes state Claude Code v2.1.324 or later |
+| `add-recommended-only-snippet` | Generated `adapters/claude/settings-recommended.json` (recommended plugins only) for repositories that install the toolkit; the notes say which snippet to paste |
+| `clarify-upgrade-and-hook-docs` | Upgraders sent to `upgrade`, with what an upgrade leaves to do; hook caveats (worktrees, `setx` restart, trust, LF); notes point at the lock; worktree place in Conventions; changelog and ADR folder created on first need |
 | `add-readme-workflow` | README Workflow section: the release cycle, the working steps with the fragment or role behind each, and where fixes go |
 
 ## Releases

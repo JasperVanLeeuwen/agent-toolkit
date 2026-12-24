@@ -8,3 +8,5 @@
   an ADR only for a decision that outlives the change.
 - **Every user-visible change adds a line under `## Unreleased` in `CHANGELOG.md`**, in the same
   change, with migration notes when users must act.
+- `install` creates neither `CHANGELOG.md` nor `docs/adr/`. If one is missing, the first change
+  that needs it creates it.

@@ -141,8 +141,10 @@ agents as the `team-workflow` plugin, without `install`:
 
 On Claude Code 2.1.275 or later, one line does both:
 `/plugin install team-workflow --marketplace JasperVanLeeuwen/agent-toolkit#v0.4.0`. To offer the plugin
-to everyone who opens a repository, merge `adapters/claude/settings.json` into its
-`.claude/settings.json`. The plugin carries no `AGENTS.md` instructions and `check` cannot see it,
+to everyone who opens a repository that does not install the toolkit, merge
+`adapters/claude/settings.json` into its `.claude/settings.json`. A repository that installs the
+toolkit with the `claude` target merges `adapters/claude/settings-recommended.json` instead (Superpowers only), or every
+toolkit skill loads twice. The plugin carries no `AGENTS.md` instructions and `check` cannot see it,
 so `install` stays the supported route. See `adapters/claude/README.md`.
 
 ## Upgrading
@@ -163,7 +165,19 @@ python ~/agent-toolkit-v0.5.0/agent-toolkit.py upgrade v0.5.0
 - **What changes in the manifest.** Only the `ref` value; your formatting stays.
 
 Before you commit, read the [changelog](CHANGELOG.md) entries between the two releases for
-migration notes. Then commit the manifest, lock and generated files as one change, so the review
+migration notes. An upgrade changes only `ref`, so some steps stay with you:
+
+- **New fragments, skills and roles.** New fragments, skills and roles are not selected for you.
+  Add the ones you want to `instructions`, `skills` or `roles` in the manifest, then run
+  `install`.
+- **The hook.** If the release changed `templates/consumer/hooks/pre-push`, copy it into
+  `.githooks/` again.
+- **Claude settings.** If you pasted a Claude settings snippet, paste the new release's snippet
+  (see `adapters/claude/README.md`).
+- **Your own notes.** Don't list generated files in `AGENTS.md`; point at
+  `.agents/toolkit.lock.json`, which lists them and stays current.
+
+Then commit the manifest, lock and generated files as one change, so the review
 shows exactly what the upgrade does.
 
 ## Workflow

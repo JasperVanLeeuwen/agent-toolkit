@@ -60,10 +60,10 @@ each recommended plugin, in the order listed, set to `true`.
 
 #### Scenario: Recommended plugin enabled
 - **WHEN** `recommended-plugins` holds plugin `superpowers`, marketplace `superpowers-dev`,
-  repository `obra/superpowers` and ref `v7.1.0`
+  repository `obra/superpowers` and ref `522986dabe61efd8bee711a6ffe30df679cf6195`
 - **THEN** `extraKnownMarketplaces` holds the toolkit's marketplace and then `superpowers-dev`
-  with `{"source": "github", "repo": "obra/superpowers", "ref": "v7.1.0"}`, and `enabledPlugins`
-  holds the toolkit's plugin and then `"superpowers@superpowers-dev": true`
+  with `{"source": "github", "repo": "obra/superpowers", "ref": "522986dabe61efd8bee711a6ffe30df679cf6195"}`,
+  and `enabledPlugins` holds the toolkit's plugin and then `"superpowers@superpowers-dev": true`
 
 #### Scenario: No recommended plugins
 - **WHEN** `recommended-plugins` is missing or empty
@@ -81,12 +81,16 @@ SHALL print each file it created or updated and say when nothing changed.
 ### Requirement: Recommended plugins
 `generate` SHALL read the optional `recommended-plugins` from `[tool.agent-toolkit.claude]`: an
 array of tables, each with the string keys `plugin`, `marketplace`, `repository` (`owner/name` on
-GitHub) and `ref`. It SHALL exit 2, writing nothing, when an entry breaks the rules in this
-requirement's scenarios.
+GitHub) and `ref`, a full 40-character lowercase commit SHA. It SHALL exit 2, writing nothing,
+when an entry breaks the rules in this requirement's scenarios.
 
 #### Scenario: Key missing from an entry
 - **WHEN** an entry has no `ref`, or `recommended-plugins` is not an array of tables
 - **THEN** it exits 2 naming `recommended-plugins` and the keys each entry needs
+
+#### Scenario: Ref is not a commit
+- **WHEN** an entry's `ref` is a tag or branch such as `v7.1.0`, or an abbreviated or uppercase SHA
+- **THEN** it exits 2 naming the entry and saying `ref` must be a full 40-character lowercase commit SHA
 
 #### Scenario: Invalid names
 - **WHEN** an entry's `plugin` or `marketplace` is not lowercase letters, digits and single
@@ -101,3 +105,19 @@ requirement's scenarios.
 #### Scenario: Same plugin twice
 - **WHEN** two entries name the same `plugin` and `marketplace`
 - **THEN** it exits 2 naming the duplicate
+
+### Requirement: Recommended-only snippet
+When `recommended-plugins` has entries, `generate` SHALL also write
+`adapters/claude/settings-recommended.json`. It SHALL hold an `extraKnownMarketplaces` entry per
+recommended plugin's marketplace and an `enabledPlugins` entry per recommended plugin, with the
+same pins and in the same order as `settings.json`. It SHALL NOT name the toolkit's own
+marketplace or plugin. Without recommended plugins, `generate` SHALL NOT write it.
+
+#### Scenario: Consumer that installs copies
+- **WHEN** `recommended-plugins` holds Superpowers
+- **THEN** `settings-recommended.json` holds only the `superpowers-dev` marketplace and
+  `"superpowers@superpowers-dev": true`, and no `agent-toolkit` or `team-workflow` entry
+
+#### Scenario: Nothing recommended
+- **WHEN** `recommended-plugins` is missing or empty
+- **THEN** `generate` writes no `settings-recommended.json`

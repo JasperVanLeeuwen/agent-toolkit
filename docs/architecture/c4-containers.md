@@ -63,8 +63,10 @@ C4Container
 
   A snapshot is written to a temporary folder and renamed into place, so a half-written one is
   never used.
-- **Claude plugin files.** [.claude-plugin/](../../.claude-plugin/marketplace.json) and
-  [adapters/claude/settings.json](../../adapters/claude/settings.json). The repository root is the
+- **Claude plugin files.** [.claude-plugin/](../../.claude-plugin/marketplace.json),
+  [adapters/claude/settings.json](../../adapters/claude/settings.json) and
+  [adapters/claude/settings-recommended.json](../../adapters/claude/settings-recommended.json),
+  which holds only the recommended plugins. The repository root is the
   plugin root. `generate` writes these files and `validate` fails when they are stale. Claude Code
   reads them from GitHub when someone adds the marketplace.
 

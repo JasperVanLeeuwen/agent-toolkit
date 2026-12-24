@@ -65,3 +65,23 @@ and the date it was read.
 - **WHEN** a maintainer reads a stub's notes
 - **THEN** they see whether Superpowers is available for that tool and where its install
   instructions are
+
+### Requirement: Claude snippet version floor
+`adapters/claude/README.md` SHALL say that the settings snippet pins recommended plugins to a
+commit SHA, and that this needs Claude Code v2.1.324 or later on every machine that loads it. It
+SHALL name the release tag that each pinned commit comes from, and say how to move the pin.
+
+#### Scenario: Older Claude Code
+- **WHEN** a maintainer reads the Superpowers section of the Claude notes
+- **THEN** they learn that the pin is commit `522986dabe61efd8bee711a6ffe30df679cf6195` (tag
+  `v7.1.0`), and that Claude Code before v2.1.324 can't load a marketplace pinned this way
+
+### Requirement: Claude notes name the snippet for each route
+`adapters/claude/README.md` SHALL tell a repository that installs the toolkit with the `claude`
+target to paste `adapters/claude/settings-recommended.json`, not `settings.json`. It SHALL say that
+`settings.json` also enables the toolkit's own plugin, which would load every installed skill
+twice.
+
+#### Scenario: Consumer with installed copies
+- **WHEN** a maintainer of a repository that installs the toolkit reads the Claude notes
+- **THEN** they are told to paste `settings-recommended.json`, and why not `settings.json`

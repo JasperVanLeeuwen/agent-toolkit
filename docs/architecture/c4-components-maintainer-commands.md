@@ -77,7 +77,7 @@ C4Component
   - adapter notes record their sources;
   - MCP definitions name environment variables, never values.
 - **[generate.py](../../agent_toolkit/generate.py)** builds the marketplace, the plugin manifest
-  and the settings snippet from `pyproject.toml` and the role briefs. Its `render()` reads but
+  and the two settings snippets (full, and recommended plugins only) from `pyproject.toml` and the role briefs. Its `render()` reads but
   never writes, so `validate` can compare its output with the files on disk.
 - **[vendor.py](../../agent_toolkit/vendor.py)** copies an upstream folder at a resolved commit
   into `skills/<name>/` and records it in `vendor/vendor.json`. Everything is checked in memory
