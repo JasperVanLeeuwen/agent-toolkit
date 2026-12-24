@@ -32,6 +32,7 @@ Last updated: 2026-12-24.
 | `add-owner-review-step` | The `workflow` fragment, the `superpowers` finishing steps, the README and this repository's `AGENTS.md` add an owner review after the code review: findings, fixes and evidence shown, merge or archive on approval (which may be given in advance) |
 | `add-consumer-walkthrough` | `docs/using-the-toolkit.md`: what install puts in a repository, one piece of work step by step with who does what, keeping the setup honest, taking a release |
 | `tighten-docs` | Docs pass before v0.5.1: shorter wording, no rule changed; Claude notes use `<tag>` in their examples |
+| Pilot migration | Done in the pilot repository with `docs/pilot-migration-prompt.md`, outside this repository. Its feedback from the upgrade to `v0.4.0` became `reject-option-like-sources`, `pin-superpowers-by-commit`, `add-recommended-only-snippet` and `clarify-upgrade-and-hook-docs` |
 
 ## Releases
 
@@ -46,11 +47,7 @@ Last updated: 2026-12-24.
 
 ## Still to do
 
-### 1. Run the pilot migration
-
-- The owner pastes `docs/pilot-migration-prompt.md` into an agent session in the pilot
-  repository. The work happens there, as an OpenSpec change in a worktree, never from this
-  repository. Lessons from it come back here as toolkit changes.
+Nothing is planned. The known gaps below are the candidates for the next changes.
 
 ## Known gaps
 
