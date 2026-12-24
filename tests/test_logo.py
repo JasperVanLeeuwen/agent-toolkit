@@ -10,6 +10,7 @@ ASSETS = REPO_ROOT / "docs" / "assets"
 FILES = ("logo-light.svg", "logo-dark.svg", "icon.svg")
 SVG = "{http://www.w3.org/2000/svg}"
 COLOUR = re.compile(r"#[0-9a-f]{6}\b")
+BLACK, WHITE = "#211c1f", "#ffffff"
 
 
 def read(path):
@@ -27,14 +28,21 @@ class LogoFiles(unittest.TestCase):
                 self.assertEqual(root.findtext(SVG + "title"), "agent-toolkit")
                 self.assertLessEqual({element.tag for element in root.iter()}, allowed,
                                      "letters must be paths, and nothing may load or run")
+                attributes = {key for element in root.iter() for key in element.attrib}
+                self.assertEqual([key for key in attributes if key.startswith("on")], [])
                 self.assertNotIn("href", text)
                 self.assertNotIn("@import", text)
                 self.assertEqual(set(re.findall(r"url\(([^)]*)\)", text)), {"#face"})
 
     def test_logos_differ_only_in_colour(self):
         light, dark = (read(ASSETS / name) for name in FILES[:2])
-        self.assertNotEqual(light, dark)
+        self.assertEqual(set(COLOUR.findall(light)), {BLACK})
+        self.assertEqual(set(COLOUR.findall(dark)), {WHITE})
         self.assertEqual(COLOUR.sub("#", light), COLOUR.sub("#", dark))
+
+    def test_icon_follows_the_theme(self):
+        style = ElementTree.fromstring(read(ASSETS / "icon.svg")).findtext(SVG + "style")
+        self.assertEqual(style, f"svg{{color:{BLACK}}}@media(prefers-color-scheme:dark){{svg{{color:{WHITE}}}}}")
 
     def test_icon_is_square(self):
         box = ElementTree.fromstring(read(ASSETS / "icon.svg")).get("viewBox").split()

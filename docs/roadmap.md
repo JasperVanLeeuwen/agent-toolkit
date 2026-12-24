@@ -74,4 +74,4 @@ The known gaps below are further candidates.
 - **Gemini CLI may be gone.** Its docs say it was replaced by Antigravity CLI; see
   `adapters/gemini/README.md`.
 - **No plugin icon.** `claude plugin validate .` warns that the plugin has no icon; it matters only
-  if the plugin is submitted to the plugin directory.
+  if the plugin is submitted to the plugin directory. `docs/assets/icon.svg` is a starting point.
