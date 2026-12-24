@@ -72,7 +72,7 @@ skill would load twice, once plugin-namespaced.
 ### Using the plugin
 
 For yourself, in every repository (user scope), pinned to a release tag (`<tag>`, such as
-`v0.5.1`):
+`v0.6.0`):
 
 ```
 claude plugin marketplace add JasperVanLeeuwen/agent-toolkit#<tag>

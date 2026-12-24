@@ -3,10 +3,15 @@
 Each release lists what was added, changed and removed, and any migration notes
 for consumer repos. Versions follow semantic versioning; consumer repos pin a tag.
 
-## Unreleased
+## v0.6.0 - 2026-12-24
+
+Tested: Windows 11 with Python 3.14 and 3.13; Linux (Docker) with Python 3.11 and 3.14 (one test
+skipped there: it needs a Python 3.10, and ran on Windows).
+Not run: macOS, and Python 3.11 on Windows.
 
 ### Changed
 
+- The pilot prompt pins `v0.6.0`, and the README's examples pin the current release.
 - This repository installs its own toolkit, pinned to `v0.5.1` (`.agents/toolkit.json`). Its
   `AGENTS.md` keeps only this repository's facts above the managed block, and the release steps
   end by upgrading this repository to the new tag. Its `.claude/settings.json` turns the
