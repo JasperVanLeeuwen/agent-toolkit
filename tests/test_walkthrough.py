@@ -48,6 +48,15 @@ class Walkthrough(unittest.TestCase):
         self.assertRegex(flat(self.text), r"7\. \*\*The agent\*\* [^.]*`ready` skill")
         self.assertIn("`.agents/ready.json`", self.text)
 
+    def test_bigfoot(self):
+        part = flat(self.text.split("### Hand it over: bigfoot", 1)[-1].split("\n## ", 1)[0])
+        self.assertIn("bigfoot: add CSV export to the reports page", part)
+        for pattern in (r"(?i)one round of questions", r"(?i)push", r"(?i)new dependency", r"(?i)secret",
+                        r"(?i)never merges", r"(?i)each decision", r"(?i)permission prompts",
+                        r"(?i)an instruction, not a technical lock"):
+            with self.subTest(pattern=pattern):
+                self.assertRegex(part, pattern)
+
     def test_honest_and_release(self):
         honest = flat(self.text.split("## Keeping the setup honest", 1)[1].split("\n## ", 1)[0])
         self.assertIn("`check`", honest)

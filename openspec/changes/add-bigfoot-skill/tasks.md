@@ -2,13 +2,13 @@
 
 ## 1. The skill
 
-- [ ] 1.1 Write failing tests in `tests/test_bigfoot.py` for each requirement in `specs/bigfoot-mode/spec.md` (who starts it, one round of questions, how it decides, recording, reviews and their limit, what waits, secrets, final checks, no merge, the summary, no workflow rule) and for no agent product being named. Verify they fail because the skill is missing.
-- [ ] 1.2 Write `skills/bigfoot/SKILL.md` in the order design.md gives. Verify the tests and `python agent-toolkit.py validate --strict` pass.
+- [x] 1.1 Write failing tests in `tests/test_bigfoot.py` for each requirement in `specs/bigfoot-mode/spec.md` (who starts it, one round of questions, how it decides, recording, reviews and their limit, what waits, secrets, final checks, no merge, the summary, no workflow rule) and for no agent product being named. Verify they fail because the skill is missing.
+- [x] 1.2 Write `skills/bigfoot/SKILL.md` in the order design.md gives. Verify the tests and `python agent-toolkit.py validate --strict` pass.
 
 ## 2. The rule and the template
 
-- [ ] 2.1 Write failing tests in `tests/test_seed_content.py`: `workflow` says what bigfoot approves and what it does not, and who starts it; the template selects `bigfoot`; the skill installs for both targets and `check` passes. Verify they fail.
-- [ ] 2.2 Edit `instructions/workflow.md` and `templates/consumer/toolkit.json`. Verify the tests pass.
+- [x] 2.1 Write failing tests in `tests/test_seed_content.py`: `workflow` says what bigfoot approves and what it does not, and who starts it; the template selects `bigfoot`; the skill installs for both targets and `check` passes. Verify they fail.
+- [x] 2.2 Edit `instructions/workflow.md` and `templates/consumer/toolkit.json`. Verify the tests pass.
 
 ## 3. Trial runs
 
@@ -17,7 +17,7 @@
 
 ## 4. Docs
 
-- [ ] 4.1 Write failing tests in `tests/test_release.py` and `tests/test_walkthrough.py` for the README and walkthrough text, then write it. Verify the tests pass.
+- [x] 4.1 Write failing tests in `tests/test_release.py` and `tests/test_walkthrough.py` for the README and walkthrough text, then write it. Verify the tests pass.
 - [ ] 4.2 Update the README's list of what the template selects, the `workflow` row in `docs/migrating.md`, `docs/roadmap.md`, and `CHANGELOG.md` with a migration note. Verify `python -m unittest` and `python agent-toolkit.py validate --strict` pass.
 
 ## 5. Evidence
