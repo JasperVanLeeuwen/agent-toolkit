@@ -55,8 +55,9 @@ repository can call the script from its own hook or CI.
 - **Secret patterns are narrow**: known token prefixes with realistic lengths, and private key
   headers. `mcp.py`'s pattern is too loose for whole diffs (`sk-` plus one character). Entropy
   guesses are left out because of false alarms.
-- **Secrets are searched per commit**, `git log -p` over base..HEAD, plus the combined diff so that
-  merge resolutions are covered. Git runs with fixed options (no colour, no external diff or text
+- **Secrets are searched per commit**, `git log -p` over base..HEAD. A merge is compared with each of
+  its parents, and only lines new to all of them count, so its resolution is covered and the merged
+  branch's lines are not. Git runs with fixed options (no colour, no external diff or text
   conversion, unquoted paths), so personal settings do not change the result.
 - **Starting commands.** The program is found with `shutil.which` and started from an argument list.
   That finds `npm.cmd` on Windows, which a plain list would not. Windows runs `.cmd` files through
@@ -70,7 +71,7 @@ repository can call the script from its own hook or CI.
 - **All checks run even when an early one fails**, so one run shows everything to fix.
 - **The script is tested as consumers run it**: as a subprocess against temporary repositories.
 - **This repository's `.agents/ready.json`** lists the unit tests, `validate --strict` and `check`,
-  and allows secrets in `tests/test_mcp.py`, `tests/test_validate.py` and `tests/test_ready.py`.
+  and allows secrets in `tests/test_mcp.py`. `tests/test_ready.py` builds its fake tokens from parts.
   Until the next release is installed here, run `python skills/ready/scripts/ready.py`.
 
 ## Risks / Trade-offs

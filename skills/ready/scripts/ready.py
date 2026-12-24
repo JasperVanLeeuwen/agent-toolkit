@@ -17,9 +17,14 @@ if sys.version_info < (3, 11):
 import argparse
 import json
 import os
+import re
+import shutil
+import signal
 import subprocess
+import tempfile
+import time
 from dataclasses import dataclass, field
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 CONFIG = ".agents/ready.json"
 DEFAULT_TIMEOUT = 600
@@ -186,7 +191,314 @@ def open_repo(option: str | None) -> Repo:
 
 # -- checks: each returns (status, detail) ---------------------------------------------------
 
-CHECKS = ()
+MAX_NAMED = 10
+
+
+def some(items: list, limit: int = MAX_NAMED) -> str:
+    """The first items on one line, without characters that could disturb a terminal."""
+    named = ", ".join("".join(c if c.isprintable() else "?" for c in item) for item in items[:limit])
+    return named + (f" and {len(items) - limit} more" if len(items) > limit else "")
+
+
+def count(number: int, word: str) -> str:
+    return f"{number} {word}{'' if number == 1 else 's'}"
+
+
+def file_at(repo: Repo, commit: str, path: str) -> str | None:
+    """The file's text at `commit` with LF line endings, or None."""
+    text = try_git(repo.root, "cat-file", "blob", f"{commit}:{path}")
+    return None if text is None else text.replace("\r\n", "\n")
+
+
+def section(text: str, heading: str) -> tuple[str, str]:
+    """(the body of the `## ` section whose heading matches, the text without that body)."""
+    found = re.search(rf"^##[ \t]+{heading}.*$", text, re.MULTILINE | re.IGNORECASE)
+    if not found:
+        return "", text
+    following = re.search(r"^##?[ \t]", text[found.end():], re.MULTILINE)
+    end = found.end() + following.start() if following else len(text)
+    return text[found.end():end], text[:found.end()] + "\n" + text[end:]
+
+
+def check_branch(repo: Repo) -> tuple[str, str]:
+    if repo.branch and repo.base in (repo.branch, f"origin/{repo.branch}"):
+        return FAIL, f"on {repo.branch}, the branch to compare with: work on a branch of its own"
+    if repo.branch is None:
+        return WARN, "detached HEAD: no branch to review or merge"
+    ahead = int(git(repo.root, "rev-list", "--count", f"{repo.merge_base}..HEAD"))
+    if not ahead:
+        return WARN, f"{repo.branch} has no commits beyond {repo.base}"
+    detail = f"{repo.branch}, {count(ahead, 'commit')} ahead of {repo.base}"
+    own, shared = (os.path.realpath(repo.root / git(repo.root, "rev-parse", option).strip())
+                   for option in ("--git-dir", "--git-common-dir"))
+    if own == shared:
+        return WARN, detail + ", but in the main checkout, not a worktree; fine if this repository allows it"
+    return PASS, detail
+
+
+def uncommitted(root: Path) -> list:
+    entries = iter(git(root, "status", "--porcelain=v1", "-z", "--untracked-files=all").split("\0"))
+    paths = []
+    for entry in entries:
+        if entry:
+            paths.append(entry[3:])
+            if "R" in entry[:2] or "C" in entry[:2]:
+                next(entries, None)  # the old name
+    return sorted(paths)
+
+
+def check_tree(repo: Repo) -> tuple[str, str]:
+    paths = uncommitted(repo.root)
+    if paths:
+        return FAIL, f"{count(len(paths), 'uncommitted file')}: {some(paths)}"
+    return PASS, "nothing uncommitted"
+
+
+CHECKBOX = re.compile(r"^\s*[-*+][ \t]+\[([^\]\n]{0,3})\][ \t]+(\S.*)$", re.MULTILINE)
+
+
+def check_tasks(repo: Repo) -> tuple[str, str]:
+    touched = git(repo.root, "diff", "--name-only", "--no-renames", "-z", repo.merge_base, "HEAD", "--",
+                  "openspec/changes").split("\0")
+    names = {path.split("/")[2] for path in touched if path.count("/") > 2} - {"archive"}
+    problems, missing, passed = [], [], []
+    for name in sorted(names):
+        folder = f"openspec/changes/{name}"
+        if resolve_path(repo, folder) is None:
+            continue  # archived or dropped on this branch
+        text = file_at(repo, "HEAD", f"{folder}/tasks.md")
+        if text is None:
+            missing.append(name)
+            continue
+        tasks = CHECKBOX.findall(text)
+        still_open = [task for mark, task in tasks if mark.strip().lower() != "x"]
+        if still_open:
+            labels = [re.match(r"[\d.]*\d|.{1,40}", task).group(0) for task in still_open]
+            problems.append(f"{name}: {len(still_open)} of {len(tasks)} open ({some(labels)})")
+        else:
+            passed.append(f"{name}: {len(tasks)} done")
+    if problems:
+        return FAIL, "; ".join(problems)
+    if missing:
+        return WARN, f"no tasks.md in {some(missing)}"
+    if passed:
+        return PASS, "; ".join(passed)
+    return SKIP, "no OpenSpec change on this branch"
+
+
+def resolve_path(repo: Repo, path: str) -> str | None:
+    return try_git(repo.root, "rev-parse", "--verify", "--quiet", f"HEAD:{path}")
+
+
+def check_changelog(repo: Repo) -> tuple[str, str]:
+    text = file_at(repo, "HEAD", "CHANGELOG.md")
+    if text is None:
+        return SKIP, "no CHANGELOG.md"
+    before = section(file_at(repo, repo.merge_base, "CHANGELOG.md") or "", r"\[?Unreleased\b")[0].split("\n")
+    for line in section(text, r"\[?Unreleased\b")[0].split("\n"):
+        if line.strip() and not line.startswith("#") and line not in before:
+            return PASS, "a line added under Unreleased"
+    return WARN, "no line added under Unreleased; fine if users see no change"
+
+
+ADR_FOLDER = "docs/adr"
+
+
+def adrs_at(repo: Repo, commit: str) -> list:
+    listed = git(repo.root, "ls-tree", "--name-only", "-z", commit, "--", ADR_FOLDER + "/").split("\0")
+    names = [PurePosixPath(path).name for path in listed]
+    return [name for name in names if re.match(r"\d+-.*\.md$", name)]
+
+
+def check_adrs(repo: Repo) -> tuple[str, str]:
+    if resolve_path(repo, ADR_FOLDER) is None:
+        return SKIP, f"no {ADR_FOLDER}/"
+    names = adrs_at(repo, "HEAD")
+    numbers = [int(name.split("-")[0]) for name in names]
+    same = [name for name, number in zip(names, numbers) if numbers.count(number) > 1]
+    if same:
+        return FAIL, f"the same number twice: {some(same)}"
+    touched = git(repo.root, "diff", "--name-only", "--no-renames", "-z", repo.merge_base, "HEAD", "--",
+                  ADR_FOLDER).split("\0")
+    changed = []
+    for name in adrs_at(repo, repo.merge_base):
+        if f"{ADR_FOLDER}/{name}" not in touched:
+            continue
+        old = file_at(repo, repo.merge_base, f"{ADR_FOLDER}/{name}") or ""
+        new = file_at(repo, "HEAD", f"{ADR_FOLDER}/{name}")
+        status, rest = section(old, r"Status\b")
+        if status.strip().lower().startswith("accepted") and (new is None or section(new, r"Status\b")[1] != rest):
+            changed.append(name)
+    if changed:
+        return WARN, f"accepted records edited or deleted: {some(changed)}; supersede a decision, don't rewrite it"
+    return PASS, "numbers are unique, no accepted record edited"
+
+
+# Known token shapes only. Looser patterns, or measuring randomness, would raise false alarms.
+SECRETS = tuple((kind, re.compile(r"(?<![A-Za-z0-9])(?:" + pattern + ")")) for kind, pattern in (
+    ("GitHub token", r"gh[pousr]_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{60}"),
+    ("GitLab token", r"glpat-[A-Za-z0-9_-]{20}"),
+    ("Anthropic key", r"sk-ant-[A-Za-z0-9_-]{24}"),
+    ("OpenAI key", r"sk-(?:[A-Za-z0-9]{32}|(?:proj|svcacct|admin)-[A-Za-z0-9_-]{32})"),
+    ("Slack token", r"xox[abeoprs]-[A-Za-z0-9-]{10}"),
+    ("AWS access key", r"(?:AKIA|ASIA)[0-9A-Z]{16}(?![0-9A-Z])"),
+    ("Google API key", r"AIza[A-Za-z0-9_-]{35}"),
+    ("Stripe key", r"[rs]k_live_[A-Za-z0-9]{20}"),
+    ("npm token", r"npm_[A-Za-z0-9]{36}"),
+    ("PyPI token", r"pypi-[A-Za-z0-9_-]{50}"),
+    ("private key", r"-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY(?: BLOCK)?-----"),
+))
+# Fixed options, so that personal settings and .gitattributes cannot hide or reshape a line.
+PATCH = ("-p", "-U0", "--text", "--no-color", "--no-ext-diff", "--no-textconv", "--no-renames",
+         "--submodule=short", "--src-prefix=a/", "--dst-prefix=b/")
+HUNK = re.compile(r"@@ -\d+(?:,(\d+))? \+(\d+)(?:,(\d+))? @@")
+
+
+def secrets_in_patch(patch: str):
+    """(commit, path, line number, kind, matched text) for each secret in an added line.
+
+    Counts the lines of each hunk, so that content cannot pass for a header.
+    """
+    commit = path = ""
+    old = new = number = 0
+    for line in patch.split("\n"):
+        if old > 0 and line.startswith("-"):
+            old -= 1
+        elif new > 0 and line.startswith("+"):
+            new -= 1
+            for kind, pattern in SECRETS:
+                for match in pattern.finditer(line, 1):
+                    yield commit, path, number, kind, match.group(0)
+            number += 1
+        elif line.startswith("commit:"):
+            commit = line[7:]
+        elif line.startswith("+++ "):
+            path = line[4:].rstrip("\t").removeprefix("b/")
+        elif hunk := HUNK.match(line):
+            old, number, new = int(hunk[1] or 1), int(hunk[2]), int(hunk[3] or 1)
+
+
+def added_secrets(repo: Repo) -> list:
+    """Unique (path, kind, matched text, first commit), oldest first."""
+    commits = f"{repo.merge_base}..HEAD"
+    found = [(path, kind, text, commit) for commit, path, _, kind, text in secrets_in_patch(
+        git(repo.root, "log", "--reverse", "--no-merges", "--no-show-signature", "--format=commit:%H", *PATCH, commits))]
+    for merge in git(repo.root, "rev-list", "--reverse", "--merges", "--parents", commits).splitlines():
+        commit, *parents = merge.split()
+        # What the merge itself added is new compared with every parent.
+        each = [{hit[1:] for hit in secrets_in_patch(git(repo.root, "diff-tree", *PATCH, parent, commit))}
+                for parent in parents]
+        found += [(path, kind, text, commit) for path, _, kind, text in sorted(set.intersection(*each))]
+    first = {}
+    for path, kind, text, commit in found:
+        first.setdefault((path, kind, text), commit)
+    return [(*key, commit) for key, commit in first.items()]
+
+
+def check_secrets(repo: Repo) -> tuple[str, str]:
+    allowed, places = [], []
+    for path, kind, text, commit in added_secrets(repo):
+        if path in repo.config.allow_secrets_in:
+            allowed.append(path)
+            continue
+        lines = (file_at(repo, "HEAD", path) or "").split("\n")
+        number = next((n for n, line in enumerate(lines, 1) if text in line), None)
+        places.append(f"{path}:{number} ({kind})" if number else f"{path} ({kind}) in commit {commit[:7]}")
+    left_out = ""
+    if allowed:
+        matches = "1 match" if len(allowed) == 1 else f"{len(allowed)} matches"
+        left_out = f"; left out {matches} in {some(sorted(set(allowed)))} (allowSecretsIn)"
+    if places:
+        return FAIL, some(list(dict.fromkeys(places))) + left_out
+    return PASS, "nothing token-like in the lines this branch adds" + left_out
+
+
+CHECKS = (
+    ("branch", check_branch),
+    ("clean tree", check_tree),
+    ("tasks", check_tasks),
+    ("changelog", check_changelog),
+    ("adr", check_adrs),
+    ("secrets", check_secrets),
+)
+
+
+# -- the repository's own commands ------------------------------------------------------------
+
+TAIL_LINES = 40
+TAIL_BYTES = 64 * 1024
+ESCAPE = re.compile(r"\x1b(?:\[[0-?]*[ -/]*[@-~]|\][^\x07\x1b]*(?:\x07|\x1b\\)|.)")
+
+
+def find_program(root: Path, program: str) -> str | None:
+    """The program's full path, found as the system finds it (`npm` is npm.cmd on Windows)."""
+    if os.path.dirname(program):
+        program = str(root / program)
+    return shutil.which(program)
+
+
+def end(process: subprocess.Popen) -> None:
+    """Ends the command; on macOS and Linux also everything it started."""
+    if os.name == "posix":
+        try:
+            os.killpg(process.pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+    else:
+        process.kill()
+    process.wait()
+
+
+def execute(root: Path, command: Command, log) -> tuple[bool, str]:
+    """(passed, what happened). The output goes to `log`, not a pipe, so leftovers cannot block us."""
+    argv = [sys.executable if arg == "{python}" else arg for arg in command.run]
+    program = find_program(root, argv[0])
+    if program is None:
+        return False, f"cannot start: {some([argv[0]])} was not found"
+    started = time.monotonic()
+    try:
+        process = subprocess.Popen([program, *argv[1:]], cwd=root, env=clean_env(), stdin=subprocess.DEVNULL,
+                                   stdout=log, stderr=subprocess.STDOUT, start_new_session=os.name == "posix")
+    except (OSError, ValueError) as error:
+        return False, f"cannot start: {some([str(error)])}"
+    try:
+        code = process.wait(command.timeout)
+    except subprocess.TimeoutExpired:
+        end(process)
+        return False, f"timed out after {command.timeout:g}s"
+    except BaseException:
+        end(process)
+        raise
+    return code == 0, f"exit {code} in {time.monotonic() - started:.0f}s"
+
+
+def tail(path: Path) -> list:
+    """The last lines of the output, without colours and other control characters."""
+    with path.open("rb") as file:
+        file.seek(max(0, path.stat().st_size - TAIL_BYTES))
+        text = file.read().decode("utf-8", "replace")
+    lines = ESCAPE.sub("", text.replace("\r\n", "\n")).rstrip("\n").split("\n")[-TAIL_LINES:]
+    return ["".join(c for c in line.expandtabs() if c.isprintable()) for line in lines]
+
+
+def run_command(root: Path, command: Command) -> tuple[str, str, list]:
+    """(status, detail, output lines to show)."""
+    handle, name = tempfile.mkstemp(prefix="ready-", suffix=".log")
+    path = Path(name)
+    keep = False
+    try:
+        with os.fdopen(handle, "wb") as log:
+            passed, detail = execute(root, command, log)
+        if passed or not path.stat().st_size:
+            return PASS if passed else FAIL, detail, []
+        keep = True
+        return FAIL, f"{detail}; the end of its output is below, all of it in {path}", tail(path)
+    finally:
+        if not keep:
+            try:
+                path.unlink()
+            except OSError:
+                pass  # on Windows a process the command left behind can still hold it
 
 
 # -- report ----------------------------------------------------------------------------------
@@ -213,7 +525,7 @@ def run(argv: list) -> int:
     parser.add_argument("--base", help=f'branch to compare with (default: "base" in {CONFIG}, the remote\'s '
                                        "default branch, main or master)")
     repo = open_repo(parser.parse_args(argv).base)
-    names = [name for name, _ in CHECKS] + [command.name for command in repo.config.commands] + ["commands"]
+    names = [name for name, _ in CHECKS] + [command.name for command in repo.config.commands] + ["tree after"]
     report = Report(max(map(len, names)))
     commit = git(repo.root, "rev-parse", "--short", "HEAD").strip()
     print(f"{repo.branch or 'detached HEAD'} at {commit}, compared with {repo.base}")
@@ -221,6 +533,16 @@ def run(argv: list) -> int:
         report.add(name, *check(repo))
     if not repo.config.commands:
         report.add("commands", WARN, f"none configured in {CONFIG}: the tests were not run")
+        return report.verdict()
+    before = uncommitted(repo.root)
+    for command in repo.config.commands:
+        status, detail, output = run_command(repo.root, command)
+        report.add(command.name, status, detail)
+        for line in output:
+            print(f"    | {line}")
+    changed = sorted(set(uncommitted(repo.root)) ^ set(before))
+    if changed:
+        report.add("tree after", WARN, f"the commands changed {some(changed)}")
     return report.verdict()
 
 
@@ -232,6 +554,9 @@ def main() -> int:
     except Stop as stop:
         print(f"ready: {stop}", file=sys.stderr)
         return stop.code
+    except KeyboardInterrupt:
+        print("ready: interrupted", file=sys.stderr)
+        return 130
 
 
 if __name__ == "__main__":

@@ -12,14 +12,14 @@
 
 ## 3. Repository checks
 
-- [ ] 3.1 Write failing tests for the branch and clean tree checks, including a linked worktree, a detached HEAD and inherited `GIT_DIR`. Implement them. Verify the tests pass.
-- [ ] 3.2 Write failing tests for the tasks, changelog and ADR checks, with CRLF files and a change the branch does not touch. Implement them. Verify the tests pass.
-- [ ] 3.3 Write failing tests for the secrets check: each kind, a secret removed later, one added in a merge, `allowSecretsIn`, and no part of the match in the output. Implement it. Verify the tests pass.
+- [x] 3.1 Write failing tests for the branch and clean tree checks, including a linked worktree, a detached HEAD and inherited `GIT_DIR`. Implement them. Verify the tests pass.
+- [x] 3.2 Write failing tests for the tasks, changelog and ADR checks, with CRLF files and a change the branch does not touch. Implement them. Verify the tests pass.
+- [x] 3.3 Write failing tests for the secrets check: each kind, a secret removed later, one added in a merge, `allowSecretsIn`, and no part of the match in the output. Implement it. Verify the tests pass.
 
 ## 4. Commands
 
-- [ ] 4.1 Write failing tests: pass, fail, cannot start, time-out, order, literal shell characters, `{python}`, a `.cmd` program (Windows only), 40-line tail with a full log outside the repository, and a command that leaves a file. Implement them. Verify the tests pass.
-- [ ] 4.2 Document the file format, running the script and reading its result in `skills/ready/SKILL.md`. Verify that a test loads the documented example without a configuration error.
+- [x] 4.1 Write failing tests: pass, fail, cannot start, time-out, order, literal shell characters, `{python}`, a `.cmd` program (Windows only), 40-line tail with a full log outside the repository, and a command that leaves a file. Implement them. Verify the tests pass.
+- [x] 4.2 Document the file format, running the script and reading its result in `skills/ready/SKILL.md`. Verify that a test loads the documented example without a configuration error.
 
 ## 5. Shipping it
 
