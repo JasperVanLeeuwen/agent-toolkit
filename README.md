@@ -164,8 +164,9 @@ python ~/agent-toolkit-v0.5.0/agent-toolkit.py upgrade v0.5.0
 
 Before you commit, read the [changelog](CHANGELOG.md) entries between the two releases for
 migration notes. An upgrade changes only `ref`, so some steps stay with you:
-- **New opt-in items.** Fragments, skills and roles a release adds as opt-in are not selected
-  for you. Add the ones you want to `instructions`, `skills` or `roles` in the manifest, then run
+
+- **New fragments, skills and roles.** New fragments, skills and roles are not selected for you.
+  Add the ones you want to `instructions`, `skills` or `roles` in the manifest, then run
   `install`.
 - **The hook.** If the release changed `templates/consumer/hooks/pre-push`, copy it into
   `.githooks/` again.
@@ -173,7 +174,8 @@ migration notes. An upgrade changes only `ref`, so some steps stay with you:
   (see `adapters/claude/README.md`).
 - **Your own notes.** Don't list generated files in `AGENTS.md`; point at
   `.agents/toolkit.lock.json`, which lists them and stays current.
- Then commit the manifest, lock and generated files as one change, so the review
+
+Then commit the manifest, lock and generated files as one change, so the review
 shows exactly what the upgrade does.
 
 ## Adding a skill

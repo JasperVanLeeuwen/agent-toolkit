@@ -67,7 +67,7 @@ class Readme(unittest.TestCase):
 
     def test_upgrading_lists_what_is_left_to_do(self):
         text = " ".join(self.sections["Upgrading"].split())
-        for pattern in (r"(?i)opt-in are not selected for you\. Add [^.]*`instructions`, `skills` or `roles`", r"templates/consumer/hooks/pre-push",
+        for pattern in (r"(?i)New fragments, skills and roles are not selected for you\. Add [^.]*`instructions`, `skills` or `roles`", r"templates/consumer/hooks/pre-push",
                         r"(?i)snippet", r"`\.agents/toolkit\.lock\.json`"):
             with self.subTest(pattern=pattern):
                 self.assertRegex(text, pattern)

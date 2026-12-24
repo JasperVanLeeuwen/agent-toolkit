@@ -12,7 +12,7 @@ nor `docs/adr/`, and that the first change that needs one creates it.
 
 ### Requirement: Worktree place can be set by the repository
 `instructions/git.md` SHALL put worktrees outside the repository folder unless the repository's
-Conventions name another place, such as a git-ignored folder its tool creates.
+Conventions name another place, such as a git-ignored folder an agent tool creates.
 
 #### Scenario: Tool keeps worktrees inside the repository
 - **WHEN** a repository's Conventions say worktrees go in a git-ignored `.claude/worktrees/`

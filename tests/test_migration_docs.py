@@ -97,14 +97,15 @@ class GuideForUpgradesAndHooks(unittest.TestCase):
         section = self.text.split("## Check and commit", 1)[1].split("## Verify nothing was lost", 1)[0]
         for pattern in (r"(?i)core\.hooksPath[^.]*relative", r"(?i)no check runs",
                         r"(?i)setx[^.]*(started afterwards|start(ed)? after)", r"(?i)restart",
-                        r"`\.agents/toolkit\.lock\.json`", r"(?i)branch someone else wrote", r"text eol=lf"):
+                        r"`\.agents/toolkit\.lock\.json`", r"(?i)someone else wrote[^.]*`\.githooks/`",
+                        r"(?i)keep it LF", r"(?i)CRLF[^.]*breaks"):
             with self.subTest(pattern=pattern):
                 self.assertRegex(section, pattern)
 
     def test_points_notes_at_the_lock_and_worktrees_at_conventions(self):
         sort = self.text.split("## Sort the old instructions", 1)[1].split("## Leave OpenSpec alone", 1)[0]
         self.assertIn("`.agents/toolkit.lock.json`", sort)
-        self.assertRegex(sort, r"(?i)worktrees[^.]*Conventions")
+        self.assertRegex(sort, r"(?i)keeps worktrees somewhere other[^:]*under Conventions")
 
 
 class PilotPrompt(unittest.TestCase):

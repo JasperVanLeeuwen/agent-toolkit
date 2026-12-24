@@ -143,7 +143,8 @@ class CreatedOnFirstNeed(unittest.TestCase):
 class WorktreePlace(unittest.TestCase):
     def test_conventions_may_name_another_place(self):
         text = flat("instructions/git.md")
-        self.assertRegex(text, r"(?i)outside the repository folder \(for example `[^`]+`\) unless this repository's Conventions name another place")
+        self.assertRegex(text, r"(?i)outside the repository folder \(for example `[^`]+`\)")
+        self.assertRegex(text, r"(?i)If this repository's Conventions name another place[^.]*, use that\.")
         self.assertRegex(text, r"(?i)git-ignored")
 
 

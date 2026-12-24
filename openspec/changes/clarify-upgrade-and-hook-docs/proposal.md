@@ -33,7 +33,7 @@ A consumer that upgraded from v0.3.0 to v0.4.0 reported gaps in the docs:
 - `instructions/decisions-and-changelog.md`: `install` creates neither `CHANGELOG.md` nor
   `docs/adr/`; the first change that needs one creates it.
 - `instructions/git.md`: worktrees go outside the repository unless the repository's Conventions
-  name another place, such as a git-ignored folder its tool creates.
+  name another place, such as a git-ignored folder an agent tool creates.
 
 ## Capabilities
 
