@@ -14,7 +14,8 @@ that is ready to merge into main.
   and ends with a summary that lists every decision it made.
 - `instructions/superpowers.md` says that a bigfoot run archives before it shows the owner.
 - `instructions/workflow.md` gets one rule: asking for bigfoot by name and answering its questions
-  approves the plan, the open choices and the archive on the branch. It never approves the merge.
+  approves the plan, the open choices and the archive on the branch. It does not approve the merge
+  unless the owner says so in their own words.
 - What still stops the work stays: pushing, publishing, deleting, new dependencies and found secrets.
 - `templates/consumer/toolkit.json` selects `bigfoot`, so new consumers get it. It does nothing until
   someone asks for it. Existing consumers add it to `skills` when they upgrade.

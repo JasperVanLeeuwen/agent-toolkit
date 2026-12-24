@@ -97,7 +97,7 @@ class Bigfoot(unittest.TestCase):
 
     def test_reviews_cover_the_final_code(self):
         self.assertStates(self.steps["Review"], "`reviewer`", "`security-reviewer`", "at most three code reviews",
-                          "If the third still has a blocking finding, end as not ready.",
+                          "If the third, or the last security review, still has a blocking finding, end as not ready.",
                           "After a third review without one, change nothing more: list what it found in the summary.",
                           "Get the security review again")
         self.assertStates(self.steps["Check again"], "Repeat step 5 on the last commit.",
@@ -112,7 +112,8 @@ class Bigfoot(unittest.TestCase):
         self.assertStates(self.steps["Archive"], "With OpenSpec, archive the change on the branch.")
 
     def test_stops_before_the_merge(self):
-        self.assertStates(self.steps["Hand over"], "Do not merge or push unless the person approved that by name")
+        self.assertStates(self.steps["Hand over"], "Do not merge or push unless the person approved that by name",
+                          "Never merge a run that ends as not ready, also when the merge was approved in advance.")
 
     def test_actions_that_wait(self):
         row = self.row("Merging into the base branch, pushing, publishing")

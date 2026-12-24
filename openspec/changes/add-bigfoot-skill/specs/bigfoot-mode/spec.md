@@ -102,6 +102,10 @@ The skill SHALL have the agent fix blocking findings and get the branch reviewed
 three code reviews. When the third has a blocking finding, or code changed after it, the run SHALL end as
 not ready.
 
+#### Scenario: Open security finding
+- **WHEN** the code review is clean and the last security review still has a blocking finding
+- **THEN** the run ends as not ready
+
 #### Scenario: Findings that do not go away
 - **WHEN** the third review still has a blocking finding
 - **THEN** the agent stops and reports the finding and what it tried
@@ -154,6 +158,10 @@ last commit.
 The skill SHALL end a run without merging or pushing. The person's approval of the summary is the
 request to merge. A merge the person approved in advance, in their own words, SHALL still follow the
 workflow rules.
+
+#### Scenario: Merge approved in advance, run not ready
+- **WHEN** the person approved the merge in advance and the run ends as not ready
+- **THEN** the agent does not merge
 
 #### Scenario: Run finished
 - **WHEN** everything passes
