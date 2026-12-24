@@ -558,6 +558,9 @@ def check_claude_plugin(report: Report, pyproject: dict) -> None:
     for kind, path in generate.stale(report.root, files):
         state = "is missing" if kind == "create" else "is out of date"
         report.error(report.root / path, f"{state}; run `generate` and commit the result")
+    for path in generate.OPTIONAL_GENERATED:
+        if path not in files and (report.root / path).exists():
+            report.error(report.root / path, "is no longer generated (no recommended plugins); delete it")
 
 
 def check_plugin_root(report: Report) -> None:

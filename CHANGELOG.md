@@ -5,6 +5,16 @@ for consumer repos. Versions follow semantic versioning; consumer repos pin a ta
 
 ## Unreleased
 
+### Added
+
+- `adapters/claude/settings-recommended.json`, generated when there are recommended plugins: only
+  their marketplaces and `enabledPlugins` entries (Superpowers), without the toolkit's own
+  plugin. A repository that installs the toolkit pastes this one; `settings.json` would load
+  every installed skill twice. The Claude notes, the README and the guide say which to use.
+  Migration: if you pasted `settings.json` into a repository that installs the toolkit, remove
+  its `agent-toolkit` marketplace and `team-workflow@agent-toolkit` entries, or replace the
+  pasted entries with `settings-recommended.json`.
+
 ### Changed
 
 - The settings snippet pins Superpowers to commit `522986dabe61efd8bee711a6ffe30df679cf6195`

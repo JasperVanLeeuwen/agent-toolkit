@@ -25,7 +25,9 @@ SUMMARY = "Write the Claude plugin manifests and settings snippet (run in the to
 MARKETPLACE_JSON = ".claude-plugin/marketplace.json"
 PLUGIN_JSON = ".claude-plugin/plugin.json"
 SETTINGS_JSON = "adapters/claude/settings.json"
+RECOMMENDED_SETTINGS_JSON = "adapters/claude/settings-recommended.json"
 GENERATED = (MARKETPLACE_JSON, PLUGIN_JSON, SETTINGS_JSON)
+OPTIONAL_GENERATED = (RECOMMENDED_SETTINGS_JSON,)  # written only when there is something to put in it
 TABLE = "[tool.agent-toolkit.claude]"
 KEYS = ("marketplace", "plugin", "owner", "repository")
 RECOMMENDED = "recommended-plugins"
@@ -152,7 +154,15 @@ def render(root: Path, pyproject: dict) -> dict[str, bytes]:
         })
         enabled[f"{entry['plugin']}@{entry['marketplace']}"] = True
     snippet = {"extraKnownMarketplaces": marketplaces, "enabledPlugins": enabled}
-    return {MARKETPLACE_JSON: _json(marketplace), PLUGIN_JSON: _json(plugin), SETTINGS_JSON: _json(snippet)}
+    files = {MARKETPLACE_JSON: _json(marketplace), PLUGIN_JSON: _json(plugin), SETTINGS_JSON: _json(snippet)}
+    if recommended:
+        # For repositories that install the toolkit: the full snippet would also enable the
+        # toolkit's own plugin and load every installed skill twice.
+        files[RECOMMENDED_SETTINGS_JSON] = _json({
+            "extraKnownMarketplaces": {e["marketplace"]: marketplaces[e["marketplace"]] for e in recommended},
+            "enabledPlugins": {f"{e['plugin']}@{e['marketplace']}": True for e in recommended},
+        })
+    return files
 
 
 def stale(root: Path, files: dict[str, bytes]) -> list[tuple[str, str]]:

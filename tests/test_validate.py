@@ -414,13 +414,13 @@ class Templates(ValidateCase):
 
 
 class ClaudePlugin(ValidateCase):
-    def plugin_tree(self):
+    def plugin_tree(self, extra=""):
         from tests.test_generate import PYPROJECT, role
 
         root = self.make_tree({"skills/c4-architecture/SKILL.md": skill_md("c4-architecture"),
                                "roles/reviewer.md": role("reviewer"),
                                "adapters/claude/README.md": ADAPTER_README})
-        (root / "pyproject.toml").write_text(PYPROJECT, encoding="utf-8", newline="\n")
+        (root / "pyproject.toml").write_text(PYPROJECT + extra, encoding="utf-8", newline="\n")
         code, out, err = self.cli(root, "generate")
         self.assertEqual(code, 0, out + err)
         return root
@@ -446,6 +446,30 @@ class ClaudePlugin(ValidateCase):
         (root / "adapters/claude/settings.json").unlink()
         _, out, _ = self.run_validate(root)
         self.assertProblem(out, "adapters/claude/settings.json", "error", "run `generate`")
+
+    def test_recommended_only_snippet_missing_or_stale(self):
+        from tests.test_generate import recommended
+
+        root = self.plugin_tree(recommended())
+        path = root / "adapters/claude/settings-recommended.json"
+        for damage in ("delete", "edit"):
+            with self.subTest(damage=damage):
+                self.assertEqual(self.cli(root, "generate")[0], 0)
+                if damage == "delete":
+                    path.unlink()
+                else:
+                    path.write_text("{}\n", encoding="utf-8", newline="\n")
+                code, out, _ = self.run_validate(root)
+                self.assertEqual(code, 1)
+                self.assertProblem(out, "adapters/claude/settings-recommended.json", "error", "run `generate`")
+
+    def test_leftover_recommended_only_snippet(self):
+        root = self.plugin_tree()  # nothing recommended
+        path = root / "adapters/claude/settings-recommended.json"
+        path.write_text("{}\n", encoding="utf-8", newline="\n")
+        code, out, _ = self.run_validate(root)
+        self.assertEqual(code, 1)
+        self.assertProblem(out, "adapters/claude/settings-recommended.json", "error", "no longer generated")
 
     def test_crlf_copy_is_current(self):
         root = self.plugin_tree()
