@@ -168,8 +168,8 @@ python ~/agent-toolkit-v0.5.0/agent-toolkit.py upgrade v0.5.0
 Before you commit, read the [changelog](CHANGELOG.md) entries between the two releases for
 migration notes. An upgrade changes only `ref`, so some steps stay with you:
 
-- **New items.** New fragments, skills and roles are not selected for you. Add the ones you want to `instructions`, `skills` or `roles` in the manifest, then run
-  `install`.
+- **New items.** New fragments, skills and roles are not selected for you. Add the ones you want
+  to `instructions`, `skills` or `roles` in the manifest, then run `install`.
 - **The hook.** If the release changed `templates/consumer/hooks/pre-push`, copy it into
   `.githooks/` again.
 - **Claude settings.** If you pasted a Claude settings snippet, paste the new release's snippet
@@ -201,14 +201,14 @@ fragment (`instructions/`) or role brief (`roles/`) that describes the step. The
 
 | Step | What happens | Described in |
 | --- | --- | --- |
-| Plan | For anything beyond a small, obvious fix, write down what will change and why, and agree on it with the person who owns the decision. With OpenSpec, the plan is a change and its `tasks.md`. Have a large or risky plan reviewed first. | `workflow`, `openspec`, `plan-reviewer` |
 | Branch | Its own branch, in a git worktree outside the repository folder; never the main branch. | `git` |
+| Plan | For anything beyond a small, obvious fix, write down what will change and why, and agree on it with the person who owns the decision. With OpenSpec, the plan is a change and its `tasks.md`. Have a large or risky plan reviewed first. | `workflow`, `openspec`, `plan-reviewer` |
 | Build | A failing test first, then the code. Small commits. Ask before adding a dependency. Update the architecture diagrams when the structure changes. | `testing`, `git`, `dependencies`, `architecture-docs` |
 | Record | A changelog line under `## Unreleased` for a user-visible change; an ADR for a lasting decision. | `decisions-and-changelog` |
 | Show the evidence | Run the tests and checks and show their output before saying the work is done. | `core`, `testing` |
 | Review | A review before merging or archiving. A security review as well when the change touches authentication, secrets, permissions or untrusted input, or adds shell calls or dependencies. | `workflow`, `reviewer`, `security-reviewer` |
-| Owner review | Show the owner what the change does, the review's findings and what was done about each, and the evidence. Their approval, which can be given in advance ("merge when the review passes"), is the request to merge. | `workflow` |
-| Merge | Only after the owner's approval. With OpenSpec, archive the change on the branch first. | `git`, `workflow`, `superpowers` |
+| Owner review | Show the owner what the change does, the review's findings and what was done about each, and the evidence; merge or archive once they approve. | `workflow` |
+| Merge | Only after the owner's approval. With OpenSpec, archive the change on the branch first. Push only when asked. | `git`, `workflow`, `core` |
 
 Where the Superpowers skills are available, the `superpowers` fragment names a skill for most
 steps; without them, the steps hold as written.
@@ -239,7 +239,7 @@ For each piece of work:
 | Approve the plan (with OpenSpec, the proposal and `tasks.md`), or ask for changes | Before any code is written, for anything beyond a small, obvious fix |
 | Say yes or no when it asks about a new dependency, a push, a delete or a publish, and answer your tool's permission prompts | Now and then while it builds |
 | Owner review: read its summary (what the change does, the review's findings and what was done about each, the test and check output), then approve or ask for changes | When the work is done and reviewed |
-| Push the merged main branch, if you want it pushed; or, where the repository merges through pull requests, have it push the branch and open one instead of merging locally. It asks before pushing. | After the owner review |
+| Push the merged main branch, if you want it pushed; it asks before pushing. Where your Conventions say changes go through pull requests, it pushes the branch and opens one instead of merging locally. | After the owner review |
 
 Your approval in the owner review is also the request to merge, so you are not asked twice. To
 skip the wait, say "merge when the review passes" at the start; you still get the summary when it
@@ -249,9 +249,9 @@ Now and then:
 
 - **`check` fails on a push.** Undo the hand edit, or have the fix made in the toolkit (see
   below).
-- **A new toolkit release.** Run `upgrade <ref>`, read the changelog's migration notes, do the
-  steps it leaves to you, then review the result and commit it as one change (see
-  [Upgrading](#upgrading)).
+- **A new toolkit release.** Run (or ask the agent for) `upgrade <ref>`, read the changelog's
+  migration notes, do the steps it leaves to you, then review the result and commit it as one
+  change (see [Upgrading](#upgrading)).
 
 **When something needs to change.**
 

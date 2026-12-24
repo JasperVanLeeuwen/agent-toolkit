@@ -79,8 +79,9 @@ claude plugin marketplace add JasperVanLeeuwen/agent-toolkit#<tag>
 claude plugin install team-workflow@agent-toolkit
 ```
 
-**Which snippet to paste** into a repository's `.claude/settings.json`. Both are generated and
-pinned to the release they ship in:
+**Which snippet to paste** into a repository's `.claude/settings.json`. Both are generated; paste
+the copy from the release you install (`settings.json` pins the toolkit's marketplace to that
+release's tag):
 
 - **A repository that installs the toolkit** (target `claude`) pastes
   `adapters/claude/settings-recommended.json`. It holds only the recommended plugins
@@ -156,7 +157,7 @@ Superpowers checked: 2026-12-24 (its README, `.claude-plugin/marketplace.json` a
 | Show the evidence / show the test output | `verification-before-completion` |
 | Get a review before merging or archiving | `requesting-code-review`, `receiving-code-review` |
 | Work in a git worktree | `using-git-worktrees` |
-| Show the owner, archive, then merge | `finishing-a-development-branch` |
+| Then show the person who owns the change; archive and merge | `finishing-a-development-branch` |
 
 **The `superpowers` instruction fragment** (`instructions/superpowers.md`, selected in the consumer
 template) tells agents which skill to use at each step, and how the skills fit the repository:
@@ -200,7 +201,7 @@ claude plugin install superpowers@superpowers-dev
 ```
 
 Claude Code registers a marketplace once, by name, so always register `superpowers-dev` at the
-commit: a registration at a tag would stand in for the project's pin. To move a machine that
+commit: a registration at a tag may stand in for the project's pin. To move a machine that
 registered it at `v7.1.0`, run `claude plugin marketplace remove superpowers-dev` (which also
 uninstalls its plugins) and register it again as above.
 
