@@ -3,6 +3,17 @@
 Each release lists what was added, changed and removed, and any migration notes
 for consumer repos. Versions follow semantic versioning; consumer repos pin a tag.
 
+## Unreleased
+
+### Changed
+
+- The settings snippet pins Superpowers to commit `522986dabe61efd8bee711a6ffe30df679cf6195`
+  (its tag `v7.1.0`) instead of the tag, which its owner could move. `generate` now requires a
+  full commit SHA as each recommended plugin's `ref`.
+  Migration: a marketplace pinned to a commit needs Claude Code v2.1.324 or later on every
+  machine. Update Claude Code, then paste the new `superpowers-dev` entry into
+  `.claude/settings.json`.
+
 ## v0.4.0 - 2026-12-23
 
 Tested: Windows 11 with Python 3.14 and 3.13; Linux (Docker) with Python 3.11 and 3.14.

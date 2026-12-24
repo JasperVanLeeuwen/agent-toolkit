@@ -3,7 +3,7 @@
 Status: working. Installed copies (`install`, target `claude`) and a plugin marketplace
 (`generate`).
 
-Docs checked: 2026-12-23
+Docs checked: 2026-12-24
 
 Sources:
 - Memory and `CLAUDE.md`: https://code.claude.com/docs/en/memory
@@ -97,7 +97,7 @@ new after v0.1.0; the v0.1.0 snippet has only the toolkit's own entries.
       "source": {
         "source": "github",
         "repo": "obra/superpowers",
-        "ref": "v7.1.0"
+        "ref": "522986dabe61efd8bee711a6ffe30df679cf6195"
       }
     }
   },
@@ -159,9 +159,16 @@ Superpowers also runs in Codex, Cursor, Copilot CLI and Gemini CLI.
 
 **The settings snippet** enables `superpowers@superpowers-dev`. The `obra/superpowers` repository
 is its own marketplace, named `superpowers-dev`. Despite the name, nobody tracks a development
-branch: the snippet pins it to a release tag (`v7.1.0`), the same way it pins the toolkit.
-The pin lives in `[[tool.agent-toolkit.claude.recommended-plugins]]` in `pyproject.toml`; to move
-it, change `ref` there and run `generate`. The repository's marketplace describes itself as a
+branch: the snippet pins it to commit `522986dabe61efd8bee711a6ffe30df679cf6195`, the release
+tag `v7.1.0`. It pins a commit rather than the tag, because the tag belongs to another
+repository and can be moved; the toolkit's own marketplace stays on its release tag, which this
+repository never moves. **A marketplace pinned to a commit needs Claude Code v2.1.324 or later**
+on every machine that loads the snippet; older versions can't load it (marketplace reference,
+`ref` field). The pin lives in `[[tool.agent-toolkit.claude.recommended-plugins]]` in
+`pyproject.toml`, and `generate` refuses anything but a full commit SHA there. To move it, look
+up the commit of the new tag (`git ls-remote https://github.com/obra/superpowers
+"refs/tags/<tag>^{}"`), set `ref` to it, update the tag in the comment and here, and run
+`generate`. The repository's marketplace describes itself as a
 "Development marketplace", and the Superpowers README offers Claude users two others instead:
 Claude's official marketplace (`superpowers@claude-plugins-official`) and
 `obra/superpowers-marketplace`. Neither pins Superpowers to a release (the second points at the
@@ -174,6 +181,8 @@ each person installs it once. For yourself, at user scope:
 claude plugin marketplace add obra/superpowers#v7.1.0
 claude plugin install superpowers@superpowers-dev
 ```
+
+This form pins the tag, which is enough for personal use; the shared snippet pins the commit.
 
 Superpowers brings its own `SessionStart` hook (`hooks/hooks.json` in its repository). It adds
 context at the start of a session and blocks nothing; anyone who enables the plugin runs it.

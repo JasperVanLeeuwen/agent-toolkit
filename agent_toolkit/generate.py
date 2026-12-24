@@ -36,6 +36,7 @@ RECOMMENDED_KEYS = ("plugin", "marketplace", "repository", "ref")
 RESERVED = {"claude-plugins-official", "claude-code-plugins", "anthropic-marketplace", "inline", "builtin",
             "skills-dir", "synced", "claude-plugin-test"}
 REPOSITORY = re.compile(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+\Z")
+COMMIT = re.compile(r"[0-9a-f]{40}\Z")
 
 
 def claude_settings(pyproject: dict) -> dict[str, str]:
@@ -82,6 +83,9 @@ def recommended_plugins(pyproject: dict, own_marketplace: str) -> list[dict[str,
         for key in ("plugin", "marketplace"):
             if not is_valid_name(entry[key]):
                 raise UsageError(f'{where}: "{key}" = "{entry[key]}": use lowercase letters, digits and single hyphens')
+        if not COMMIT.match(entry["ref"]):
+            raise UsageError(f'{where}: "ref" = "{entry["ref"]}" must be a full 40-character lowercase commit SHA: '
+                             'a tag or branch can be moved (Claude Code v2.1.324 or later loads a SHA)')
         if not REPOSITORY.match(entry["repository"]):
             raise UsageError(f'{where}: "repository" must be a GitHub owner/name, not "{entry["repository"]}"')
         marketplace = entry["marketplace"]
