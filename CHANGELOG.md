@@ -5,6 +5,13 @@ for consumer repos. Versions follow semantic versioning; consumer repos pin a ta
 
 ## Unreleased
 
+### Added
+
+- `docs/using-the-toolkit.md`: a walkthrough for people in a repository that installed the
+  toolkit: what `install` put there, one piece of work from request to merge with who does each
+  step, keeping the setup honest, and taking a release. The README's Workflow section links to it.
+  Migration: none.
+
 ### Changed
 
 - `workflow`: after the review, show the person who owns the change what it does, the review's

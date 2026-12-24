@@ -30,6 +30,7 @@ Last updated: 2026-12-24.
 | `clarify-upgrade-and-hook-docs` | Upgraders sent to `upgrade`, with what an upgrade leaves to do; hook caveats (worktrees, `setx` restart, trust, LF); notes point at the lock; worktree place in Conventions; changelog and ADR folder created on first need |
 | `add-readme-workflow` | README Workflow section: the release cycle, the working steps with the fragment or role behind each, and where fixes go |
 | `add-owner-review-step` | The `workflow` fragment, the `superpowers` finishing steps, the README and this repository's `AGENTS.md` add an owner review after the code review: findings, fixes and evidence shown, merge or archive on approval (which may be given in advance) |
+| `add-consumer-walkthrough` | `docs/using-the-toolkit.md`: what install puts in a repository, one piece of work step by step with who does what, keeping the setup honest, taking a release |
 
 ## Releases
 

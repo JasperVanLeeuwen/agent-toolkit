@@ -213,6 +213,8 @@ fragment (`instructions/`) or role brief (`roles/`) that describes the step. The
 Where the Superpowers skills are available, the `superpowers` fragment names a skill for most
 steps; without them, the steps hold as written.
 
+For one piece of work told step by step, see [docs/using-the-toolkit.md](docs/using-the-toolkit.md).
+
 **What you do.** Most of the steps above the agent takes by itself: the worktree, the tests,
 the commits, the changelog line, the review (usually by a subagent), the archive and, once you
 approve, the merge. If the repository has the pre-push hook, it runs `check` on every push;
