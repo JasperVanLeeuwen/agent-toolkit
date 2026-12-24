@@ -114,8 +114,8 @@ def _headings(lines: list[str]) -> list[int]:
             if opener and opener.group(1)[0] == fence[0] and len(opener.group(1)) >= len(fence) \
                     and not line[opener.end():].strip():
                 fence = None
-        elif opener:
-            fence = opener.group(1)
+        elif opener and not (opener.group(1)[0] == "`" and "`" in line[opener.end():]):
+            fence = opener.group(1)  # a backtick fence's info string holds no backtick
         elif _HEADING.match(line):
             found.append(index)
     return found
@@ -128,16 +128,14 @@ def _tidy_headings(text: str) -> str:
     first = next((i for i, line in enumerate(lines) if line.strip()), None)
     title = first is not None and first in headings and len(_HEADING.match(lines[first]).group(2)) == 1
     if title and any(line.strip() for line in lines[first + 1:]):
-        rest = lines[first + 1:]
-        while rest and not rest[0].strip():
-            rest.pop(0)
-        return _tidy_headings("\n".join(rest))
-    if not headings:
-        return text
-    shift = MIGRATED_TOP_LEVEL - min(len(_HEADING.match(lines[i]).group(2)) for i in headings)
-    if shift <= 0:
-        return text
-    for i in headings:
+        rest = first + 1
+        while not lines[rest].strip():
+            rest += 1
+        lines = lines[rest:]
+        headings = [i - rest for i in headings if i >= rest]
+    levels = [len(_HEADING.match(lines[i]).group(2)) for i in headings]
+    shift = MIGRATED_TOP_LEVEL - min(levels) if levels else 0
+    for i in headings if shift > 0 else ():
         match = _HEADING.match(lines[i])
         level = min(len(match.group(2)) + shift, 6)
         lines[i] = match.group(1) + "#" * level + lines[i][match.end():]

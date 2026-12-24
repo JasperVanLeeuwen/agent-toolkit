@@ -254,6 +254,16 @@ class MigratedHeadings(PlanCase):
             "### Rules\n\nUse pnpm.\n\n#### Detail\n\nMore.\n",
         )
 
+    def test_only_the_title_is_dropped(self):
+        self.assertEqual(
+            self.migrated("# Title\n\n# Setup\n\nRun it.\n\n# Style\n\nBe nice.\n"),
+            "### Setup\n\nRun it.\n\n### Style\n\nBe nice.\n",
+        )
+
+    def test_many_level_one_headings(self):
+        result = self.migrated("# a\n" * 2000 + "x\n")
+        self.assertEqual(result, "### a\n" * 1999 + "x\n")
+
     def test_title_after_leading_blank_lines_is_dropped(self):
         self.assertEqual(self.migrated("\n\n# My app\n\nUse pnpm.\n"), "Use pnpm.\n")
 
@@ -283,6 +293,30 @@ class MigratedHeadings(PlanCase):
             "### Setup\n\n```sh\n# install deps\npnpm i\n```\n\n"
             "~~~~\n## not a heading\n~~~\n# still inside\n~~~~\n\n### After\n",
         )
+
+    def test_fence_closing_rules(self):
+        content = (
+            "## Setup\n\n```\n``` not a close\n~~~\n# inside\n```\n\n## After\n"
+        )
+        self.assertEqual(
+            self.migrated(content),
+            "### Setup\n\n```\n``` not a close\n~~~\n# inside\n```\n\n### After\n",
+        )
+
+    def test_backticks_with_a_backtick_after_them_do_not_open_a_fence(self):
+        self.assertEqual(
+            self.migrated("## A\n\n```npm i``` installs.\n\n``` js`x\n\n## B\n"),
+            "### A\n\n```npm i``` installs.\n\n``` js`x\n\n### B\n",
+        )
+
+    def test_tilde_fence_info_may_hold_backticks(self):
+        self.assertEqual(
+            self.migrated("## A\n\n~~~ `x`\n# inside\n~~~\n"),
+            "### A\n\n~~~ `x`\n# inside\n~~~\n",
+        )
+
+    def test_tab_after_the_hashes(self):
+        self.assertEqual(self.migrated("Intro.\n\n##\tRules\n"), "Intro.\n\n###\tRules\n")
 
     def test_unclosed_fence_runs_to_the_end(self):
         self.assertEqual(
