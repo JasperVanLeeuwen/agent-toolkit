@@ -10,7 +10,7 @@ terminal.
 
 #### Scenario: Reading the record
 - **WHEN** ADR 0005 is read
-- **THEN** it says why the started copy's own source needs no approval
+- **THEN** it says why the started copy's template source needs no approval and its folder does
 
 ### Requirement: README explains approving a source
 The README's Adoption section SHALL say that the official source needs no approval, how to approve

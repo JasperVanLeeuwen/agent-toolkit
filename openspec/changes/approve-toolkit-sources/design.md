@@ -6,23 +6,27 @@
 `upgrade`. `handover()` then runs the launcher of the pinned commit. Nothing between reading the
 manifest and running that code asks whether the user wants this source.
 
+Approving a name is not enough: what git reads for that name must be what the user meant. Today
+`git clone` runs in the consumer repository and tries the source as a folder first, any cache folder
+is trusted, and cloning a local folder copies every commit in it.
+
 ## Goals / Non-Goals
 
-**Goals:** a change to the manifest or the lock cannot make the toolkit fetch from, or run code from,
+**Goals:** a change to files in the repository cannot make the toolkit fetch from, or run code from,
 a source the user did not choose. The normal case needs no new step.
 
 **Non-Goals:**
 - Making it safe to work on a branch nobody trusts. Its tests, its `.agents/ready.json` and a hook
   file kept in the repository (`.githooks/pre-push`) are also its author's code.
-- Choosing between versions of an approved source. A branch can still pin an older release of it.
-  Only commits that the source publishes on a branch or tag can be pinned, because the cache fetches
-  nothing else.
+- Choosing between versions of an approved source. A branch can pin any commit on any branch or tag
+  of it, an old release or a local branch included. Approving a folder covers whatever it later holds.
+- Cleaning caches that were filled before this change.
 
 ## Approaches
 
-1. **Approved sources in the user's git configuration, with the started copy's own source approved
-   from the start (chosen).** No new file, format or command, and `safe.directory` has made the
-   pattern familiar. Costs one git call, and only for a source that is not approved already.
+1. **Approved sources in the user's git configuration, with the started copy's template source
+   approved from the start (chosen).** No new file, format or command, and `safe.directory` has made
+   the pattern familiar. Costs one git call, and only for a source that is not approved already.
 2. **Our own file and an `approve` command.** Easier to find in `--help`, but it adds a command, a
    file location for each system and a format to maintain.
 3. **Allow only the started copy's own source.** The smallest, but forks started from an unchanged
@@ -33,36 +37,65 @@ a source the user did not choose. The normal case needs no new step.
 
 ## Decisions
 
-- **The check sits at the start of `open_toolkit()`**, after the source is made absolute and before
-  any git command. An unapproved source is not even fetched. `check` compares the manifest with the
-  lock before that, and both must name the same source.
-- **Comparison is exact.** URLs are compared as text: `https` and SSH addresses of one repository are
-  two sources. Folders are compared as absolute, resolved paths, ignoring case on Windows. Anything
-  looser is a rule an attacker can look for gaps in.
-- **Only the global git configuration is read** (`git config --global --get-all`). The repository's
-  own configuration is not part of a branch, but there is no reason to let it approve anything.
-- **After a handover the pinned release does not ask again.** `AGENT_TOOLKIT_HANDOVER` holding the
-  commit shows that the started copy already checked. Otherwise a fork whose template still names the
-  original would be refused by its own release.
-- **A source inside the consumer repository is refused even when approved**, unless it is the started
-  copy itself. Its content changes with the branch.
-- **The message is safe to copy.** It shows the approval command with the source in double quotes
-  only when the source holds nothing but letters, digits, spaces and `. _ : / \ @ ~ + -`. Otherwise it
-  shows the source with odd characters escaped, and the command with `<source>`. It tells an agent to
-  ask the person it works for instead of approving by itself.
+**Which sources**
+
+- **The check sits at the start of `open_toolkit()`**, before any git command receives the source.
+  `check` compares the manifest with the lock before that, and both must name the same source.
+- **Comparison is exact.** Addresses are compared as text: `https` and SSH addresses of one
+  repository are two sources. Folders are compared as absolute, resolved paths, ignoring case on
+  Windows. An approved value that is a relative path never matches, or it would mean another folder
+  in every repository; the message prints the absolute path.
+- **Network paths are text too.** A source that starts with two slashes or backslashes is compared
+  without resolving it, because resolving it already contacts the host.
+- **"Inside the repository"** means below the nearest parent folder that holds `.git`, or below the
+  current folder when there is none. It is tested on the path as written, before links are
+  followed, and again on the resolved path. `file://` is refused, so that it is no way around this.
+- **The started copy's folder gets no automatic approval.** It would let a manifest that guesses
+  `../agent-toolkit` pin any branch of the user's clone. Maintainers approve their clone once.
+- **Without a readable template, no source is approved automatically.** Such a copy (`pipx`, `uvx`)
+  asks for approval of the official source as well.
+- **Only the global git configuration is read** (`git config --global --includes --get-all`), with
+  the process environment that `git()` uses. Any git error counts as not approved.
+
+**What is fetched**
+
+- **Clone and fetch run in the cache folder**, whose path is made absolute first, so an address
+  cannot match a folder in the repository. This covers `vendor` too.
+- **A cache inside the repository is refused** with exit code 2, by the same definition of inside.
+- **Local folders are cloned with `--no-local`**, and `open_toolkit()` requires a branch or tag of the
+  cached repository to contain the commit, because existing caches already hold more. A pinned
+  commit that a force-push removed is then refused even when it is still cached.
+
+**After a handover**
+
+- **The pinned release does not ask again**, or a fork whose template still names the original would
+  be refused by its own release. It skips the question only when the running code is itself the
+  snapshot `<cache>/snapshots/<AGENT_TOOLKIT_HANDOVER>`, marker file included. The variable alone
+  proves nothing: it could be left over in someone's shell.
+
+**The message**
+
+- It shows the approval command with the source in double quotes only when the source holds nothing
+  but ASCII letters, digits, spaces and `. _ : / \ @ ~ + -`, and is not a network path, which Git
+  Bash would change. Otherwise it shows the source with other characters escaped, and the command
+  with `<source>`. It tells an agent to ask the person it works for instead of approving by itself.
 - **Exit code 2**, a usage error: the way forward is in the message, so no `--help` pointer.
-- **A module of its own**, `agent_toolkit/approval.py`, because the rule must be easy to review.
+
+**A module of its own**, `agent_toolkit/approval.py`, because the rule must be easy to review.
 
 ## Risks / Trade-offs
 
 - [An agent runs the approval command itself] → The message says not to. The git configuration is
   outside the repository, so agent tools that guard such writes will ask.
-- [A team with a fork is stopped after updating] → The changelog says so first, the message gives the
-  exact command, and a copy whose template names the fork needs no approval.
+- [A team with a fork, or CI with its cache in the checkout, is stopped after updating] → The
+  changelog says so first, and each message says what to do.
 - [Someone approves whatever they are shown] → The message names the source and says that its code
   will run with their permissions.
+- [Someone keeps their home folder in git and runs the toolkit below it, outside any other
+  repository] → The default cache then counts as inside and is refused. Rare; the message names both
+  folders, and `git init` in the project or another cache folder solves it.
 - [Old copies stay open] → The changelog says to replace the copy that is started, the hook's
-  `AGENT_TOOLKIT` included.
+  `AGENT_TOOLKIT` included, and how to empty the cache.
 
 ## Migration Plan
 

@@ -16,27 +16,31 @@ file.
 - **WHEN** `upgrade v2.0.0` runs with an unapproved source
 - **THEN** it exits 2 and the manifest is unchanged
 
-### Requirement: The started copy's own source needs no approval
+### Requirement: The started copy's template source needs no approval
 The toolkit SHALL accept without approval the source that the started copy's own manifest template
-names, and the started copy's own folder.
+names. A copy without a readable template SHALL approve no source by itself.
 
 #### Scenario: Official source
 - **WHEN** a user starts a copy of an official release in a repository that pins the official source
 - **THEN** `check` runs without any approval
 
-#### Scenario: Trying a change from a local copy
-- **WHEN** the manifest names the folder of the toolkit copy that is started
-- **THEN** `install` runs without any approval
+#### Scenario: Copy without a template
+- **WHEN** the started copy has no `templates/consumer/toolkit.json` and nothing is approved
+- **THEN** `check` exits 2 with the refusal message and no traceback
+
+#### Scenario: The started copy's folder
+- **WHEN** the manifest names the folder of the started toolkit copy and that folder is not approved
+- **THEN** it is refused
 
 ### Requirement: Approving a source
-A source SHALL be approved when the user's global git configuration holds it as a value of
-`agent-toolkit.approvedSource`. The value SHALL match exactly: URLs as text, folders as absolute
-paths, ignoring case on Windows. The repository's own git configuration SHALL NOT approve a source.
+A source SHALL be approved when the user's global git configuration, with the files it includes,
+holds it as a value of `agent-toolkit.approvedSource`. The value SHALL match exactly: addresses and
+network paths as text, folders as absolute paths, ignoring case on Windows. The repository's own git
+configuration SHALL NOT approve a source, and an error from git SHALL count as not approved.
 
 #### Scenario: Approved once
-- **WHEN** the user has run `git config --global --add agent-toolkit.approvedSource` with the
-  manifest's source
-- **THEN** `check`, `install` and `upgrade` accept it in every repository
+- **WHEN** the user has approved a source and uses it in two consumer repositories
+- **THEN** `check`, `install` and `upgrade` accept it in both
 
 #### Scenario: Almost the same address
 - **WHEN** `https://example.org/toolkit.git` is approved and the manifest names
@@ -47,18 +51,61 @@ paths, ignoring case on Windows. The repository's own git configuration SHALL NO
 - **WHEN** only the repository's own git configuration holds the source
 - **THEN** it is refused
 
-### Requirement: Sources inside the consumer repository are refused
-A source that is a folder inside the consumer repository SHALL be refused even when it is approved,
-unless it is the started copy itself.
+#### Scenario: Relative path approved
+- **WHEN** the approved value and the manifest's source are both `../toolkit`
+- **THEN** it is refused, and the message holds the folder's absolute path
+
+### Requirement: Sources inside the repository are refused
+A source that is a folder inside the repository SHALL be refused even when it is approved. Inside
+means below the nearest parent of the current folder that holds `.git`, or below the current folder
+when there is none. A `file://` source SHALL be refused with the advice to name the folder.
 
 #### Scenario: Toolkit committed on the branch
 - **WHEN** the manifest names `./tools/toolkit`
 - **THEN** the command exits 2 and says that a source inside the repository cannot be approved
 
+#### Scenario: Consumer in a subfolder
+- **WHEN** the command runs in `app/` of a repository and the manifest names `../tools/toolkit`
+- **THEN** it is refused in the same way
+
+### Requirement: Network paths are not contacted before approval
+A source that starts with two slashes or backslashes SHALL be compared as text, without resolving it.
+
+#### Scenario: Network path on a branch
+- **WHEN** the manifest names a network path that is not approved
+- **THEN** it is refused, and the path was never resolved or opened
+
+### Requirement: An address is never read from a folder
+Git SHALL fetch a source from a folder outside the repository, so that a folder named like the
+address is not used in its place.
+
+#### Scenario: Folder named like an SSH address
+- **WHEN** the approved source is `git@example.org:team/toolkit.git` and the repository holds a git
+  repository in a folder with that name
+- **THEN** none of its content is fetched or run
+
+### Requirement: The cache is never inside the repository
+A cache folder inside the repository, however it was chosen, SHALL be refused with exit code 2 before
+it is read or written.
+
+#### Scenario: Cache committed on the branch
+- **WHEN** `AGENT_TOOLKIT_CACHE` is `.cache` and the branch holds a prepared `.cache` folder
+- **THEN** `check` and `install` exit 2 and none of its code runs
+
+### Requirement: Only published commits are used
+`check`, `install` and `upgrade` SHALL refuse a commit that no branch or tag of the source contains,
+with exit code 3, even when the cache holds it.
+
+#### Scenario: Pull request fetched into a local clone
+- **WHEN** the approved source is a local clone and the lock names a commit that only
+  `refs/remotes/pr/1` of that clone contains
+- **THEN** `check` exits 3 and the commit's code does not run
+
 ### Requirement: The refusal says how to go on
 The refusal SHALL name the source, say that its code would run with the user's permissions, give the
-command that approves it, and tell an agent to ask the person it works for. A source with characters
-that a shell or terminal could act on SHALL be shown escaped and left out of the command.
+command that approves it, and tell an agent to ask the person it works for. A network path, or a
+source with characters other than ASCII letters, digits, spaces and `. _ : / \ @ ~ + -`, SHALL be left
+out of the command, with its other characters shown escaped.
 
 #### Scenario: Ordinary address
 - **WHEN** `https://example.org/fork.git` is refused
@@ -70,8 +117,14 @@ that a shell or terminal could act on SHALL be shown escaped and left out of the
 - **THEN** the message holds the command with `<source>` in place of the address
 
 ### Requirement: A pinned release does not ask again
-A release that was started by a handover SHALL accept the source that the started copy accepted.
+A release that was started by a handover SHALL accept the source that the started copy accepted. It
+SHALL do so only when the running code is the cached snapshot that the handover names.
 
 #### Scenario: Fork with the original template
 - **WHEN** the user approved a fork whose own template still names the original source
 - **THEN** `check` hands over to the fork's release and that release completes
+
+#### Scenario: Leftover variable
+- **WHEN** an ordinary toolkit copy runs with `AGENT_TOOLKIT_HANDOVER` set to the lock's commit and
+  the source is not approved
+- **THEN** it is refused
