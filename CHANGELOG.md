@@ -25,6 +25,17 @@ for consumer repos. Versions follow semantic versioning; consumer repos pin a ta
   `.claude/settings.json`. A machine that already registered `superpowers-dev` at the tag keeps
   that registration: run `claude plugin marketplace remove superpowers-dev` (this uninstalls its
   plugins) and register it again at the commit, as `adapters/claude/README.md` shows.
+- Docs for repositories already on the toolkit. The guide's opening sends them to `upgrade`. The
+  README's Upgrading section lists what an upgrade leaves to you: new fragments, skills and
+  roles, the hook, Claude snippets, and notes that should point at `.agents/toolkit.lock.json`.
+  The guide's hook section covers worktrees without the hook, restarting after `setx`, trusting
+  the manifest, lock and hook folder of a branch someone else wrote, and LF.
+- `git`: worktrees go outside the repository unless its Conventions name another place, such as
+  a git-ignored folder a tool creates. `decisions-and-changelog`: `install` creates neither
+  `CHANGELOG.md` nor `docs/adr/`; the first change that needs one creates it. The `AGENTS.md`
+  template says to point at the lock instead of listing generated files.
+  Migration: none; `upgrade` brings the new `git` and `decisions-and-changelog` lines. A
+  repository that already overrides the worktree place in Conventions keeps that override.
 
 ### Security
 

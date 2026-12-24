@@ -27,6 +27,7 @@ Last updated: 2026-12-23.
 | `reject-option-like-sources` | A `source` starting with `-` is refused (manifest and git layer); `--` before the source in `clone` and `fetch` |
 | `pin-superpowers-by-commit` | The settings snippet pins Superpowers to the commit of `v7.1.0`; `generate` requires a full SHA for recommended plugins; the Claude notes state Claude Code v2.1.324 or later |
 | `add-recommended-only-snippet` | Generated `adapters/claude/settings-recommended.json` (recommended plugins only) for repositories that install the toolkit; the notes say which snippet to paste |
+| `clarify-upgrade-and-hook-docs` | Upgraders sent to `upgrade`, with what an upgrade leaves to do; hook caveats (worktrees, `setx` restart, trust, LF); notes point at the lock; worktree place in Conventions; changelog and ADR folder created on first need |
 
 ## Releases
 

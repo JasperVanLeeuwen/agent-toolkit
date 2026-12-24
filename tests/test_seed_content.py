@@ -133,6 +133,31 @@ class DecisionsAndChangelogModule(unittest.TestCase):
                 self.assertRegex(text, pattern)
 
 
+class CreatedOnFirstNeed(unittest.TestCase):
+    def test_changelog_and_adr_folder(self):
+        text = flat("instructions/decisions-and-changelog.md")
+        self.assertRegex(text, r"(?i)`install` creates neither `CHANGELOG\.md` nor `docs/adr/`")
+        self.assertRegex(text, r"(?i)the first change that needs (one|it) creates it")
+
+
+class WorktreePlace(unittest.TestCase):
+    def test_conventions_may_name_another_place(self):
+        text = flat("instructions/git.md")
+        self.assertRegex(text, r"(?i)outside the repository folder \(for example `[^`]+`\)")
+        self.assertRegex(text, r"(?i)If this repository's Conventions name another place[^.]*, use that\.")
+        self.assertRegex(text, r"(?i)git-ignored")
+
+
+class TemplateNotes(unittest.TestCase):
+    def test_points_at_the_lock(self):
+        text = flat("templates/consumer/AGENTS.md")
+        self.assertIn("`.agents/toolkit.lock.json`", text)
+        self.assertRegex(text, r"(?i)do not list (the )?(files the toolkit generates|generated files)")
+
+    def test_hook_header_says_keep_lf(self):
+        self.assertIn("text eol=lf", read("templates/consumer/hooks/pre-push"))
+
+
 class SuperpowersModule(unittest.TestCase):
     def setUp(self):
         self.text = " ".join(read("instructions/superpowers.md").split())  # line breaks do not matter
