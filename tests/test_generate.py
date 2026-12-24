@@ -224,6 +224,52 @@ class RecommendedPlugins(GenerateCase):
         self.assertEqual(self.read(root, ".claude-plugin/plugin.json"), EXPECTED_PLUGIN)
 
 
+class RecommendedOnlySnippet(GenerateCase):
+    PATH = "adapters/claude/settings-recommended.json"
+
+    def test_holds_only_the_recommended_plugins(self):
+        root = self.toolkit(PYPROJECT + recommended())
+        code, out, err = self.generate(root)
+        self.assertEqual(code, 0, out + err)
+        self.assertEqual(self.read(root, self.PATH), (
+            "{\n"
+            '  "extraKnownMarketplaces": {\n'
+            '    "superpowers-dev": {\n'
+            '      "source": {\n'
+            '        "source": "github",\n'
+            '        "repo": "obra/superpowers",\n'
+            f'        "ref": "{SHA_A}"\n'
+            "      }\n"
+            "    }\n"
+            "  },\n"
+            '  "enabledPlugins": {\n'
+            '    "superpowers@superpowers-dev": true\n'
+            "  }\n"
+            "}\n"))
+
+    def test_same_order_as_the_full_snippet(self):
+        pyproject = PYPROJECT + recommended("zeta", "zeta-market", "z/z", SHA_B) + recommended("alpha", "alpha-market", "a/a", SHA_C)
+        root = self.toolkit(pyproject)
+        self.assertEqual(self.generate(root)[0], 0)
+        snippet = json.loads(self.read(root, self.PATH))
+        self.assertEqual(list(snippet["extraKnownMarketplaces"]), ["zeta-market", "alpha-market"])
+        self.assertEqual(list(snippet["enabledPlugins"]), ["zeta@zeta-market", "alpha@alpha-market"])
+
+    def test_not_written_without_recommended_plugins(self):
+        for pyproject in (PYPROJECT, PYPROJECT + "recommended-plugins = []\n"):
+            with self.subTest(pyproject=pyproject[-30:]):
+                root = self.toolkit(pyproject)
+                self.assertEqual(self.generate(root)[0], 0)
+                self.assertFalse((root / self.PATH).exists())
+
+    def test_second_run_changes_nothing(self):
+        root = self.toolkit(PYPROJECT + recommended())
+        self.generate(root)
+        code, out, _ = self.generate(root)
+        self.assertEqual(code, 0)
+        self.assertIn("nothing to change", out)
+
+
 class Refusals(GenerateCase):
     def assert_refused(self, pyproject, *fragments):
         root = self.toolkit(pyproject)

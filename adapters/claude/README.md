@@ -78,8 +78,15 @@ claude plugin marketplace add JasperVanLeeuwen/agent-toolkit#v0.1.0
 claude plugin install team-workflow@agent-toolkit
 ```
 
-For everyone in one repository, paste `adapters/claude/settings.json` (generated, pinned to the
-tag of the toolkit version it ships in) into that repository's `.claude/settings.json`. It
+**Which snippet to paste.** A repository that installs the toolkit (target `claude`) pastes
+`adapters/claude/settings-recommended.json` into its `.claude/settings.json`: it holds only the
+recommended plugins (Superpowers). `settings.json` also enables the toolkit's own plugin, which
+would load every installed skill twice. Paste `settings.json` only in a repository that uses the
+plugin instead of installing.
+
+For everyone in a repository that uses the plugin, paste `adapters/claude/settings.json`
+(generated, pinned to the tag of the toolkit version it ships in) into that repository's
+`.claude/settings.json`. It
 reads as below, with that release's tag in place of `v0.1.0`. The `superpowers-dev` entries are
 new after v0.1.0; the v0.1.0 snippet has only the toolkit's own entries.
 
@@ -121,8 +128,9 @@ someone changes it. To upgrade, change `ref` to the new tag.
 - The repository root is the plugin root (`"source": "./"` in `.claude-plugin/marketplace.json`).
   Skills come from the default `skills/` scan; `.claude-plugin/plugin.json` lists each role brief
   under `agents`, because that field takes `.md` files, not folders.
-- `generate` writes `.claude-plugin/marketplace.json`, `.claude-plugin/plugin.json` and
-  `adapters/claude/settings.json` from `skills/`, `roles/` and `pyproject.toml`
+- `generate` writes `.claude-plugin/marketplace.json`, `.claude-plugin/plugin.json`,
+  `adapters/claude/settings.json` and, when there are recommended plugins,
+  `adapters/claude/settings-recommended.json` from `skills/`, `roles/` and `pyproject.toml`
   (`[project]` and `[tool.agent-toolkit.claude]`). `validate` fails when they are stale.
 - Claude loads `hooks/`, `commands/`, `agents/`, `output-styles/`, `bin/`, `monitors/`,
   `.mcp.json` and `.lsp.json` from a plugin root, so `validate` forbids them at this repository's
