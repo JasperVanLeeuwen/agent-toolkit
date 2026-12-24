@@ -12,6 +12,7 @@ that is ready to merge into main.
 - New skill `bigfoot`: a playbook (`SKILL.md` only, no script) for one piece of work. It asks one
   round of questions, then plans, builds, checks, reviews, fixes and archives without asking again,
   and ends with a summary that lists every decision it made.
+- `instructions/superpowers.md` says that a bigfoot run archives before it shows the owner.
 - `instructions/workflow.md` gets one rule: asking for bigfoot by name and answering its questions
   approves the plan, the open choices and the archive on the branch. It never approves the merge.
 - What still stops the work stays: pushing, publishing, deleting, new dependencies and found secrets.
@@ -35,7 +36,7 @@ once, and a technical lock on who can start it (see design.md).
 ## Impact
 
 - New: `skills/bigfoot/SKILL.md`, `tests/test_bigfoot.py`.
-- Changed: `instructions/workflow.md`, `templates/consumer/toolkit.json`, `README.md`,
+- Changed: `instructions/workflow.md`, `instructions/superpowers.md`, `templates/consumer/toolkit.json`, `README.md`,
   `docs/using-the-toolkit.md`, `docs/migrating.md`, `docs/roadmap.md`, `CHANGELOG.md`, and tests.
 - `agent_toolkit/` and the architecture diagrams do not change: no module, container or relationship
   is added.

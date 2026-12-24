@@ -85,8 +85,11 @@ the reports page". With the `bigfoot` skill installed, the steps above change li
 
 These still wait for you: a push, a publish, a delete git cannot undo, and a new dependency you did
 not approve. The agent finishes what it can and reports the rest. A real secret in the repository ends
-the run at once. Your tool's own permission prompts still appear, so settle those before you walk
-away.
+the run at once. If you name an issue or a file that describes the work, it always waits for your reply.
+
+Your tool's own permission prompts still appear. To walk away, allow only the commands the run needs,
+such as your tests and local git commands, and keep a prompt on pushes and deletes. Don't turn the prompts
+off: they are the only real lock on an agent that nobody is watching.
 
 An agent should start bigfoot only when you ask for it by name. That is an instruction, not a technical
 lock.

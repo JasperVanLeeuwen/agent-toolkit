@@ -53,6 +53,7 @@ class Walkthrough(unittest.TestCase):
         self.assertIn("bigfoot: add CSV export to the reports page", part)
         for pattern in (r"(?i)one round of questions", r"(?i)push", r"(?i)new dependency", r"(?i)secret",
                         r"(?i)never merges", r"(?i)each decision", r"(?i)permission prompts",
+                        r"(?i)allow only the commands the run needs", r"(?i)don't turn the prompts off",
                         r"(?i)an instruction, not a technical lock"):
             with self.subTest(pattern=pattern):
                 self.assertRegex(part, pattern)
