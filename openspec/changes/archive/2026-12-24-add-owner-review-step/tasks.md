@@ -15,5 +15,5 @@
 ## 3. Evidence and review
 
 - [x] 3.1 `python -m unittest`, `python agent-toolkit.py validate --strict`, `openspec validate add-owner-review-step --strict`.
-- [ ] 3.2 Review with `roles/reviewer.md`; fix the findings.
-- [ ] 3.3 Show the owner the findings, the fixes and the evidence; archive and merge when they approve.
+- [x] 3.2 Review with `roles/reviewer.md`; fix the findings.
+- [x] 3.3 Show the owner the findings, the fixes and the evidence; archive and merge when they approve.
