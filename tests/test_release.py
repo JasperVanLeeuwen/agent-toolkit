@@ -77,7 +77,10 @@ class Readme(unittest.TestCase):
         for pattern in (r"(?i)once per repository", r"(?i)once per clone", r"(?i)approve the plan",
                         r"(?i)new dependency, a push, a delete or a publish", r"(?i)owner review",
                         r"(?i)also the request to merge", r"merge when the review passes",
-                        r"(?i)`check` fails on a push", r"`upgrade <ref>`"):
+                        r"(?i)`check` fails on a push", r"`upgrade <ref>`", r"(?i)ask for an outcome",
+                        r"(?i)answer its questions", r"(?i)before any code", r"(?i)otherwise run `check` before merging",
+                        r"(?i)read the changelog's migration notes", r"(?i)commit it as one change",
+                        r"settings-recommended\.json"):
             with self.subTest(pattern=pattern):
                 self.assertRegex(text, pattern)
 
@@ -87,7 +90,7 @@ class Readme(unittest.TestCase):
         self.assertIn("Owner review", rows)
         self.assertEqual(rows.index("Owner review"), rows.index("Review") + 1)
         self.assertEqual(rows.index("Merge"), rows.index("Owner review") + 1)
-        row = next(line for line in self.sections["Workflow"].splitlines() if line.startswith("| Owner review"))
+        row = next(line for line in self.sections["Workflow"].splitlines() if line.startswith("| Owner review |"))
         self.assertIn("`workflow`", row)
 
     def test_workflow_gives_the_working_steps(self):
