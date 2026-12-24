@@ -86,7 +86,7 @@ class Fetching(TreeCase):
         def record(argv, *args, **kwargs):
             calls.append(list(map(str, argv)))
             return real(argv, *args, **kwargs)
-        source = str(self.repo.path)
+        source = str(self.repo.path.resolve())  # as absolute_source() passes it (macOS /private/var)
         with mock.patch("agent_toolkit.source.subprocess.run", side_effect=record):
             self.open("main")  # clones
             self.open("main")  # fetches the branch

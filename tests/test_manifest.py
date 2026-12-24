@@ -53,7 +53,7 @@ class Manifest(ManifestCase):
                 self.refuses(dict(BASE, **{key: ""}), f'"{key}"')
 
     def test_source_that_looks_like_an_option(self):
-        for source in ("--upload-pack=touch x://host/repo", "-oProxyCommand=x@host:repo", "-"):
+        for source in ("--upload-pack=touch x://host/repo", "-oProxyCommand=x@host:repo", "-", " --upload-pack=x://h/r"):
             with self.subTest(source=source):
                 self.refuses(dict(BASE, source=source), r'"source" must not start with "-"')
 

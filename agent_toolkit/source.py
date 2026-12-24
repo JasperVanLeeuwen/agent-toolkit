@@ -100,7 +100,7 @@ def absolute_source(source: str, consumer_root: Path) -> str:
 
 def _bare_repo(cache: Path, source: str) -> tuple[Path, bool]:
     """The bare repo for `source`, cloning it first if needed. Returns (path, freshly cloned)."""
-    if source.startswith("-"):  # every fetch passes here; the lock's source is checked too
+    if source.lstrip().startswith("-"):  # every fetch passes here: manifest, vendor.json and --source
         raise UsageError(f'toolkit source "{source}" must not start with "-": git would read it as an option')
     bare = cache / "repos" / (hashlib.sha256(source.encode("utf-8")).hexdigest()[:16] + ".git")
     if (bare / "HEAD").is_file():

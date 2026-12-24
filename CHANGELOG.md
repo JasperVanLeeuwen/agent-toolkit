@@ -7,10 +7,11 @@ for consumer repos. Versions follow semantic versioning; consumer repos pin a ta
 
 ### Security
 
-- A `source` that starts with `-` is refused, in the manifest and before any git call, and `git
-  clone` and `git fetch` get `--` before the source. A tracked manifest or lock with a source
-  such as `--upload-pack=<cmd>://x` could otherwise have reached git as an option. No
-  migration: no valid git URL or path starts with `-`.
+- A `source` that starts with `-` is refused, in the manifest and before any git call (which
+  also covers `vendor.json` and `vendor --source`), and `git clone` and `git fetch` get `--`
+  before the source. A tracked manifest with a source such as `--upload-pack=<cmd>://x` could
+  otherwise have reached git as an option. Migration: only for a local toolkit folder whose name
+  starts with `-`; write it as `./-name`.
 
 ## v0.4.0 - 2026-12-23
 
