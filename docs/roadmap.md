@@ -42,6 +42,7 @@ Last updated: 2026-12-24.
 | `v0.3.0` | 2026-12-23 | Consumer CI template removed; pilot prompt pinned to `v0.3.0` |
 | `v0.4.0` | 2026-12-23 | C4 architecture model; safety rules in `core`; `dependencies` and `decisions-and-changelog` fragments; `plan-reviewer` and `security-reviewer` roles; pre-push hook template; git calls ignore inherited repository variables; repository renamed to `agent-toolkit` |
 | `v0.5.0` | 2026-12-24 | Option-like toolkit sources refused; Superpowers pinned by commit (Claude Code v2.1.324 or later); recommended-only settings snippet; docs for upgrades, the pre-push hook and worktree place; README Workflow section |
+| `v0.5.1` | 2026-12-24 | Owner review after the code review (`workflow`, `superpowers`, README, this repository's `AGENTS.md`); README Workflow section says what the owner does; consumer walkthrough (`docs/using-the-toolkit.md`); docs pass |
 
 ## Still to do
 

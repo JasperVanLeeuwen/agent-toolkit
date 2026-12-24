@@ -65,16 +65,16 @@ instead.
    copy only runs the commands; `install` fetches the pinned ref into its own cache.
 
    ```sh
-   git clone --quiet --depth 1 --branch v0.5.0 https://github.com/JasperVanLeeuwen/agent-toolkit.git ~/agent-toolkit-v0.5.0
+   git clone --quiet --depth 1 --branch v0.5.1 https://github.com/JasperVanLeeuwen/agent-toolkit.git ~/agent-toolkit-v0.5.1
    ```
 
-   The examples below write `python ~/agent-toolkit-v0.5.0/agent-toolkit.py`. On Windows,
+   The examples below write `python ~/agent-toolkit-v0.5.1/agent-toolkit.py`. On Windows,
    `py` works in place of `python`. In Windows PowerShell, write `$HOME` instead of `~`.
 
 2. **Write the manifest**, in the root of your repository:
 
    ```sh
-   python ~/agent-toolkit-v0.5.0/agent-toolkit.py init
+   python ~/agent-toolkit-v0.5.1/agent-toolkit.py init
    ```
 
    This writes `.agents/toolkit.json`. It pins the release you ran it from and selects all the
@@ -85,8 +85,8 @@ instead.
 3. **Install**, after a preview:
 
    ```sh
-   python ~/agent-toolkit-v0.5.0/agent-toolkit.py install --dry-run
-   python ~/agent-toolkit-v0.5.0/agent-toolkit.py install
+   python ~/agent-toolkit-v0.5.1/agent-toolkit.py install --dry-run
+   python ~/agent-toolkit-v0.5.1/agent-toolkit.py install
    ```
 
    - **Your `AGENTS.md` and `CLAUDE.md`.** `install` creates `AGENTS.md` from the template, or
@@ -104,7 +104,7 @@ instead.
    repository sets up:
 
    ```sh
-   python ~/agent-toolkit-v0.5.0/agent-toolkit.py check
+   python ~/agent-toolkit-v0.5.1/agent-toolkit.py check
    ```
 
    To make it automatic, install the toolkit's pre-push hook, which refuses a push when `check`
@@ -113,7 +113,7 @@ instead.
 
    ```sh
    mkdir -p .githooks
-   cp ~/agent-toolkit-v0.5.0/templates/consumer/hooks/pre-push .githooks/pre-push
+   cp ~/agent-toolkit-v0.5.1/templates/consumer/hooks/pre-push .githooks/pre-push
    echo '.githooks/* text eol=lf' >> .gitattributes
    git add .gitattributes .githooks/pre-push && git update-index --chmod=+x .githooks/pre-push
    ```
@@ -121,9 +121,9 @@ instead.
    Then each person, once per clone, runs `git config core.hooksPath .githooks` and sets
    `AGENT_TOOLKIT` permanently to the path of their `agent-toolkit.py`. Set it where every git
    client sees it, not only in one shell: in the shell profile (`export
-   AGENT_TOOLKIT="$HOME/agent-toolkit-v0.5.0/agent-toolkit.py"`), or on Windows in the user
+   AGENT_TOOLKIT="$HOME/agent-toolkit-v0.5.1/agent-toolkit.py"`), or on Windows in the user
    environment (in PowerShell:
-   `setx AGENT_TOOLKIT "$env:USERPROFILE\agent-toolkit-v0.5.0\agent-toolkit.py"`).
+   `setx AGENT_TOOLKIT "$env:USERPROFILE\agent-toolkit-v0.5.1\agent-toolkit.py"`).
    The hook uses the first Python 3.11+ among `python3`, `python` and `py`; set
    `AGENT_TOOLKIT_PYTHON` to use another one.
 
@@ -134,12 +134,12 @@ instead.
 agents as the `team-workflow` plugin, without `install`:
 
 ```
-/plugin marketplace add JasperVanLeeuwen/agent-toolkit#v0.5.0
+/plugin marketplace add JasperVanLeeuwen/agent-toolkit#v0.5.1
 /plugin install team-workflow@agent-toolkit
 ```
 
 On Claude Code 2.1.275 or later, one line does both:
-`/plugin install team-workflow --marketplace JasperVanLeeuwen/agent-toolkit#v0.5.0`.
+`/plugin install team-workflow --marketplace JasperVanLeeuwen/agent-toolkit#v0.5.1`.
 
 To offer the plugin to everyone who opens a repository that does not install the toolkit, merge
 `adapters/claude/settings.json` into its `.claude/settings.json`. A repository that installs the
@@ -151,9 +151,9 @@ instructions and `check` cannot see it, so `install` stays the supported route. 
 ## Upgrading
 
 ```sh
-git clone --quiet --depth 1 --branch v0.5.0 https://github.com/JasperVanLeeuwen/agent-toolkit.git ~/agent-toolkit-v0.5.0
-python ~/agent-toolkit-v0.5.0/agent-toolkit.py upgrade v0.5.0 --dry-run
-python ~/agent-toolkit-v0.5.0/agent-toolkit.py upgrade v0.5.0
+git clone --quiet --depth 1 --branch v0.5.1 https://github.com/JasperVanLeeuwen/agent-toolkit.git ~/agent-toolkit-v0.5.1
+python ~/agent-toolkit-v0.5.1/agent-toolkit.py upgrade v0.5.1 --dry-run
+python ~/agent-toolkit-v0.5.1/agent-toolkit.py upgrade v0.5.1
 ```
 
 `upgrade <ref>` sets `ref` in the manifest and reinstalls from it, in one step:
