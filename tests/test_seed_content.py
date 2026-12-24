@@ -285,8 +285,11 @@ class ConsumerTemplate(unittest.TestCase):
 
 class VendoredC4(unittest.TestCase):
     def test_provenance(self):
-        entries = json.loads(read("vendor/vendor.json"))["vendored"]
-        self.assertEqual([e for e in entries if e["name"] == "c4-architecture"], [{
+        entries = [e for e in json.loads(read("vendor/vendor.json"))["vendored"] if e["name"] == "c4-architecture"]
+        folder = REPO_ROOT / "skills" / "c4-architecture"
+        on_disk = sorted(p.relative_to(folder).as_posix() for p in folder.rglob("*") if p.is_file())
+        self.assertEqual(sorted(entries[0].pop("files")), on_disk)  # validate checks the hashes
+        self.assertEqual(entries, [{
             "name": "c4-architecture",
             "path": "skills/c4-architecture",
             "source": "https://github.com/softaworks/agent-toolkit",

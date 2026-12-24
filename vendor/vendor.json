@@ -7,7 +7,15 @@
       "subpath": "skills/c4-architecture",
       "commit": "3027f20f3181758385a1bb8c022d4041dfb4de84",
       "license": "MIT",
-      "localChanges": []
+      "localChanges": [],
+      "files": {
+        "LICENSE": "sha256:4b4447da5344f8b2d3a8a19ba8366d1ac7a24d9ab4690bd04576dc772ddf8321",
+        "README.md": "sha256:e3fcab85719e96c9acf9eba3e5bdce6894b68b735ff1d64a6aa884d557539ee8",
+        "SKILL.md": "sha256:e27b4bac48f6da02183013f5ae8e35573774d96a3c5bf1ca24870a045135d1a6",
+        "references/advanced-patterns.md": "sha256:d7cfb170acbb2b8ff31b36d67715ca8d0ef8123e4da9dde18c04c9f618acb650",
+        "references/c4-syntax.md": "sha256:8c9d1f3af34b4af66b395a7b731dbdeba912b08e5535c7cc471f7048b160b96c",
+        "references/common-mistakes.md": "sha256:608b39dd6ece1c2d4367fb06f3bd7d190332291e279391bfedb82f4749ced414"
+      }
     }
   ]
 }

@@ -36,6 +36,7 @@ Last updated: 2026-12-24.
 | `dogfood-toolkit` | This repository installs its own toolkit (`v0.5.1`): manifest pinned to a release tag (checked by a test), `check` in the evidence step, `AGENTS.md` without copies of the managed rules, an upgrade step after each release, the `team-workflow` plugin turned off in `.claude/settings.json` |
 | `drop-redundant-usage-hint` | The `CLAUDE.md` refusal in `install` is printed without the redundant pointer to `--help`; a usage error can now say it needs none |
 | `tidy-migrated-headings` | `--migrate-claude-md` drops the old file's title and moves its headings below `## Migrated from CLAUDE.md`, leaving fenced code alone |
+| `detect-vendored-edits` | `vendor.json` records a hash per vendored file; `validate` reports edited, added and removed files; `vendor record` records a change listed in `localChanges` |
 
 ## Releases
 
@@ -57,9 +58,6 @@ Nothing is planned. The known gaps below are the candidates for the next changes
 - **Never tested on macOS**, and not on Python 3.11 under Windows. Releases are tested on Windows
   (3.13 and 3.14) and on Linux in Docker (3.11 and 3.14); each changelog entry's `Tested:` line
   says so.
-- **Edits to vendored files are not detected** unless `localChanges` records them.
-  `vendor update` to the recorded commit shows such edits and undoes them; `validate` cannot see
-  them. Possible fix: store a hash per vendored file.
 - **Cursor is unverified.** Its docs URLs redirected to another domain on 2026-12-23; see
   `adapters/cursor/README.md`.
 - **Gemini CLI may be gone.** Its docs say it was replaced by Antigravity CLI; see

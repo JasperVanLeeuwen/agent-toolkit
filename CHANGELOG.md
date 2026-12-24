@@ -17,6 +17,11 @@ for consumer repos. Versions follow semantic versioning; consumer repos pin a ta
 - `install --migrate-claude-md` drops the old `CLAUDE.md`'s title (a level-1 heading on its first
   line) and moves its other headings down, so the highest is `###` under
   `## Migrated from CLAUDE.md`. Lines in fenced code blocks are left alone. Migration: none.
+- `vendor/vendor.json` records a SHA-256 for every vendored file (`files`), written by `vendor add`
+  and `vendor update`. `validate` requires it and reports each vendored file that was changed, added
+  or removed since. The new `vendor record <name>` records the files after a change listed in
+  `localChanges`, and refuses until that list has changed since the last record. Only the toolkit
+  repository is affected; consumers: nothing to do.
 
 ## v0.5.1 - 2026-12-24
 

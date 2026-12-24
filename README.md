@@ -304,9 +304,15 @@ To move to a newer upstream commit:
 python agent-toolkit.py vendor update <name> --commit <sha-or-tag>
 ```
 
-Don't edit vendored files in place. If a local change is unavoidable, record it in that entry's
-`localChanges` in `vendor/vendor.json`. `vendor update` then refuses to overwrite it unless you
-pass `--force`. `validate` checks every vendored entry's fields and license file.
+Don't edit vendored files in place. `vendor/vendor.json` records a hash of every vendored file,
+and `validate` reports any file that was changed, added or removed since. If a local change is
+unavoidable, list it in that entry's `localChanges` and run
+`python agent-toolkit.py vendor record <name>` to record the files as they now are. `record` refuses
+until `localChanges` has changed since the last record, but it cannot tell whether the listing
+covers the edit: a reviewer checks that in the `vendor.json` diff. `vendor update` refuses to
+overwrite listed changes unless you pass `--force`. `validate` also checks every vendored entry's
+fields and license file. Every file in a vendored folder counts, untracked ones too, so remove
+stray files such as `.DS_Store` before you run `validate`.
 
 ## Adding an adapter
 
