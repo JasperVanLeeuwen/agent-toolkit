@@ -180,6 +180,51 @@ migration notes. An upgrade changes only `ref`, so some steps stay with you:
 Then commit the manifest, lock and generated files as one change, so the review
 shows exactly what the upgrade does.
 
+## Workflow
+
+**How a change reaches a consumer.**
+
+1. **Made here.** Every change to shared content or tooling is an OpenSpec change in a worktree of
+   this repository, reviewed and merged to `main` (see `AGENTS.md`).
+2. **Released.** A release tags `main` as `v<version>`, after the tests and `validate --strict`
+   pass, and the changelog says what changed and what consumers must do.
+3. **Taken by each consumer when it chooses**, with `upgrade <ref>`, as one reviewed commit
+   (see [Upgrading](#upgrading)). Nothing reaches a consumer before that.
+4. **Kept honest by `check`**, which the consumer runs before every merge, by hand or with the
+   pre-push hook. It catches generated content that differs from the pinned release, such as a
+   hand-edited file, a changed managed block or a stale lock (see [Adoption](#adoption), step 5).
+
+**What the installed instructions ask an agent to do.** With the template's selection, work in a
+consumer repository goes through these steps. The last column names the instruction
+fragment (`instructions/`) or role brief (`roles/`) that describes the step. The consumer's own
+`AGENTS.md` can make any step more specific.
+
+| Step | What happens | Described in |
+| --- | --- | --- |
+| Plan | For anything beyond a small, obvious fix, write down what will change and why, and agree on it with the person who owns the decision. With OpenSpec, the plan is a change and its `tasks.md`. Have a large or risky plan reviewed first. | `workflow`, `openspec`, `plan-reviewer` |
+| Branch | Its own branch, in a git worktree outside the repository folder; never the main branch. | `git` |
+| Build | A failing test first, then the code. Small commits. Ask before adding a dependency. Update the architecture diagrams when the structure changes. | `testing`, `git`, `dependencies`, `architecture-docs` |
+| Record | A changelog line under `## Unreleased` for a user-visible change; an ADR for a lasting decision. | `decisions-and-changelog` |
+| Show the evidence | Run the tests and checks and show their output before saying the work is done. | `core`, `testing` |
+| Review | A review before merging or archiving. A security review as well when the change touches authentication, secrets, permissions or untrusted input, or adds shell calls or dependencies. | `workflow`, `reviewer`, `security-reviewer` |
+| Merge | Only after review, when the owner of the branch asks. With Superpowers and OpenSpec, archive the change on the branch first. | `git`, `workflow`, `superpowers` |
+
+Where the Superpowers skills are available, the `superpowers` fragment names a skill for most
+steps; without them, the steps hold as written.
+
+**When something needs to change.**
+
+- **A generated file or the managed block is wrong, or misses a rule every repository needs.**
+  Fix it in the toolkit, as a change here, release, and upgrade. Never edit the copy: `check`
+  fails on it, and `install` refuses to update a hand-edited file until you discard the edit or
+  run `install --adopt <name>`, which overwrites it. A hand edit inside the managed block is
+  simply replaced.
+- **A rule only one repository needs** goes in that repository's `AGENTS.md`, outside the managed
+  block. Where it is more specific than a toolkit rule, agents follow it.
+- **A fragment (other than `core`, which is always installed), skill, role or MCP server a
+  repository doesn't want** comes out of its manifest. The next `install` removes the generated
+  copy, unless the copy was edited by hand: then it stops and says so.
+
 ## Adding a skill
 
 1. Work in a git worktree of this repository, plan the change with OpenSpec, and write tests

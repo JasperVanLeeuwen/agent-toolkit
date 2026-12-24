@@ -36,6 +36,9 @@ for consumer repos. Versions follow semantic versioning; consumer repos pin a ta
   template says to point at the lock instead of listing generated files.
   Migration: none; `upgrade` brings the new `git` and `decisions-and-changelog` lines. A
   repository that already overrides the worktree place in Conventions keeps that override.
+- README: a Workflow section after Upgrading. It shows how a change reaches consumers (made here,
+  released as a tag, taken with `upgrade`, guarded by `check`), the working steps the installed
+  fragments and role briefs set out, and where fixes go. Migration: none.
 
 ### Security
 
