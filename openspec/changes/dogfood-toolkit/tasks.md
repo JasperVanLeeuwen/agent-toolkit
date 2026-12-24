@@ -24,29 +24,33 @@
 
 ## 3. AGENTS.md above the managed block
 
-- [ ] 3.1 Rewrite the opening: distributed content reaches this file only through the managed
+- [x] 3.1 Rewrite the opening: distributed content reaches this file only through the managed
   block that `install` writes; never copy it in by hand.
-- [ ] 3.2 Trim "How to work" following the table in design.md. For each line removed, find the
+- [x] 3.2 Trim "How to work" following the table in design.md. For each line removed, find the
   installed block line that covers it and list the pairs in the review request. Keep
   `docs/architecture/` in "How to work". Verify `tests/test_architecture.py` passes.
-- [ ] 3.3 "Show the evidence" names `python -m unittest`, `python agent-toolkit.py validate` and
+- [x] 3.3 "Show the evidence" names `python -m unittest`, `python agent-toolkit.py validate` and
   `python agent-toolkit.py check`. "Releases" ends with: after the tag is pushed, the next change
   runs `upgrade v<version>` here, commits the manifest, lock and generated files, and shows `check`
   passing.
-- [ ] 3.4 Add the `team-workflow` note (turn the plugin off in this repository, or skills and
+- [x] 3.4 Add the `team-workflow` note (turn the plugin off in this repository, or skills and
   role agents load twice), and list `.agents/toolkit.json` and `.agents/toolkit.lock.json` in the
   layout. Then run `python agent-toolkit.py install` again. Verify `check` still passes, because
   edits outside the block do not count as drift.
+- [x] 3.5 Found while running the suite: `tests/test_seed_content.py`'s
+  `test_this_repository_has_the_owner_review` wants the hand-written "**Review before merge.**"
+  step that 3.2 removes. Make it find the owner review in the managed block's `workflow` text
+  instead, and fail on a hand-kept copy. Verify it passes.
 
 ## 4. Changelog and roadmap
 
-- [ ] 4.1 Add `## Unreleased` to `CHANGELOG.md`, with a line saying this repository now installs
+- [x] 4.1 Add `## Unreleased` to `CHANGELOG.md`, with a line saying this repository now installs
   the toolkit (consumers: nothing to do). Add the change to the Done table in `docs/roadmap.md`
   and update its date. Verify `tests/test_release.py` passes.
 
 ## 5. Evidence
 
-- [ ] 5.1 Run `python -m unittest`, `python agent-toolkit.py validate --strict`,
+- [x] 5.1 Run `python -m unittest`, `python agent-toolkit.py validate --strict`,
   `python agent-toolkit.py check` and `openspec validate dogfood-toolkit --strict`. Verify all
   four pass.
 

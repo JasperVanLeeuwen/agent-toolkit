@@ -3,6 +3,14 @@
 Each release lists what was added, changed and removed, and any migration notes
 for consumer repos. Versions follow semantic versioning; consumer repos pin a tag.
 
+## Unreleased
+
+### Changed
+
+- This repository installs its own toolkit, pinned to `v0.5.1` (`.agents/toolkit.json`). Its
+  `AGENTS.md` keeps only this repository's facts above the managed block, and the release steps
+  end by upgrading this repository to the new tag. Consumers: nothing to do.
+
 ## v0.5.1 - 2026-12-24
 
 Tested: Windows 11 with Python 3.14 and 3.13; Linux (Docker) with Python 3.11 and 3.14 (one test

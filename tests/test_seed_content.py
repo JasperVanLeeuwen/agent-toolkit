@@ -357,7 +357,11 @@ class OwnerReview(unittest.TestCase):
                          r"their approval[^.]*, archive the change on the branch, then merge\.")
 
     def test_this_repository_has_the_owner_review(self):
-        self.assertRegex(flat("AGENTS.md"), r"(?i)\*\*Review before merge\.\*\*[^*]*show the owner[^*]*approve")
+        # This repository installs the toolkit, so the owner review reaches its AGENTS.md through
+        # the managed block (the workflow fragment), not a hand-kept copy (openspec/specs/self-install).
+        text = flat("AGENTS.md")
+        self.assertRegex(text, r"(?i)\*\*Then show the person who owns the change\.\*\*[^*]*merge or archive only once they approve")
+        self.assertNotRegex(text, r"(?i)\*\*Review before merge\.\*\*", "a hand-kept copy of the workflow fragment's review rule")
 
 
 if __name__ == "__main__":

@@ -2,8 +2,21 @@
 
 This file is for agents (and people) changing **this repository**. The content the
 toolkit distributes to consumer repos lives under `instructions/`, `skills/`,
-`roles/` and `mcp/`; do not put toolkit-development rules there, and do not put
-distributed content here.
+`roles/` and `mcp/`; do not put toolkit-development rules there.
+
+This repository also installs its own toolkit, pinned to a release in `.agents/toolkit.json`.
+Distributed content reaches this file only through the managed block at the end, which `install`
+writes; never copy it in by hand. The sections above the block are this repository's own facts;
+the general working rules are in the block.
+
+The installed copies (the block, `.agents/roles/`, `.claude/agents/` and the `c4-architecture`
+skill under `.agents/skills/` and `.claude/skills/`) come from the pinned release, not from your
+working tree. A change to `instructions/`, `skills/` or `roles/` reaches them only once it is
+released and this repository is upgraded. Never fix a copy: fix the source.
+
+If you use Claude Code with the `team-workflow` plugin enabled, turn it off for this repository
+(`"enabledPlugins": {"team-workflow@agent-toolkit": false}` in `.claude/settings.local.json`), or
+every toolkit skill and role agent loads twice.
 
 ## What this repo is
 
@@ -55,34 +68,33 @@ only the standard library.
 
 ## How to work
 
-1. **Plan with OpenSpec.** Every change after the initial scaffold is an OpenSpec change
-   (`openspec/changes/<name>/`): explore, propose, apply, archive. `tasks.md` is the plan.
-2. **Work in a git worktree, never on `main`.** Put worktrees *outside* the repo folder
-   (for example `../coding-worktrees/<change>`).
-3. **Test first.** Write a failing `unittest` test in `tests/test_*.py`, watch it fail,
-   then write the code. Tests build temporary fixture repos with `tempfile`; they never
-   touch the real working tree or the network (a local bare repo is the toolkit source).
-4. **Show the evidence.** Run `python -m unittest` and `validate` and include their output
-   before calling anything done.
-5. **Review before merge.** Get a code review (see `roles/reviewer.md`) before merging a
-   worktree branch or archiving a change. Then show the owner what the change does, the findings
-   and what you did about each, and the test and `validate` output, and merge or archive only
-   once they approve. They can approve in advance ("merge when the review passes"); then give
-   them the same summary when you merge.
-6. **Changelog.** Every user-visible change adds a line under `## Unreleased` in
-   `CHANGELOG.md`, with migration notes when consumers must act.
-7. **Keep the architecture model current.** A change that adds, removes or renames a module in
+The managed block below has the general rules: plan, worktree, test first, evidence, review,
+owner approval, changelog. This is what they mean here.
+
+1. **Every change is an OpenSpec change.** Everything after the initial scaffold goes through
+   `openspec/changes/<name>/`.
+2. **Worktrees go in `../coding-worktrees/<change>`**, beside the repository folder.
+3. **Tests are `unittest` tests in `tests/test_*.py`.** They build temporary fixture repos with
+   `tempfile` and never touch the real working tree or the network (a local bare repo is the
+   toolkit source).
+4. **The evidence is** the output of `python -m unittest`, `python agent-toolkit.py validate` and
+   `python agent-toolkit.py check`. `check` fetches the pinned release, so it needs the network
+   or a toolkit cache.
+5. **Keep the architecture model current.** A change that adds, removes or renames a module in
    `agent_toolkit/`, a container or an external system, or changes a relationship the diagrams
    show, updates the C4 diagrams in `docs/architecture/` in the same change, following the
    conventions in `skills/c4-architecture/`. `tests/test_architecture.py` fails when the component
    diagrams and the modules disagree; the arrows are checked in review.
-8. **Releases.** Set the version in `pyproject.toml`, run `generate`, set the manifest template's
+6. **Releases.** Set the version in `pyproject.toml`, run `generate`, set the manifest template's
    `ref` to `v<version>` (`validate` checks it), and rename `## Unreleased` to `## v<version> - <date>`.
    Run `python -m unittest` and `validate --strict` on every operating system and Python version
    you have, Python 3.11 included (Docker's `python:3.11` image works), and record the result in a
    `Tested:` line in that changelog section, naming what was not run. Tag `v<version>` only on a
    `main` commit where all of those passed. Never move or delete a pushed tag: fix a broken
-   release with the next patch version.
+   release with the next patch version. The release commit keeps this repository's old pin,
+   because the tag does not exist yet. After the tag is pushed, the next change runs
+   `python agent-toolkit.py upgrade v<version>` here, commits the manifest, the lock and the
+   generated files, and shows `check` passing.
 
 ## Layout
 
@@ -99,6 +111,8 @@ adapters/         per-tool notes and generated manifests
 templates/        consumer-repo templates
 docs/             ADRs, architecture/ (C4 model), migration guide, consumer walkthrough, roadmap.md (what is done and what is left)
 openspec/         this repo's own specs and changes
+.agents/          toolkit.json (this repo's manifest), toolkit.lock.json and installed roles and skills (generated)
+.claude/          installed skills and role agents (generated), and the OpenSpec skills
 ```
 
 <!-- agent-toolkit:begin ref=v0.5.1 -->
