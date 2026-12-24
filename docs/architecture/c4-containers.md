@@ -64,6 +64,10 @@ C4Container
   - a consumer's source is normally this repository on GitHub;
   - `vendor` adds upstream skill repositories.
 
+  Before `install`, `upgrade` or `check` fetches a consumer's source, the CLI checks that the user
+  approved it ([ADR 0005](../adr/0005-run-only-approved-sources.md)). A cache folder inside a
+  repository is refused.
+
   A snapshot is written to a temporary folder and renamed into place, so a half-written one is
   never used.
 - **Claude plugin files.** [.claude-plugin/](../../.claude-plugin/marketplace.json),

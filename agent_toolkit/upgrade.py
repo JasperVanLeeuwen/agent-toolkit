@@ -11,6 +11,7 @@ from dataclasses import replace
 from pathlib import Path
 
 from agent_toolkit import install
+from agent_toolkit.approval import refuse_links
 from agent_toolkit.args import ArgumentParser, parse
 from agent_toolkit.errors import UsageError
 from agent_toolkit.manifest import MANIFEST_PATH, load_manifest, set_json_string
@@ -36,6 +37,7 @@ def run(ctx) -> int | None:
 
     name = Path(args.manifest).as_posix()
     path = ctx.cwd / args.manifest
+    refuse_links(ctx.cwd.resolve(), args.manifest)
     old_ref = load_manifest(path).ref
     original = path.read_bytes()
     text, reformatted = set_json_string(original.decode("utf-8"), "ref", args.ref)

@@ -40,8 +40,31 @@ for consumer repos. Versions follow semantic versioning; consumer repos pin a ta
   with this release; upgrading the pinned ref alone is not enough. Until then, set the Windows
   environment variable `NoDefaultCurrentDirectoryInExePath` to `1`, open a new terminal, and remove
   relative folders such as `.` from PATH. If your git is only in a relative folder on PATH, make that
-  folder absolute. This does not make `check` safe on a branch you do not trust: the branch's own
-  `.agents/toolkit.json` names the toolkit whose code `check` runs, so read that file first.
+  folder absolute.
+- `check`, `install` and `upgrade` run the code of the toolkit that `.agents/toolkit.json` names, and a
+  branch can change that file. They now refuse, with exit code 2, a source you did not approve,
+  before anything is fetched. Closed with it: a folder on the branch named like the toolkit's SSH
+  address, a prepared cache inside the repository, and a commit that no branch or tag of the source
+  contains. ADR 0005 has the reasons. Migration:
+  - Everyone: replace the toolkit copy you start, `AGENT_TOOLKIT` for the pre-push hook included, with
+    this release; older copies stay open to this. If you ever ran an older copy on a branch you do not
+    trust, also delete the toolkit's cache folder (`%LOCALAPPDATA%\agent-toolkit`,
+    `~/Library/Caches/agent-toolkit` or `~/.cache/agent-toolkit`); it is filled again when needed.
+  - With the official source, nothing else.
+  - With a fork, a mirror, an SSH address or a local folder: each person and each CI job runs
+    `git config --global --add agent-toolkit.approvedSource "<source>"` once. The refusal shows the
+    exact command. A copy whose own template names that source needs no approval.
+  - With `AGENT_TOOLKIT_CACHE` or `--cache-dir` inside the repository, as some CI jobs have: move the
+    cache outside the checkout.
+  - With a `file://` source: write the folder's path instead. Write a folder without `..` after
+    a folder name (`../toolkit` is fine, `../x/../toolkit` is not).
+  - With a link for `.agents`, the manifest or the lock: replace it with the real folder or file.
+  - `vendor` follows the same rules for the cache folder and for commits: vendor a commit that a branch
+    or tag of the source contains.
+  This does not make it safe to work on a branch you do not trust: its tests and hooks are its
+  author's code too.
+- A manifest or lock with control or invisible characters in a name or value is refused, and error
+  messages show such characters escaped. Migration: remove them.
 
 ## v0.6.0 - 2026-12-24
 

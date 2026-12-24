@@ -4,13 +4,14 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from agent_toolkit import approval
+from agent_toolkit.approval import TEMPLATE
 from agent_toolkit.args import ArgumentParser, parse
 from agent_toolkit.errors import ToolkitEnvironmentError, UsageError
 from agent_toolkit.manifest import MANIFEST_PATH, parse_manifest, set_json_string
 from agent_toolkit.source import LAUNCHER, TOOLKIT_ROOT
 
 SUMMARY = "Write a starting manifest (.agents/toolkit.json) from this toolkit's template."
-TEMPLATE = "templates/consumer/toolkit.json"
 
 
 def run(ctx) -> int | None:
@@ -50,4 +51,16 @@ def run(ctx) -> int | None:
         f"init: wrote {Path(args.manifest).as_posix()} pinning {manifest.ref} from {manifest.source}\n"
         f"Next: edit its selections if needed, then run: python \"{launcher}\" install\n"
     )
+    ctx.stdout.write(approval_note(manifest.source, ctx.cwd.resolve()))
     return 0
+
+
+def approval_note(source: str, root: Path) -> str:
+    never = approval.never_approved(source, root)
+    if never:
+        return f"But `install` will refuse it: {never}.\n"
+    location = approval.absolute_source(source, root)
+    if approval.approved_from_the_start(location, TOOLKIT_ROOT):
+        return ""
+    return ("`install` runs this source's code, so it needs your approval first, once on each machine:\n"
+            f"{approval.how_to_approve(location)}\n")

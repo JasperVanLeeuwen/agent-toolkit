@@ -13,6 +13,7 @@ from typing import Callable, Mapping, TextIO
 
 from agent_toolkit import check, generate, init, install, upgrade, validate, vendor
 from agent_toolkit.errors import ToolkitError, UsageError
+from agent_toolkit.textfiles import printable
 
 PYPROJECT = Path(__file__).resolve().parent.parent / "pyproject.toml"
 
@@ -102,7 +103,7 @@ def run(argv: list[str], io, commands: Mapping[str, Command] | None = None) -> i
         return 0 if code is None else code
     except ToolkitError as error:
         _flush(io.stdout)  # so a command's report comes out before the failure line
-        io.stderr.write(f"agent-toolkit: {error}\n")
+        io.stderr.write(f"agent-toolkit: {printable(str(error))}\n")
         if isinstance(error, UsageError) and error.help_hint and "--help" not in str(error):
             io.stderr.write("Run `agent-toolkit --help` for usage.\n")
         return error.exit_code

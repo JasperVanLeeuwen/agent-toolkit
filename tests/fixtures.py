@@ -1,10 +1,12 @@
 """Temporary toolkit and consumer trees for tests."""
 
+import os
 import shutil
 import subprocess
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from agent_toolkit.cli import DEFAULT_COMMANDS, run
 from agent_toolkit.source import remove_tree
@@ -31,6 +33,15 @@ def write_tree(root, files):
             path.write_bytes(content)
         else:
             path.write_text(content, encoding="utf-8", newline="")
+
+
+def link_folder(link, target):
+    """A link to a folder: a junction on Windows, which needs no permission, else a symlink."""
+    if os.name == "nt":
+        import _winapi
+        _winapi.CreateJunction(str(target), str(link))
+    else:
+        Path(link).symlink_to(target, target_is_directory=True)
 
 
 def _quiet_remove(path):
@@ -88,6 +99,17 @@ class TreeCase(unittest.TestCase):
         if files is not None:
             repo.commit(files, "initial", tag=tag)
         return repo
+
+    def approve(self, *sources):
+        """Approves toolkit sources in a temporary global git configuration, for this test only."""
+        if not hasattr(self, "git_config"):
+            self.git_config = self.make_tree({"gitconfig": ""}, toolkit=False) / "gitconfig"
+            patch = mock.patch.dict(os.environ, {"GIT_CONFIG_GLOBAL": str(self.git_config)})
+            patch.start()
+            self.addCleanup(patch.stop)
+        for source in sources:
+            subprocess.run(["git", "config", "--global", "--add", "agent-toolkit.approvedSource", str(source)],
+                           check=True, capture_output=True)
 
     def cli(self, root, *argv, commands=None, env=None):
         """Runs `agent-toolkit <argv>` with cwd=root; returns (exit code, stdout, stderr)."""

@@ -35,6 +35,7 @@ class Fetching(TreeCase):
         self.cache = self.make_tree({}, toolkit=False)
         self.consumer = self.make_tree({"README.md": "consumer\n"}, toolkit=False)
         self.repo = self.make_git_repo({"skills/a/SKILL.md": "v1\n"}, tag="v1.0.0")
+        self.approve(self.repo.path)
 
     def open(self, ref, source=None):
         return open_toolkit(self.cache, str(source or self.repo.path), ref, self.consumer)
@@ -61,8 +62,10 @@ class Fetching(TreeCase):
             self.open("v9")
 
     def test_unreachable_source(self):
+        missing = self.make_tree({}, toolkit=False) / "no-such-repo"
+        self.approve(missing)
         with self.assertRaises(ToolkitEnvironmentError):
-            self.open("v1.0.0", source=self.consumer / "no-such-repo")
+            self.open("v1.0.0", source=missing)
 
     def test_ref_that_looks_like_an_option_is_refused(self):
         with self.assertRaises(UsageError):
@@ -126,6 +129,97 @@ class Fetching(TreeCase):
         self.assertEqual(tree.files_under("skills/a"), ["SKILL.md", "references/r.md"])
         self.assertTrue(tree.exists("skills/a/SKILL.md"))
         self.assertFalse(tree.exists("skills/b/SKILL.md"))
+
+
+class WhatIsFetched(TreeCase):
+    """Git reads what the source names, not something the branch put in its place."""
+
+    def setUp(self):
+        self.cache = self.make_tree({}, toolkit=False)
+        self.consumer = self.make_tree({}, toolkit=False)
+        self.repo = self.make_git_repo({"a.txt": "v1\n"}, tag="v1.0.0")
+        self.approve(self.repo.path)
+
+    def test_clone_starts_outside_the_current_folder(self):
+        import subprocess
+        real = subprocess.run
+        folders = []
+        def record(argv, *args, **kwargs):
+            if "clone" in argv:
+                folders.append(Path(kwargs["cwd"] or "."))
+            return real(argv, *args, **kwargs)
+        with mock.patch("agent_toolkit.source.subprocess.run", side_effect=record):
+            open_toolkit(self.cache, str(self.repo.path), "v1.0.0", self.consumer)
+        self.assertEqual([f.resolve() for f in folders], [(self.cache / "repos").resolve()])
+
+    @unittest.skipIf(os.name == "nt", "Windows file names cannot hold a colon")
+    def test_folder_named_like_an_ssh_address(self):
+        address = "git@toolkit.invalid:team/toolkit.git"
+        folder = self.consumer / address
+        folder.parent.mkdir(parents=True)
+        shutil.copytree(self.repo.path / ".git", folder)
+        self.approve(address)
+        before = os.getcwd()
+        self.addCleanup(os.chdir, before)
+        os.chdir(self.consumer)
+        with mock.patch.dict(os.environ, {"GIT_SSH_COMMAND": "false"}):
+            with self.assertRaisesRegex(ToolkitEnvironmentError, "could not fetch"):
+                open_toolkit(self.cache, address, "v1.0.0", self.consumer)
+
+    def unpublished_commit(self):
+        self.repo.git("checkout", "-q", "-b", "pr")
+        commit = self.repo.commit({"a.txt": "from a pull request\n"})
+        self.repo.git("update-ref", "refs/remotes/pr/1", commit)
+        self.repo.git("checkout", "-q", "main")
+        self.repo.git("branch", "-q", "-D", "pr")
+        return commit
+
+    def test_unpublished_commit_of_a_local_clone(self):
+        commit = self.unpublished_commit()
+        with self.assertRaises(ToolkitEnvironmentError):
+            open_toolkit(self.cache, str(self.repo.path), commit, self.consumer)
+
+    def test_unpublished_commit_that_the_cache_already_holds(self):
+        commit = self.unpublished_commit()
+        open_toolkit(self.cache, str(self.repo.path), "v1.0.0", self.consumer)
+        bare = next((self.cache / "repos").glob("*.git"))
+        self.repo.git("push", "-q", str(bare), f"{commit}:refs/heads/temporary")
+        self.repo.git("push", "-q", str(bare), ":refs/heads/temporary")
+        with self.assertRaisesRegex(ToolkitEnvironmentError, "no branch or tag"):
+            open_toolkit(self.cache, str(self.repo.path), commit, self.consumer)
+
+    def test_cached_commit_that_was_published_since(self):
+        commit = self.unpublished_commit()
+        open_toolkit(self.cache, str(self.repo.path), "v1.0.0", self.consumer)
+        bare = next((self.cache / "repos").glob("*.git"))
+        self.repo.git("push", "-q", str(bare), f"{commit}:refs/heads/temporary")
+        self.repo.git("push", "-q", str(bare), ":refs/heads/temporary")
+        self.repo.git("branch", "published", commit)
+        self.assertEqual(open_toolkit(self.cache, str(self.repo.path), commit, self.consumer).commit, commit)
+
+
+class CacheInsideTheRepository(ConsumerCase):
+    def assertRefused(self, folder, *argv, **env):
+        for command in ("install", "check"):
+            with self.subTest(command=command):
+                result = self.launch(folder, command, *argv, **env)
+                self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
+                self.assertIn("cache folder", result.stderr)
+
+    def test_refused(self):
+        root = self.consumer()
+        self.install(root)
+        self.assertRefused(root, AGENT_TOOLKIT_CACHE=".cache")
+        self.assertRefused(root, AGENT_TOOLKIT_CACHE=str(root / ".cache"))
+        self.assertRefused(root, "--cache-dir", ".cache")
+        self.assertFalse((root / ".cache").exists())
+
+    def test_refused_from_a_subfolder_project(self):
+        top = self.make_git_repo()
+        project = top.path / "app"
+        shutil.copytree(self.consumer(), project)
+        self.install(project)
+        self.assertRefused(project, AGENT_TOOLKIT_CACHE=os.path.join("..", ".cache"))
 
 
 class PlantedGit(ConsumerCase):

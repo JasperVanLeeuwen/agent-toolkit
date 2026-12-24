@@ -337,6 +337,7 @@ class InstallsIntoAConsumer(ConsumerCase):
     def setUp(self):
         super().setUp()
         self.toolkit = GitRepo(self.make_tree({}, toolkit=False))
+        self.approve(self.toolkit.path)
         for folder in self.CONTENT:
             shutil.copytree(REPO_ROOT / folder, self.toolkit.path / folder)
         self.toolkit.commit({}, "seed content", tag=RELEASE)

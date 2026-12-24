@@ -102,6 +102,9 @@ lock.
   it before merging (see the [README's Adoption section](../README.md#adoption), step 5).
 - **`check` fails because a generated file was edited.** Undo the edit. If it was a real fix, make
   it in the toolkit, release it, and upgrade.
+- **`check` says the toolkit source is not approved.** The manifest names a toolkit other than the
+  one your copy came from. If your team uses a fork, approve it with the command shown. If you did
+  not expect it, look at who changed `.agents/toolkit.json` before you approve anything.
 
 For a rule only your repository needs, or an item you don't want, see "When something needs to
 change" in the [README's Workflow section](../README.md#workflow).

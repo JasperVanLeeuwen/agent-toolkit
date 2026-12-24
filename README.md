@@ -88,6 +88,18 @@ instead.
    (`agents`, `claude`). Remove what you don't want. List MCP servers from `mcp/servers.json`
    under `mcp`. `--source` and `--ref` pin another source or ref.
 
+   `install`, `upgrade` and `check` run the code of the toolkit the manifest names, so they accept
+   only a source you approved. The official source needs no approval when you start a copy of an
+   official release. A fork, a mirror, an SSH address or a local folder is approved once by each
+   person, on each machine and in each CI job:
+
+   ```sh
+   git config --global --add agent-toolkit.approvedSource "https://example.org/your-fork.git"
+   ```
+
+   This does not make it safe to work on a branch you do not trust: its tests and its hooks are
+   its author's code too.
+
 3. **Install**, after a preview:
 
    ```sh
