@@ -7,8 +7,8 @@
 
 ## 2. Report, base and configuration
 
-- [ ] 2.1 Write failing tests in `tests/test_ready.py`, running the script as a subprocess in temporary repositories: header, verdict, exit codes 0 to 3, choice of base, missing and invalid `.agents/ready.json`. Verify they fail.
-- [ ] 2.2 Create `skills/ready/SKILL.md` and `skills/ready/scripts/ready.py` with the report, base and configuration. Verify the tests and `python agent-toolkit.py validate --strict` pass.
+- [x] 2.1 Write failing tests in `tests/test_ready.py`, running the script as a subprocess in temporary repositories: header, verdict, exit codes 0 to 3, choice of base, missing and invalid `.agents/ready.json`. Verify they fail.
+- [x] 2.2 Create `skills/ready/SKILL.md` and `skills/ready/scripts/ready.py` with the report, base and configuration. Verify the tests and `python agent-toolkit.py validate --strict` pass.
 
 ## 3. Repository checks
 
