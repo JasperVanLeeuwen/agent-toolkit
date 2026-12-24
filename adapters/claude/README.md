@@ -146,7 +146,7 @@ someone changes it. To upgrade, change `ref` to the new tag.
 toolkit's workflow rules step by step. The toolkit **recommends** it but does not vendor it or
 depend on it: the rules in `instructions/` hold without it.
 
-Superpowers checked: 2026-12-23 (its README, `.claude-plugin/marketplace.json` and tags).
+Superpowers checked: 2026-12-24 (its README, `.claude-plugin/marketplace.json` and tags).
 
 | Toolkit rule (`instructions/`) | Superpowers skill |
 | --- | --- |
@@ -183,14 +183,26 @@ Claude's official marketplace (`superpowers@claude-plugins-official`) and
 repository's default branch), so the toolkit uses the repository's own marketplace.
 
 As with the toolkit's own plugin, enabling Superpowers in project settings does not install it:
-each person installs it once. For yourself, at user scope:
+each person installs it once. In a repository with the snippet, trust the folder so the project
+entry registers `superpowers-dev`, then run only:
 
 ```
-claude plugin marketplace add obra/superpowers#v7.1.0
 claude plugin install superpowers@superpowers-dev
 ```
 
-This form pins the tag, which is enough for personal use; the shared snippet pins the commit.
+For yourself in other repositories, at user scope, register the same commit:
+
+```
+claude plugin marketplace add obra/superpowers#522986dabe61efd8bee711a6ffe30df679cf6195
+claude plugin install superpowers@superpowers-dev
+```
+
+Claude Code knows a marketplace by its name and registers it once, so register `superpowers-dev`
+at the commit, never at a tag, or the tag registration may stand in for the project's pin. A
+machine that already registered it at `v7.1.0` keeps that registration: to move it, run
+`claude plugin marketplace remove superpowers-dev` (which also uninstalls its plugins) and
+register it again as above. The commit pins the plugin's content too, because Superpowers'
+marketplace lists the plugin with `"source": "./"`, inside the pinned repository.
 
 Superpowers brings its own `SessionStart` hook (`hooks/hooks.json` in its repository). It adds
 context at the start of a session and blocks nothing; anyone who enables the plugin runs it.
