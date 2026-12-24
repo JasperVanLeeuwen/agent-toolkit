@@ -74,8 +74,8 @@ owner approval, changelog. This is what they mean here.
 
 1. **Every change is an OpenSpec change.** Everything after the initial scaffold goes through
    `openspec/changes/<name>/`.
-2. **Worktrees go in `../coding-worktrees/<change>`**, beside the repository folder. This is the
-   worktree place the Git rules call this repository's Conventions.
+2. **Worktrees go in `../coding-worktrees/<change>`**, beside the repository folder. This step is
+   what the Git rules mean by this repository's Conventions.
 3. **Tests are `unittest` tests in `tests/test_*.py`.** They build temporary fixture repos with
    `tempfile` and never touch the real working tree or the network (a local bare repo is the
    toolkit source).

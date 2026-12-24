@@ -54,9 +54,10 @@ later.
 ## Impact
 
 - New files: `.agents/toolkit.json`, `.agents/toolkit.lock.json`, `.agents/roles/`,
-  `.claude/agents/`, `.agents/skills/c4-architecture/` and `.claude/skills/c4-architecture/`. All
-  but the manifest are generated. None is in the plugin root's forbidden list (the root `agents/`
-  folder is forbidden, `.claude/agents/` is not). There is no `.mcp.json`, because `mcp/servers.json`
+  `.claude/agents/`, `.agents/skills/c4-architecture/`, `.claude/skills/c4-architecture/` and
+  `.claude/settings.json`. All but the manifest and the settings are generated. None is in the
+  plugin root's forbidden list (the root `agents/` folder is forbidden, `.claude/agents/` is not),
+  and `.claude/` is not a plugin component. There is no `.mcp.json`, because `mcp/servers.json`
   is empty.
 - `AGENTS.md` grows by the managed block (about 160 lines) and loses most of "How to work".
   `tests/test_architecture.py` still finds `docs/architecture/` in "How to work" and in "Layout".

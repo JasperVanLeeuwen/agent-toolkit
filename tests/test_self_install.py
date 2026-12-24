@@ -66,6 +66,7 @@ class ThisRepository(unittest.TestCase):
         """The plugin would load every installed skill and role agent a second time here."""
         marketplace = json.loads(read(".claude-plugin/marketplace.json"))
         plugin = f"{marketplace['plugins'][0]['name']}@{marketplace['name']}"
+        self.assertTrue((REPO_ROOT / ".claude/settings.json").is_file(), ".claude/settings.json is missing")
         settings = json.loads(read(".claude/settings.json"))
         self.assertIs(settings.get("enabledPlugins", {}).get(plugin), False, f"{plugin} must be false")
 
