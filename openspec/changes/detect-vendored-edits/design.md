@@ -21,9 +21,14 @@
   or list it and run `vendor record <name>`. When `localChanges` is not empty it says to list the
   change and run `vendor record <name>`.
 - A missing or malformed `files` is an error that says to run `vendor update <name> --commit
-  <commit>`, which records them after checking the folder against upstream.
-- `vendor record <name>` exits 0 saying there is nothing to record when the hashes match; exits 1
-  writing nothing when they differ and `localChanges` is empty; otherwise writes `files`, prints
-  each changed, added and removed path, and exits 0. It never fetches anything.
+  <commit>`, which records them after checking the folder against upstream; when `localChanges`
+  is not empty, where an update would refuse, it says to run `vendor record <name>`.
+- `vendor record <name>` exits 0 saying there is nothing to record when the hashes match. It exits
+  1 writing nothing when they differ and `localChanges` is empty or the same as at the last record
+  (stored as `recordedLocalChanges`), so each record needs a new or changed listing. Otherwise it
+  writes `files` and `recordedLocalChanges`, prints each changed, added and removed path, and
+  exits 0. It never fetches anything. It cannot check that the listing describes the edit: the
+  reviewer of the `vendor.json` diff does. `vendor update` removes `recordedLocalChanges`, since it
+  empties `localChanges`.
 - `vendor update` writes `files` from the upstream files whenever it writes the entry. Its
   "already current" shortcut now also needs `files` to match, so an entry without hashes gets them.

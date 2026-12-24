@@ -14,7 +14,7 @@ for consumer repos. Versions follow semantic versioning; consumer repos pin a ta
 - `vendor/vendor.json` records a SHA-256 for every vendored file (`files`), written by
   `vendor add` and `vendor update`. `validate` requires it and reports each vendored file that was
   changed, added or removed since. The new `vendor record <name>` records the files after a change
-  listed in `localChanges`. Only the toolkit repository is affected; consumers: nothing to do.
+  listed in `localChanges`, and refuses until that list has changed since the last record. Only the toolkit repository is affected; consumers: nothing to do.
 
 ## v0.5.1 - 2026-12-24
 

@@ -18,9 +18,10 @@ whose `files` does not match the upstream files as not yet current.
 
 ### Requirement: Record a deliberate local change
 `vendor record <name>` SHALL set the entry's `files` to the hashes of the files in its `path` as
-they are now, print each changed, added and removed path, and fetch nothing. It SHALL exit 1 and
-write nothing when the files differ from `files` and `localChanges` is empty, and say there is
-nothing to record when they match.
+they are now, store a copy of `localChanges` as `recordedLocalChanges`, print each changed, added
+and removed path, and fetch nothing. It SHALL exit 1 and write nothing when the files differ from
+`files` and `localChanges` is empty or equal to `recordedLocalChanges`, and say there is nothing to
+record when they match. `vendor update` SHALL remove `recordedLocalChanges` when it writes.
 
 #### Scenario: Listed change recorded
 - **WHEN** a vendored file was edited, the edit is listed in `localChanges`, and `vendor record demo` runs
@@ -29,3 +30,7 @@ nothing to record when they match.
 #### Scenario: Unlisted change refused
 - **WHEN** a vendored file was edited, `localChanges` is empty, and `vendor record demo` runs
 - **THEN** it exits 1, names the file, says to list the change in `localChanges` first, and writes nothing
+
+#### Scenario: Later edit without a new listing
+- **WHEN** a listed change was recorded, another file is then edited, and `vendor record demo` runs with `localChanges` unchanged
+- **THEN** it exits 1, names the newly edited file, and writes nothing

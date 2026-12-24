@@ -5,8 +5,9 @@
 ### Requirement: Vendored content provenance
 When `vendor/vendor.json` exists, each entry in its `vendored` list SHALL have non-empty string
 fields `name`, `path`, `source`, `commit` (7 to 40 hex characters) and `license`, a
-`localChanges` list of strings, and a `files` object mapping each file's path to `sha256:` and 64
-lowercase hex characters; its `path` SHALL exist inside the repository.
+`localChanges` list of strings, a `files` object mapping each file's path to `sha256:` and 64
+lowercase hex characters, and, when present, a `recordedLocalChanges` list of strings; its `path`
+SHALL exist inside the repository.
 
 #### Scenario: Missing license
 - **WHEN** a vendored entry has no `license`
@@ -18,7 +19,7 @@ lowercase hex characters; its `path` SHALL exist inside the repository.
 
 #### Scenario: No recorded hashes
 - **WHEN** a vendored entry has no `files`
-- **THEN** `validate` reports an error naming the entry and saying to run `vendor update <name> --commit <commit>`
+- **THEN** `validate` reports an error naming the entry and saying to run `vendor update <name> --commit <commit>`, or `vendor record <name>` when `localChanges` is not empty
 
 ## ADDED Requirements
 

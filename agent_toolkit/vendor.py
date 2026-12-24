@@ -320,6 +320,8 @@ def run_update(ctx, args) -> int:
         ctx.stdout.write(f"vendor: {args.name} is already at {upstream.commit[:7]}; nothing to change\n")
         return 0
     ctx.stdout.write(f"vendor: {args.name} {old[:7]} -> {upstream.commit[:7]} from {source} ({subpath})\n")
+    if entry.get("files") != upstream_hashes(upstream):
+        ctx.stdout.write(f"vendor: recording the file hashes in {VENDOR_JSON}\n")
     if local_changes:
         listed = "".join(f"\n  - {change}" for change in local_changes)
         ctx.stdout.write(f"vendor: discarding the recorded local changes; apply them again:{listed}\n")
@@ -329,6 +331,7 @@ def run_update(ctx, args) -> int:
         entry["commit"] = upstream.commit
         entry["localChanges"] = []
         entry["files"] = upstream_hashes(upstream)
+        entry.pop("recordedLocalChanges", None)
         write_vendor_json(root, data)
     finish(ctx, args.dry_run, diff)
     return 0
@@ -350,13 +353,17 @@ def run_record(ctx, args) -> int:
         ctx.stdout.write(f"vendor: {args.name} matches its recorded files; nothing to record\n")
         return 0
     listed = "".join(f"\n  {kind} {local_path}/{relative}" for kind, relative in diff)
-    if not entry.get("localChanges"):
+    local_changes = entry.get("localChanges") or []
+    commit = entry.get("commit") if isinstance(entry.get("commit"), str) and entry.get("commit") else "<commit>"
+    if not local_changes or local_changes == entry.get("recordedLocalChanges"):
+        why = "localChanges is empty" if not local_changes else "localChanges has not changed since the last record"
         raise CheckFailed(
-            f'"{args.name}" differs from its recorded files, and localChanges is empty:{listed}\n'
-            f'List the change in localChanges in {VENDOR_JSON} first, or undo it with '
-            f'`vendor update {args.name} --commit {entry.get("commit", "<commit>")}`. Nothing was changed.'
+            f'"{args.name}" differs from its recorded files, and {why}:{listed}\n'
+            f"List the change in localChanges in {VENDOR_JSON} first, or undo it with "
+            f"`vendor update {args.name} --commit {commit}`. Nothing was changed."
         )
     entry["files"] = current
+    entry["recordedLocalChanges"] = list(local_changes)
     write_vendor_json(root, data)
     ctx.stdout.write(f"vendor: recorded the files of {args.name}:{listed}\n")
     return 0

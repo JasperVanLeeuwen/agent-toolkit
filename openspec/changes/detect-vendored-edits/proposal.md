@@ -16,7 +16,8 @@ vendored skill reaches every consumer at the next release. Listed as a known gap
 - `validate` requires `files` and reports an error naming every file that was changed, added or
   removed since they were recorded, with what to do about it.
 - New `vendor record <name>`: after a deliberate edit that is listed in `localChanges`, it records
-  the files as they now are. It refuses while `localChanges` is empty.
+  the files as they now are, and the listing as `recordedLocalChanges`. It refuses while
+  `localChanges` is empty or unchanged since the last record.
 - `vendor/vendor.json`: the `c4-architecture` entry gets its `files`, written by `vendor update`
   to the commit it is already at, which also proves the folder still matches upstream.
 

@@ -279,6 +279,15 @@ class Update(VendorCase):
         self.assertEqual(self.entries()[0]["files"], V1_FILES)
         self.assertEqual(self.files(), before)
         self.assertNotIn("nothing to change", out)
+        self.assertIn("file hashes", out)
+
+    def test_dry_run_without_hashes_writes_nothing(self):
+        self.edit_entry(lambda entry: entry.pop("files"))
+        before = self.tree_bytes()
+        code, out, err = self.vendor("update", "demo", "--commit", "v1", "--dry-run")
+        self.assertEqual(code, 0, out + err)
+        self.assertIn("file hashes", out)
+        self.assertEqual(self.tree_bytes(), before)
 
     def test_hand_edit_restored(self):
         (self.root / "skills/demo/references/keep.md").write_text("# Keep\n\nEdited.\n", encoding="utf-8")
@@ -365,6 +374,40 @@ class Record(VendorCase):
         self.assertIn("update skills/demo/references/keep.md", out)
         self.assertIn("add skills/demo/references/extra.md", out)
         self.assertIn("remove skills/demo/references/old.md", out)
+
+    def test_hidden_file_counts(self):
+        (self.root / "skills/demo/.hidden").write_text("x\n", encoding="utf-8", newline="\n")
+        self.set_local_changes(["added .hidden"])
+        code, out, err = self.vendor("record", "demo")
+        self.assertEqual(code, 0, out + err)
+        self.assertIn("add skills/demo/.hidden", out)
+        self.assertIn(".hidden", self.entries()[0]["files"])
+
+    def test_later_edit_needs_a_new_listing(self):
+        self.edit()
+        self.set_local_changes(["shortened keep.md"])
+        code, out, err = self.vendor("record", "demo")
+        self.assertEqual(code, 0, out + err)
+        self.assertEqual(self.entries()[0]["recordedLocalChanges"], ["shortened keep.md"])
+        (self.root / "skills/demo/SKILL.md").write_text("edited\n", encoding="utf-8", newline="\n")
+        before = self.tree_bytes()
+        code, out, err = self.vendor("record", "demo")
+        self.assertEqual(code, 1, out + err)
+        self.assertIn("skills/demo/SKILL.md", out + err)
+        self.assertIn("localChanges", out + err)
+        self.assertEqual(self.tree_bytes(), before)
+        self.set_local_changes(["shortened keep.md", "rewrote SKILL.md"])
+        code, out, err = self.vendor("record", "demo")
+        self.assertEqual(code, 0, out + err)
+        self.assertEqual(self.entries()[0]["recordedLocalChanges"], ["shortened keep.md", "rewrote SKILL.md"])
+
+    def test_update_clears_the_recorded_listing(self):
+        self.edit()
+        self.set_local_changes(["shortened keep.md"])
+        self.vendor("record", "demo")
+        code, out, err = self.vendor("update", "demo", "--commit", "v1", "--force")
+        self.assertEqual(code, 0, out + err)
+        self.assertNotIn("recordedLocalChanges", self.entries()[0])
 
     def test_unlisted_change_is_refused(self):
         self.edit()

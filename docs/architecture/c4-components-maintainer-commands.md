@@ -72,7 +72,7 @@ C4Component
   - there are no OpenSpec skills;
   - links work where the content is installed;
   - the standard library only;
-  - vendored entries have their provenance and license;
+  - vendored entries have their provenance and license, and their files match the recorded hashes;
   - the consumer templates work;
   - the plugin files are current, and nothing at the root leaks into the plugin;
   - adapter notes record their sources;
@@ -81,8 +81,9 @@ C4Component
   and the two settings snippets (full, and recommended plugins only) from `pyproject.toml` and the role briefs. Its `render()` reads but
   never writes, so `validate` can compare its output with the files on disk.
 - **[vendor.py](../../agent_toolkit/vendor.py)** copies an upstream folder at a resolved commit
-  into `skills/<name>/` and records it in `vendor/vendor.json`. Everything is checked in memory
-  first, so a refusal or a dry run writes nothing.
+  into `skills/<name>/` and records it, with a hash of every file, in `vendor/vendor.json`.
+  `vendor record` re-records the hashes after a change listed in `localChanges`, without fetching.
+  Everything is checked in memory first, so a refusal or a dry run writes nothing.
 - **[toolkit_root.py](../../agent_toolkit/toolkit_root.py)** loads `pyproject.toml` and refuses
   unless the project is named `agent-toolkit`.
 - **[markdown_links.py](../../agent_toolkit/markdown_links.py)** finds inline and reference link

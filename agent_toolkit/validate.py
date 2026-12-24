@@ -431,17 +431,26 @@ def _check_vendored_files(report: Report, path: Path, label: str, entry: dict, l
     commit = entry.get("commit") if isinstance(entry.get("commit"), str) and entry.get("commit") else "<commit>"
     recorded = _recorded_files(entry)
     if recorded is None:
+        if entry.get("localChanges"):
+            fix = f"run `vendor record {label}` to record them with the listed local changes"
+        else:
+            fix = f"run `vendor update {label} --commit {commit}` to record them"
         report.error(
             path,
             f'vendored "{label}": "files" must map each vendored file to "sha256:" and 64 lowercase hex '
-            f"characters; run `vendor update {label} --commit {commit}` to record them",
+            f"characters; {fix}",
         )
         return
-    current = folder_hashes(resolved) if resolved.is_dir() else {resolved.name: content_hash(resolved.read_bytes())}
+    if resolved.is_dir():
+        current = folder_hashes(resolved)
+        shown = {relative: f"{local.rstrip('/')}/{relative}" for relative in set(current) | set(recorded)}
+    else:
+        current = {resolved.name: content_hash(resolved.read_bytes())}
+        shown = {relative: local for relative in set(current) | set(recorded)}
     diff = hash_changes(recorded, current)
     if not diff:
         return
-    listed = ", ".join(f"{CHANGE_WORDS[kind]} {local.rstrip('/')}/{relative}" for kind, relative in diff)
+    listed = ", ".join(f"{CHANGE_WORDS[kind]} {shown[relative]}" for kind, relative in diff)
     if entry.get("localChanges"):
         advice = f"list the change in localChanges and run `vendor record {label}`"
     else:
@@ -477,6 +486,9 @@ def check_vendor(report: Report) -> None:
         changes = entry.get("localChanges")
         if not isinstance(changes, list) or not all(isinstance(c, str) for c in changes):
             report.error(path, f'vendored "{label}": "localChanges" must be a list of strings (empty when unchanged)')
+        recorded_changes = entry.get("recordedLocalChanges", [])
+        if not isinstance(recorded_changes, list) or not all(isinstance(c, str) for c in recorded_changes):
+            report.error(path, f'vendored "{label}": "recordedLocalChanges" must be a list of strings, as `vendor record` writes it')
         if "subpath" in entry and not isinstance(entry["subpath"], str):
             report.error(path, f'vendored "{label}": "subpath" must be a string')
         commit = entry.get("commit")

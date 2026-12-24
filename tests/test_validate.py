@@ -360,6 +360,22 @@ class Vendored(ValidateCase):
         _, out, _ = self.validate(self.vendor_files([entry]))
         self.assertProblem(out, "vendor/vendor.json", "error", "vendor update c4-architecture --commit 3027f20")
 
+    def test_missing_files_with_local_changes_says_to_run_vendor_record(self):
+        entry = {k: v for k, v in self.ENTRY.items() if k != "files"}
+        entry["localChanges"] = ["shortened the description"]
+        _, out, _ = self.validate(self.vendor_files([entry]))
+        self.assertProblem(out, "vendor/vendor.json", "error", "vendor record c4-architecture")
+        lines = [line for line in out.splitlines() if '"files"' in line]
+        self.assertFalse(any("vendor update" in line for line in lines), out)
+
+    def test_recorded_local_changes_must_be_a_list_of_strings(self):
+        _, out, _ = self.validate(self.vendor_files([dict(self.ENTRY, recordedLocalChanges="x")]))
+        self.assertProblem(out, "vendor/vendor.json", "error", '"recordedLocalChanges"')
+
+    def test_hidden_file_counts(self):
+        _, out, _ = self.edited({".hidden": "x\n"})
+        self.assertProblem(out, "vendor/vendor.json", "error", "added skills/c4-architecture/.hidden")
+
     def test_malformed_files(self):
         for files in ([], {"SKILL.md": "abc"}, {"SKILL.md": "sha256:" + "A" * 64}, {"SKILL.md": 1}):
             with self.subTest(files=files):
