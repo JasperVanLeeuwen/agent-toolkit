@@ -10,17 +10,20 @@ from __future__ import annotations
 import json
 import os
 import re
+import stat
 from pathlib import Path
 
 from agent_toolkit.errors import UsageError
+from agent_toolkit.textfiles import escaped
 
 CONFIG_KEY = "agent-toolkit.approvedSource"
 APPROVE = f"git config --global --add {CONFIG_KEY}"
 TEMPLATE = "templates/consumer/toolkit.json"
 ADDRESS = re.compile(r"[\w.-]+@[\w.-]+:")
 # Inside double quotes these mean the same to sh, cmd.exe and PowerShell. ASCII only, so that a
-# look-alike letter is noticed. Two backslashes would become one in sh; see is_network_path.
-UNSAFE = re.compile(r"[^A-Za-z0-9 ._:/\\@~+-]")
+# look-alike letter is noticed.
+UNSAFE = re.compile(r"[^A-Za-z0-9._:/\\@~+-]")
+MAX_SHOWN = 300
 
 
 # -- what a source names ---------------------------------------------------------------------
@@ -54,12 +57,53 @@ def repository_root(folder: Path) -> Path:
 
 
 def is_inside(path: Path, folder: Path) -> bool:
-    """Whether `path` is `folder` or below it, as written or after following links."""
-    folders = {os.path.normcase(folder), os.path.normcase(folder.resolve())}
-    written = Path(os.path.normcase(os.path.abspath(path)))
-    if any(written.is_relative_to(f) for f in folders):
-        return True  # before resolving: a link in the repository can lead to a network path
-    return any(Path(os.path.normcase(path.resolve())).is_relative_to(f) for f in folders)
+    """Whether `path` is `folder` or below it, as written or after following links.
+
+    Goes down one folder at a time and stops as soon as it is inside, so that a link in `folder`, which
+    can lead to a network host, is never followed, however the way there is spelled.
+    """
+    folders = [Path(os.path.normcase(f)) for f in (folder, folder.resolve())]
+
+    def below(candidate: Path) -> bool:
+        return any(Path(os.path.normcase(candidate)).is_relative_to(f) for f in folders)
+
+    def same(candidate: Path) -> bool:
+        try:
+            return os.path.samefile(candidate, folder)
+        except (OSError, ValueError):
+            return False
+
+    written = Path(os.path.abspath(path))
+    steps = [*reversed(written.parents), written]
+    return below(written) or any(below(step.resolve()) or same(step) for step in steps) or below(path.resolve())
+
+
+def refuse_links(root: Path, *files: str) -> None:
+    """Refuses a manifest or lock that is reached through a link in the repository.
+
+    Such a link can lead to a network host, or to storage that answers differently each time it is
+    read. A path outside the repository is the user's own choice.
+    """
+    repository = repository_root(root)
+    for file in files:
+        path = Path(os.path.abspath(root / file))
+        if not path.is_relative_to(repository):
+            continue
+        step = repository
+        for part in path.relative_to(repository).parts:
+            step /= part
+            if _is_link(step):
+                raise UsageError(f"{step} is a link; the toolkit reads its manifest and lock only from real "
+                                 "files and folders in the repository", help_hint=False)
+
+
+def _is_link(path: Path) -> bool:
+    try:
+        info = os.lstat(path)
+    except OSError:
+        return False
+    junction = getattr(stat, "IO_REPARSE_TAG_MOUNT_POINT", None)  # Windows only
+    return stat.S_ISLNK(info.st_mode) or (junction is not None and getattr(info, "st_reparse_tag", 0) == junction)
 
 
 # -- deciding --------------------------------------------------------------------------------
@@ -69,7 +113,9 @@ def never_approved(source: str, consumer_root: Path) -> str | None:
     """Why this source is refused whatever the user approved, or None."""
     if source.strip().lower().startswith("file://"):
         return f"the toolkit source {shown(source)} is a file:// address; name the folder itself instead"
-    if is_folder(source) and is_inside(consumer_root / source, repository_root(consumer_root)):
+    repository = repository_root(consumer_root)
+    # git tries "<folder>.git" as well, so a repository in such a folder must not pass as "<folder>".
+    if is_folder(source) and any(is_inside(consumer_root / name, repository) for name in (source, source + ".git")):
         return (f"the toolkit source {shown(source)} is inside this repository, where any branch can change it, "
                 "so it cannot be approved; use a toolkit outside the repository")
     return None
@@ -88,30 +134,43 @@ def matches(approved: str, location: str) -> bool:
     """`location` comes from absolute_source(). Addresses match as text, folders as absolute paths."""
     if approved == location:
         return True
-    if not (is_folder(location) and is_folder(approved) and Path(approved).is_absolute()):
+    if not (is_folder(approved) and Path(approved).is_absolute()):
         return False
     return os.path.normcase(Path(approved).resolve()) == os.path.normcase(location)
+
+
+def approved_from_the_start(location: str, toolkit_root: Path) -> bool:
+    source = template_source(toolkit_root)
+    return source is not None and matches(source, location)
 
 
 # -- telling the user ------------------------------------------------------------------------
 
 
 def shown(source: str) -> str:
-    """The source, with every character that a shell or a terminal could act on escaped."""
-    def escape(match):
-        code = ord(match.group())
-        return f"\\x{code:02x}" if code < 0x100 else f"\\u{code:04x}" if code < 0x10000 else f"\\U{code:08x}"
-    return UNSAFE.sub(escape, source)
+    """The source, with every character that a shell or a terminal could act on escaped, and cut short.
+
+    Spaces too, so that an address cannot hold sentences for an agent. A folder that exists keeps them:
+    a branch cannot create one outside the repository.
+    """
+    spaces = " " if is_folder(source) and Path(source).is_dir() else ""
+    text = "".join(c if c in spaces or not UNSAFE.match(c) else escaped(c) for c in source[:MAX_SHOWN])
+    return text + ("..." if len(source) > MAX_SHOWN else "")
 
 
 def how_to_approve(location: str) -> str:
-    if UNSAFE.search(location) or is_network_path(location):
-        return f'    {APPROVE} "<source>"\nwith <source> replaced by {shown(location)}, quoted for your shell'
+    # sh turns two backslashes into one, and reads one before a quote as part of the text. Git Bash
+    # also turns a leading // into /.
+    changed_by_sh = "\\\\" in location or location.endswith("\\") or is_network_path(location)
+    if shown(location) != location or changed_by_sh:
+        return f'    {APPROVE} "<source>"\nwith <source> replaced by that source, quoted for your shell.'
     return f'    {APPROVE} "{location}"'
 
 
 def refusal(location: str) -> str:
-    return (f"the toolkit source {shown(location)} is not approved. Its code would run with your permissions, "
-            "so nothing was fetched.\nIf you trust it, approve it once on this machine:\n"
-            f"{how_to_approve(location)}\n"
-            "An agent must not do this by itself: ask the person you work for.")
+    return ("the toolkit source is not approved, so nothing was fetched. Its code would run with your permissions.\n"
+            "An agent must not approve it by itself: ask the person you work for.\n"
+            "The source, as this repository gives it:\n"
+            f'    "{shown(location)}"\n'
+            "If you trust it, approve it once on this machine:\n"
+            f"{how_to_approve(location)}")

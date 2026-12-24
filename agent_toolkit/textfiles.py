@@ -16,6 +16,16 @@ SLASH_COMMENT = {".js", ".mjs", ".cjs", ".ts"}
 MARKDOWN = {".md", ".markdown"}
 
 
+def escaped(character: str) -> str:
+    code = ord(character)
+    return f"\\x{code:02x}" if code < 0x100 else f"\\u{code:04x}" if code < 0x10000 else f"\\U{code:08x}"
+
+
+def printable(text: str) -> str:
+    """Text from the repository, safe to print: terminal codes and invisible characters are escaped."""
+    return "".join(c if c.isprintable() or c in "\n\t" else escaped(c) for c in text)
+
+
 def is_text(data: bytes) -> bool:
     if b"\0" in data:
         return False

@@ -39,17 +39,19 @@ The numbers match the diagram's.
 
 1. The developer runs `install` from whichever toolkit copy they have.
 2. `install` loads the manifest: source, pinned ref, selections and targets.
-3. `install` asks `source` for the pinned commit.
+3. `install` asks `source` for the pinned commit. Before anything is fetched, the run stops if the
+   manifest or lock is behind a link, if the cache folder is inside the repository, or if the user did
+   not approve the source ([ADR 0005](../adr/0005-run-only-approved-sources.md)).
 4. `source` resolves the ref with git in the source's bare repository in the cache. A tag or full
-   commit ID that is already there needs no network; any other ref is fetched first. Then
-   `git archive` exports the commit.
+   commit ID that is already there needs no network; any other ref is fetched first. The
+   commit must be on a branch or tag of the source. Then `git archive` exports it.
 5. The snapshot is unpacked into a temporary folder and renamed into place, with its marker file
    written last. A snapshot that is already complete is reused. `install` then reads the lock
    and the consumer's current `AGENTS.md`, `CLAUDE.md` and `.mcp.json`.
 6. **Handover.** If the code that is running is not the snapshot's, `source.handover` runs the
    same command with the snapshot's own launcher and returns its exit code. The child starts
-   again from step 1 with `AGENT_TOOLKIT_HANDOVER` set to the commit, so it never hands over
-   again. The result never depends on which toolkit copy the developer started. If the
+   again from step 1 with `AGENT_TOOLKIT_HANDOVER` set to the commit, so it does not ask
+   about the source again and never hands over again. The result never depends on which toolkit copy the developer started. If the
    snapshot has no launcher, the code that is running carries on.
 7. `plan()` builds every expected file, the managed `AGENTS.md` block, the `CLAUDE.md` import and
    the `.mcp.json` entries. It uses only the snapshot and the text read in step 5. If `CLAUDE.md`
@@ -66,7 +68,7 @@ The numbers match the diagram's.
 - **`check`** ([check.py](../../agent_toolkit/check.py)) follows the same path with these
   differences:
   - it loads the manifest and the lock first, and fails before touching the cache if there is no
-    lock or if the lock's source, ref or selections differ from the manifest's;
+    lock or if the lock's source, ref or selections differ from the manifest's; then the stops of step 3 apply;
   - it opens the commit recorded in the lock, hands over as in step 6, and then fails if the
     pinned ref has moved since;
   - it plans without the `CLAUDE.md` choice, and checks the `@AGENTS.md` import line on its own;

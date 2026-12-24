@@ -51,12 +51,30 @@ class Handover(ConsumerCase):
         self.git_config.write_text("", encoding="utf-8")
         commit = self.toolkit.git("rev-parse", "HEAD")
         snapshot = self.cache / "snapshots" / commit
-        for value, code in ((commit, 0), ("0" * 40, 2), ("", 2)):
+        for value, code in ((commit, 0), ("0" * 40, 2), ("", 2), ("no marker", 2)):
             with self.subTest(value=value):
+                if value == "no marker":
+                    (snapshot / ".agent-toolkit-snapshot").unlink()
+                    value = commit
                 env = dict(os.environ, **self.env, AGENT_TOOLKIT_HANDOVER=value)
                 result = subprocess.run([sys.executable, str(snapshot / "agent-toolkit.py"), "check"], cwd=root,
                                         env=env, capture_output=True, text=True, encoding="utf-8")
                 self.assertEqual(result.returncode, code, result.stdout + result.stderr)
+
+    def test_no_second_handover(self):
+        """If the manifest changed after the first handover, the child stops."""
+        root = self.consumer()
+        self.install(root)
+        commit = self.toolkit.git("rev-parse", "HEAD")
+        self.toolkit.commit({"instructions/core.md": "## Core\n\nOther.\n"}, tag="v1.1.0")
+        self.set_manifest(root, ref="v1.1.0")
+        env = dict(os.environ, **self.env, AGENT_TOOLKIT_HANDOVER=commit)
+        launcher = self.cache / "snapshots" / commit / "agent-toolkit.py"
+        result = subprocess.run([sys.executable, str(launcher), "install"], cwd=root, env=env,
+                                capture_output=True, text=True, encoding="utf-8")
+        self.assertEqual(result.returncode, 3, result.stdout + result.stderr)
+        self.assertNotIn("handing over", result.stdout)
+        self.assertIn("changed while", result.stderr)
 
     def older_release(self):
         """A consumer with a planted git, pinned to a release that starts git by name, as v0.6.0 does."""

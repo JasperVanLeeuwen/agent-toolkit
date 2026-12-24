@@ -13,6 +13,7 @@ import json
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 
+from agent_toolkit.approval import refuse_links
 from agent_toolkit.args import ArgumentParser, parse
 from agent_toolkit.errors import CheckFailed, UsageError
 from agent_toolkit.manifest import LOCK_PATH, MANIFEST_PATH, Lock, Manifest, dump_lock, load_lock, load_manifest
@@ -55,6 +56,7 @@ def read_optional_text(path: Path) -> str | None:
 
 def load_state(ctx, args, ref: str | None = None) -> State:
     root = ctx.cwd.resolve()
+    refuse_links(root, args.manifest, LOCK_PATH)
     manifest = load_manifest(root / args.manifest)
     cache = cache_outside(args.cache_dir, ctx.env, root)
     tree = open_toolkit(cache, manifest.source, ref or manifest.ref, root)

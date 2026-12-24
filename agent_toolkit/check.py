@@ -7,6 +7,7 @@ For CI and git hooks. It reads the lock and regenerates the expected content wit
 
 from __future__ import annotations
 
+from agent_toolkit.approval import refuse_links
 from agent_toolkit.args import ArgumentParser, parse
 from agent_toolkit.errors import CheckFailed, UsageError
 from agent_toolkit.install import add_common_options, read_mcp_json, read_optional_text
@@ -14,7 +15,7 @@ from agent_toolkit.manifest import LOCK_PATH, effective_selections, load_lock, l
 from agent_toolkit.mcp import MCP_JSON, entry_hash
 from agent_toolkit.plan import AGENTS_MD, CLAUDE_IMPORT, CLAUDE_MD, PlanOptions, find_block, plan
 from agent_toolkit.source import ToolkitTree, absolute_source, cache_outside, handover, open_toolkit, resolve
-from agent_toolkit.textfiles import content_hash
+from agent_toolkit.textfiles import content_hash, printable
 
 SUMMARY = "Fail if generated toolkit files differ from the locked ref (for CI and git hooks)."
 RUN_INSTALL = "run `install`"
@@ -29,6 +30,7 @@ def run(ctx) -> int | None:
         return 0
 
     root = ctx.cwd.resolve()
+    refuse_links(root, args.manifest, LOCK_PATH)
     manifest = load_manifest(root / args.manifest)
     lock = load_lock(root / LOCK_PATH)
     if lock is None:
@@ -127,5 +129,5 @@ def mcp_problems(root, expected: dict) -> list[str]:
 
 def fail(ctx, problems: list[str]):
     for problem in problems:
-        ctx.stdout.write(f"check: {problem}\n")
+        ctx.stdout.write(f"check: {printable(problem)}\n")
     raise CheckFailed(f"check failed: {len(problems)} problem{'' if len(problems) == 1 else 's'}")

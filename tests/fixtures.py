@@ -35,6 +35,15 @@ def write_tree(root, files):
             path.write_text(content, encoding="utf-8", newline="")
 
 
+def link_folder(link, target):
+    """A link to a folder: a junction on Windows, which needs no permission, else a symlink."""
+    if os.name == "nt":
+        import _winapi
+        _winapi.CreateJunction(str(target), str(link))
+    else:
+        Path(link).symlink_to(target, target_is_directory=True)
+
+
 def _quiet_remove(path):
     try:
         remove_tree(path)

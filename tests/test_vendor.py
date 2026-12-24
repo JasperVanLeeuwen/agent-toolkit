@@ -78,6 +78,26 @@ class VendorCase(TreeCase):
         path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
 
 
+class WhereItComesFrom(VendorCase):
+    def test_cache_inside_the_repository_is_refused(self):
+        self.added()
+        self.env["AGENT_TOOLKIT_CACHE"] = str(self.root / ".cache")
+        for argv in (["add", "other", "--source", str(self.upstream.path), "--subpath", "skills/demo",
+                      "--commit", "v1", "--license", "MIT"], ["update", "demo", "--commit", "v1"]):
+            with self.subTest(command=argv[0]):
+                code, out, err = self.vendor(*argv)
+                self.assertEqual(code, 2, out + err)
+                self.assertIn("cache folder", err)
+
+    def test_unpublished_commit_of_a_local_clone(self):
+        commit = self.upstream.commit({"new.txt": "x"})
+        self.upstream.git("update-ref", "refs/remotes/pr/1", commit)
+        self.upstream.git("reset", "-q", "--hard", "v1")
+        code, out, err = self.add(ref=commit)
+        self.assertEqual(code, 3, out + err)
+        self.assertIn("was not found", err)
+
+
 class Add(VendorCase):
     def test_copies_files_and_writes_entry(self):
         out = self.added()

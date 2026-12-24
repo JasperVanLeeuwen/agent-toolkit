@@ -64,6 +64,19 @@ class Init(TreeCase):
         self.assertIn("inside this repository", out)
         self.assertNotIn("git config", out)
 
+    def test_a_template_with_its_own_source(self):
+        fork = self.make_tree({}, toolkit=False)
+        for name, expected in ((fork.as_posix(), None), (str(fork) + "/", None), ("./tools", "will refuse it"),
+                               ("file:///x", "will refuse it"), ("../fork", "approvedSource")):
+            copy = self.make_tree({"templates/consumer/toolkit.json": json.dumps(dict(json.loads(TEMPLATE), source=name))})
+            self.root = self.make_tree({}, toolkit=False)
+            with self.subTest(template=name), mock.patch.object(init, "TOOLKIT_ROOT", copy):
+                out, _ = self.run_init()
+                if expected:
+                    self.assertIn(expected, out)
+                else:
+                    self.assertNotIn("approvedSource", out)
+
     def test_the_default_source_needs_no_approval(self):
         out, _ = self.run_init()
         self.assertNotIn("approvedSource", out)

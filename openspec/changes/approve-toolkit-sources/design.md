@@ -49,7 +49,8 @@ a source the user did not choose. The normal case needs no new step.
   without resolving it, because resolving it already contacts the host.
 - **"Inside the repository"** means below the nearest parent folder that holds `.git`, or below the
   current folder when there is none. It is tested on the path as written, before links are
-  followed, and again on the resolved path. `file://` is refused, so that it is no way around this.
+  followed and one folder at a time, and again on the resolved path. Git also tries `<folder>.git`,
+  so that name is tested too. `file://` is refused, so that it is no way around this.
 - **The started copy's folder gets no automatic approval.** It would let a manifest that guesses
   `../agent-toolkit` pin any branch of the user's clone. Maintainers approve their clone once.
 - **Without a readable template, no source is approved automatically.** Such a copy (`pipx`, `uvx`)
@@ -72,13 +73,19 @@ a source the user did not choose. The normal case needs no new step.
   be refused by its own release. It skips the question only when the running code is itself the
   snapshot `<cache>/snapshots/<AGENT_TOOLKIT_HANDOVER>`, marker file included. The variable alone
   proves nothing: it could be left over in someone's shell.
+- **It never hands over again.** If it finds another commit than the variable names, it stops.
+- **A manifest or lock behind a link in the repository is refused** before it is opened. The link could
+  lead to a network host, or to storage that names another source on the second read.
 
 **The message**
 
-- It shows the approval command with the source in double quotes only when the source holds nothing
-  but ASCII letters, digits, spaces and `. _ : / \ @ ~ + -`, and is not a network path, which Git
-  Bash would change. Otherwise it shows the source with other characters escaped, and the command
-  with `<source>`. It tells an agent to ask the person it works for instead of approving by itself.
+- It tells an agent to ask the person it works for, and only then shows the source, in quotes, on its
+  own line and at most 300 characters long, because the source can hold sentences meant for an agent.
+- The approval command holds the source only when that has nothing but ASCII letters, digits and
+  `. _ : / \ @ ~ + -`, and no backslashes that Git Bash would change. Spaces are allowed only in a
+  folder that exists, which a branch cannot create outside the repository. Otherwise the source is
+  shown escaped and the command has `<source>`.
+- Other errors and `check` problems escape terminal codes, since they repeat the manifest and lock.
 - **Exit code 2**, a usage error: the way forward is in the message, so no `--help` pointer.
 
 **A module of its own**, `agent_toolkit/approval.py`, because the rule must be easy to review.

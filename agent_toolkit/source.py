@@ -26,7 +26,7 @@ from pathlib import Path, PurePosixPath
 from agent_toolkit import approval
 from agent_toolkit.approval import absolute_source
 from agent_toolkit.errors import ToolkitEnvironmentError, UsageError
-from agent_toolkit.textfiles import normalize
+from agent_toolkit.textfiles import normalize, printable
 
 SNAPSHOT_MARKER = ".agent-toolkit-snapshot"
 FULL_COMMIT = re.compile(r"[0-9a-f]{40}\Z")
@@ -182,7 +182,8 @@ def require_published(cache: Path, source: str, commit: str) -> None:
         _fetch(bare, source)  # it may have been published since the cache was filled
         if not published():
             raise ToolkitEnvironmentError(
-                f"commit {commit[:7]} is on no branch or tag of {source}; pin one that is, then run `install`")
+                f"commit {commit[:7]} is on no branch or tag of {source}; run `install`, or pin another "
+                "ref if that does not help")
 
 
 def snapshot(cache: Path, source: str, commit: str) -> Path:
@@ -280,7 +281,7 @@ def handover(command: str, ctx, tree: ToolkitTree, cache: Path) -> int | None:
     env["PATH"] = absolute_path()  # releases up to v0.6.0 start git by name (see find_git)
     if os.name == "nt":
         env[NO_CURRENT_FOLDER_ENV] = "1"
-    ctx.stdout.write(f"agent-toolkit: handing over to the pinned version {tree.ref} ({tree.commit[:7]})\n")
+    ctx.stdout.write(f"agent-toolkit: handing over to the pinned version {printable(tree.ref)} ({tree.commit[:7]})\n")
     result = subprocess.run(
         [sys.executable, str(launcher), command, *ctx.argv],
         cwd=ctx.cwd, env=env, capture_output=True, text=True, encoding="utf-8", errors="replace",
@@ -307,7 +308,7 @@ def approved_location(source: str, consumer_root: Path) -> str:
         raise UsageError(never, help_hint=False)
     location = absolute_source(source, consumer_root)
     approval.refuse_option(location)
-    if location == approval.template_source(TOOLKIT_ROOT):
+    if approval.approved_from_the_start(location, TOOLKIT_ROOT):
         return location
     find_git()  # without git, say that and not that the source is not approved
     # Only the user's own configuration counts. No value and a git error both approve nothing.
@@ -319,10 +320,10 @@ def approved_location(source: str, consumer_root: Path) -> str:
 
 def open_toolkit(cache: Path, source: str, ref: str, consumer_root: Path) -> ToolkitTree:
     """The toolkit at `ref`, whose code may then run: only approved sources and published commits."""
-    if handed_over(cache):  # the started copy asked
-        source = absolute_source(source, consumer_root)
-    else:
-        source = approved_location(source, consumer_root)
+    asked = handed_over(cache)  # by the started copy
+    source = absolute_source(source, consumer_root) if asked else approved_location(source, consumer_root)
     commit = resolve(cache, source, ref)
+    if asked and commit != os.environ[HANDOVER_ENV]:  # what it asked about is not this
+        raise ToolkitEnvironmentError("the manifest or the pinned ref changed while the command ran; run it again")
     require_published(cache, source, commit)
     return ToolkitTree(snapshot(cache, source, commit), source, ref, commit)
