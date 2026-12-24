@@ -40,6 +40,7 @@ Last updated: 2026-12-24.
 | `add-ready-skill` | The `ready` skill: a standard-library script that checks a change before review and runs the commands listed in `.agents/ready.json`; used by `workflow` and `reviewer`; ADR 0004 |
 | `run-git-from-path` | The toolkit starts git by its full path from PATH, never from the current folder, also when it hands over to an older pinned release |
 | `add-bigfoot-skill` | The `bigfoot` skill: hand over one piece of work, answer one round of questions, and get back a reviewed and archived branch that is ready to merge, with every decision listed; a rule in `workflow` says what asking for it approves |
+| `add-logo` | A black and white toolbox logo in `docs/assets/` (light, dark and icon), shown at the top of the README |
 
 ## Releases
 

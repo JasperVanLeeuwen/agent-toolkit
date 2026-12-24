@@ -1,3 +1,8 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/logo-dark.svg" />
+  <img src="docs/assets/logo-light.svg" alt="agent-toolkit logo: a toolbox with a face that winks with a check mark" width="420" />
+</picture>
+
 # agent-toolkit
 
 One place for the coding-agent setup that several repositories share: working instructions,
