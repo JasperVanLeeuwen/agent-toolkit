@@ -3,6 +3,14 @@
 Each release lists what was added, changed and removed, and any migration notes
 for consumer repos. Versions follow semantic versioning; consumer repos pin a tag.
 
+## Unreleased
+
+### Changed
+
+- README: a Workflow section after Upgrading. It shows how a change reaches consumers (made here,
+  released as a tag, taken with `upgrade`, guarded by `check`), the working steps the installed
+  fragments and role briefs set out, and where fixes go. Migration: none.
+
 ## v0.4.0 - 2026-12-23
 
 Tested: Windows 11 with Python 3.14 and 3.13; Linux (Docker) with Python 3.11 and 3.14.

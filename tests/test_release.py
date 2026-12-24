@@ -15,8 +15,8 @@ def read(relative):
 
 
 PYPROJECT = tomllib.loads(read("pyproject.toml"))
-README_SECTIONS = ["Principle", "Layout", "Adoption", "Upgrading", "Adding a skill", "Vendoring a skill",
-                   "Adding an adapter"]
+README_SECTIONS = ["Principle", "Layout", "Adoption", "Upgrading", "Workflow", "Adding a skill",
+                   "Vendoring a skill", "Adding an adapter"]
 ADRS = {
     "0001": ("neutral core", ["Claude plugins only", "per-repo copies", "git submodules"]),
     "0002": ("standard library", ["shell scripts", "Node.js", "PyPI packages"]),
@@ -64,6 +64,22 @@ class Readme(unittest.TestCase):
 
     def test_upgrading_names_upgrade(self):
         self.assertIn("upgrade", self.sections["Upgrading"])
+
+    def test_workflow_gives_the_release_cycle(self):
+        workflow = self.sections.get("Workflow", "")
+        for command in ("upgrade", "check"):
+            self.assertIn(f"`{command}", workflow)
+
+    def test_workflow_gives_the_working_steps(self):
+        workflow = self.sections.get("Workflow", "")
+        self.assertIn("worktree", workflow)
+        for role in ("reviewer", "plan-reviewer", "security-reviewer"):
+            self.assertIn(f"`{role}`", workflow)
+
+    def test_workflow_says_where_fixes_go(self):
+        workflow = self.sections.get("Workflow", "")
+        self.assertIn("in the toolkit", workflow)
+        self.assertIn("managed block", workflow)
 
 
 class DecisionRecords(unittest.TestCase):
