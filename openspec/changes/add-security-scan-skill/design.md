@@ -1,0 +1,78 @@
+# Design
+
+## Context
+
+See proposal.md for the why. What shapes the approach:
+
+- Toolkit code may start only git, and a script in a skill may run only what a consumer lists (ADR 0004).
+- `ready` already runs the commands in `.agents/ready.json`, without a shell, and fails on any exit code
+  but 0. On failure it prints the last 40 lines and keeps the full log in the temp folder. It hides only
+  the token shapes it knows, so a scanner's own redaction has to be on.
+- `ready` also has its own secrets check: a short list of known token shapes in what the branch adds. A
+  scanner knows far more kinds and can read the whole history.
+- `core` says to confirm before sending anything to an external service, and `dependencies` says to ask
+  before adding a dependency and to make no unrelated upgrades.
+
+## Goals / Non-Goals
+
+**Goals:** the agent handles a finding the way the owner would want; no secret is exposed by looking for
+one; no cost to consumers who do not select the skill.
+
+**Non-Goals:** comparing scanners in depth, or making scan results the same across tools.
+
+A failure even if it works: checks pass because agents learned to silence findings.
+
+## Decisions
+
+- **Guidance only, no script.** A wrapper would have to follow each scanner's options and output, and
+  agents can read both. Alternative: a script that runs scanners and prints one format. Dropped as upkeep
+  without a clear gain; `ready` already gives one line and an exit code.
+- **One suggestion per kind, not a catalogue.** A list ages and leaves the choice to the agent. The
+  suggestions are only for repositories without a scanner.
+- **Betterleaks for secrets.** Checked on 2026-12-25: MIT, version 2.0.3 of 2026-12-16. It can scan only
+  the branch (`--revision=main..HEAD`), `--redact` covers terminal and reports, scans do not check
+  secrets with the provider unless asked, and exit codes tell findings (1) from errors (2).
+  - *Gitleaks* is better known, but its README says it gets security patches only and that its author
+    moved to Betterleaks. It also uses exit code 1 for both leaks and errors. A repository that has it
+    keeps it.
+  - *TruffleHog* is AGPL-3.0, and checks found credentials with their provider by default (from memory, not
+    checked), which is what the skill forbids unasked.
+  - Risk: Betterleaks is young, and version 2 renamed options. See Risks.
+- **OSV-Scanner for dependencies.** It reads lockfiles of many languages, and its exit codes tell findings
+  (1) from errors (127) and nothing to scan (128). By default it sends package names and versions to
+  OSV.dev; `--offline` uses a downloaded database.
+  - *Trivy* also covers containers and secrets, which is more than this skill needs.
+- **Secrets go in `ready`, dependencies do not.** The secrets scan can be limited to the branch, so it
+  fails only for what the branch did. OSV-Scanner exits 1 for any finding, so an advisory published
+  overnight would block unrelated work.
+
+  ```json
+  {"name": "secrets", "run": ["betterleaks", "git", ".", "--redact", "--revision=main..HEAD"]}
+  ```
+
+- **New or old is decided from the diff, not from a baseline.** A dependency finding is new when the branch
+  changed the version it names. That works with every scanner and leaves no file to maintain.
+- **Secrets have no "old" exception.** An old leaked secret is as usable as a new one. The stop is the same
+  as the one in `ready` and `bigfoot`.
+- **Listing a command is approval to run it.** The owner reviews `.agents/ready.json` like code, so asking
+  again each time adds nothing. Outside it, the first scan that sends data needs a yes.
+- **Opt-in.** It needs programs the toolkit does not install, so selecting it for everyone would promise
+  something that does not work yet. `ready` and `bigfoot` work as installed, and are selected.
+- **`ready` and `workflow` do not change.** The skill's description and the reviewer brief are enough to
+  find it; a rule in `workflow` would load in every consumer's sessions.
+- **No ADR.** It follows ADR 0002 and 0004 and is easy to reverse.
+
+## Risks / Trade-offs
+
+- [A scanner changes its options] → The skill gives one command per scanner, its documentation link and
+  the date checked, and says that the scanner's own help wins.
+- [Betterleaks loses its maintainer] → Only the suggestion changes; the rules do not name a tool.
+- [A wrong "not reachable" hides a real problem] → What cannot be settled counts as real, silencing needs
+  the owner, and the security reviewer checks silenced findings.
+- [The branch is not based on `main`] → The skill says to use the same base as `base` in `ready.json`.
+- [Text tests cannot show that agents follow the skill] → Trial runs in a scratch repository, recorded here.
+
+## Trial runs
+
+To be filled in during the build (tasks 4.1 and 4.2). The commands above come from the scanners'
+documentation and have not been run yet: neither scanner is installed on the machine this was written on.
