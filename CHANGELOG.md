@@ -5,10 +5,20 @@ for consumer repos. Versions follow semantic versioning; consumer repos pin a ta
 
 ## Unreleased
 
+### Added
+
+- The `security-scan` skill: tells agents which open source scanners to use for leaked secrets and
+  vulnerable dependencies, how to run them without exposing a secret, and what to do with each finding.
+  The template does not select it, and the toolkit does not install scanners.
+  Migration: to use it, add `security-scan` to `skills` in `.agents/toolkit.json`, run `install`, and
+  install the scanners yourself.
+
 ### Changed
 
 - This repository upgraded its own toolkit to `v0.7.0` and turned on the `ready` and `bigfoot` skills
   (`.agents/toolkit.json`). Consumers: nothing to do.
+- The `security-reviewer` brief uses the results of the repository's scanners and checks findings that were
+  called false or silenced. Consumers: nothing to do.
 
 ## v0.7.0 - 2026-12-24
 

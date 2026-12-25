@@ -71,6 +71,13 @@ class Readme(unittest.TestCase):
         self.assertIn('"commands": [', adoption)
         self.assertRegex(adoption, r"(?i)run with your permissions")
 
+    def test_adoption_covers_the_security_scan(self):
+        adoption = " ".join(read("README.md").split("## Adoption", 1)[1].split("\n## ", 1)[0].split())
+        for phrase in ("The `security-scan` skill is not selected", "add `security-scan` to `skills`", "run `install`",
+                       "install the scanners yourself", "(skills/security-scan/SKILL.md)"):
+            with self.subTest(phrase=phrase):
+                self.assertIn(phrase, adoption)
+
     def test_workflow_names_ready_at_the_evidence_step(self):
         row = next(line for line in self.sections["Workflow"].splitlines() if line.startswith("| Show the evidence |"))
         self.assertIn("`ready`", row)

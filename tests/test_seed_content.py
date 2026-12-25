@@ -262,6 +262,19 @@ class SecurityReviewer(unittest.TestCase):
                 self.assertIn(needle, body)
         self.assertRegex(body, r"exploit or failure scenario")
 
+    def test_uses_scan_results(self):
+        body = flat("roles/security-reviewer.md")
+        for phrase in ("Use the results of the secret and dependency scanners the repository has",
+                       "Check each finding that was called false or silenced", "`betterleaks:allow`", "`gitleaks:allow`",
+                       "Run only scans that are the same on the base branch", "adds or edits a command, or a script, setting or program it uses",
+                       "get approval before you run it, or `ready`",
+                       "A dependency scan can contact addresses that the change's own files name, and send them a login: turn that "
+                       "off (`--no-resolve` in OSV-Scanner), or ask first.",
+                       "say that no scan was run", "A clean scan does not replace this review"):
+            with self.subTest(phrase=phrase):
+                self.assertIn(phrase, body)
+        self.assertNotIn("security-scan", body, "the brief holds without the skill")
+
 
 class WorkflowPointsToReviews(unittest.TestCase):
     def test_plan_and_security_reviews(self):
@@ -301,6 +314,7 @@ class ConsumerTemplate(unittest.TestCase):
     def test_selects_the_skills(self):
         manifest = json.loads(read("templates/consumer/toolkit.json"))
         self.assertEqual(manifest["skills"], ["c4-architecture", "ready", "bigfoot"])
+        self.assertNotIn("security-scan", manifest["skills"], "it needs scanners the toolkit does not install")
 
     def test_selects_every_role(self):
         manifest = json.loads(read("templates/consumer/toolkit.json"))
@@ -364,13 +378,14 @@ class InstallsIntoAConsumer(ConsumerCase):
                      ".agents/skills/c4-architecture/SKILL.md", ".claude/skills/c4-architecture/LICENSE"):
             self.assertTrue((root / path).is_file(), path)
 
-    def test_bigfoot_installs_for_each_target(self):
-        root = self.consumer(ref=RELEASE, source=str(self.toolkit.path), instructions=["core"], skills=["bigfoot"],
-                             roles=[])
+    def test_text_skills_install_for_each_target(self):
+        root = self.consumer(ref=RELEASE, source=str(self.toolkit.path), instructions=["core"],
+                             skills=["bigfoot", "security-scan"], roles=[])
         self.install(root)
         for folder in (".agents", ".claude"):
-            with self.subTest(folder=folder):
-                self.assertTrue((root / folder / "skills" / "bigfoot" / "SKILL.md").is_file())
+            for skill in ("bigfoot", "security-scan"):
+                with self.subTest(folder=folder, skill=skill):
+                    self.assertTrue((root / folder / "skills" / skill / "SKILL.md").is_file())
         code, out, err = self.run_cli(root, "check")
         self.assertEqual(code, 0, out + err)
 
