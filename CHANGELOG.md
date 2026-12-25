@@ -8,7 +8,7 @@ for consumer repos. Versions follow semantic versioning; consumer repos pin a ta
 Tested: Windows 11 with Python 3.14 and 3.13; Linux (Docker) with Python 3.11 and 3.14 (six tests
 skipped there: they need Windows or a Python 3.10; two skipped on Windows: they need links or names
 that Windows does not allow, and ran on Linux). The questions of `install` and `upgrade` were also
-tried by hand in a Windows console and a Linux terminal.
+answered by a script in a real Windows console and a Linux terminal.
 Not run: macOS, Python 3.11 on Windows, Ctrl+C at a question in a Windows console, a real SSH
 connection and a real network share.
 
