@@ -3,7 +3,17 @@
 Each release lists what was added, changed and removed, and any migration notes
 for consumer repos. Versions follow semantic versioning; consumer repos pin a tag.
 
-## Unreleased
+## v0.8.0 - 2026-12-25
+
+Tested: Windows 11 with Python 3.14 and 3.13; Linux (Docker) with Python 3.11 and 3.14 (six tests
+skipped there: they need Windows or a Python 3.10; two skipped on Windows: they need links or names
+that Windows does not allow, and ran on Linux). The questions of `install` and `upgrade` were also
+tried by hand in a Windows console and a Linux terminal.
+Not run: macOS, Python 3.11 on Windows, Ctrl+C at a question in a Windows console, a real SSH
+connection and a real network share.
+
+**Start the upgrade from a copy of this release.** An older copy cannot ask which new items you want; it
+only shows you the list.
 
 ### Added
 
@@ -22,6 +32,7 @@ for consumer repos. Versions follow semantic versioning; consumer repos pin a ta
 
 ### Changed
 
+- The pilot prompt pins `v0.8.0`, and the README's examples pin the current release.
 - This repository upgraded its own toolkit to `v0.7.0` and turned on the `ready` and `bigfoot` skills
   (`.agents/toolkit.json`). Consumers: nothing to do.
 - The `security-reviewer` brief uses the results of the repository's scanners and checks findings that were
