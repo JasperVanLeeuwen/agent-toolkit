@@ -1,0 +1,115 @@
+# optional-items Specification
+
+## Purpose
+
+Makes sure a consumer hears about toolkit items it does not use, and lets a person choose them while
+installing or upgrading, without anything being selected for them.
+
+## Requirements
+
+### Requirement: Optional items are what the manifest leaves out
+The optional items SHALL be the skills, instruction fragments, roles and MCP servers that the toolkit at the
+pinned commit offers, the manifest does not select and the repository does not hold in the place it would be
+installed, such as a hand copy. The `core` fragment and OpenSpec skills SHALL never be
+among them, and MCP servers SHALL be only when the manifest has the `claude` target.
+
+#### Scenario: New skill in a release
+- **WHEN** the pinned toolkit has a skill `tdd` that the manifest does not list
+- **THEN** `tdd` is an optional item, shown as a skill with the start of its description
+
+#### Scenario: Hand copy
+- **WHEN** the repository has a `.claude/skills/tdd` that the manifest does not select
+- **THEN** `tdd` is not asked about or listed, and `--add tdd` still selects it, subject to `--adopt`
+
+#### Scenario: Everything selected
+- **WHEN** the manifest selects every item the toolkit offers
+- **THEN** nothing is asked or listed
+
+### Requirement: A person in a terminal is asked
+`install` and `upgrade` SHALL ask yes or no for each optional item when standard input and output are both a
+terminal and the lock is missing or records another commit than the one being installed. No answer SHALL mean
+no. The toolkit copy the user started SHALL ask, before it hands over. Ending the input or interrupting a
+question SHALL stop the command with a nonzero exit code and change nothing.
+
+#### Scenario: Yes to one item
+- **WHEN** a person runs `upgrade v1.1.0` in a terminal, answers `y` for `tdd` and presses Enter for the rest
+- **THEN** the manifest selects `tdd` and pins `v1.1.0`, `tdd` is installed, and `check` exits 0
+- **AND** no other item was added
+
+#### Scenario: Interrupted question
+- **WHEN** the person presses Ctrl+C at a question
+- **THEN** the exit code is nonzero and no file has changed
+
+#### Scenario: Same commit again
+- **WHEN** `install` runs again with the commit the lock records
+- **THEN** it asks nothing
+
+### Requirement: Without a terminal the items are listed
+When it cannot ask, or in a dry run, a run that would otherwise ask SHALL list the optional items and SHALL
+NOT wait for input. The list SHALL tell an agent to ask the person it works for which items to add and not to
+choose itself, and SHALL say how to add one. The list SHALL be printed once in a run.
+
+#### Scenario: An agent upgrades
+- **WHEN** an agent runs `upgrade v1.1.0` with no terminal and `tdd` is not selected
+- **THEN** the upgrade completes without `tdd`, and the output names `tdd`, `--add tdd` and says to ask the person
+
+### Requirement: An older started copy still gives the list
+When the started toolkit copy is older than this feature, the pinned code SHALL print the list and SHALL ask
+nothing. The list SHALL then name the manifest, and not `--add`, as the way to add an item.
+
+#### Scenario: Started from an older copy
+- **WHEN** a copy without this feature hands over to a release that has it
+- **THEN** the output lists the optional items and says to add them to the manifest and run `install`
+
+### Requirement: Stale answers are not written
+When the questions are answered, and a consumer file that was read before them has changed or the manifest or
+lock is reached through a link, the command SHALL stop with a nonzero exit code and write nothing.
+
+#### Scenario: Manifest edited while a question waits
+- **WHEN** the manifest is edited while a question waits and the person then answers
+- **THEN** the command stops, says what changed, and the edit is still there
+
+### Requirement: Items are safe to print
+Each item SHALL be shown with its kind, its name and a short description where the toolkit has one, without
+control characters. A character that the output cannot encode SHALL be escaped and never fail the run. The
+question and the list SHALL show the `ref` without spaces, so that it cannot hold sentences for an agent.
+
+#### Scenario: Pipe that lacks a character
+- **WHEN** a description holds an arrow, the output is cp1252 and `upgrade` lists that item
+- **THEN** the exit code is 0 and the arrow is shown escaped
+
+#### Scenario: Ref that reads like an instruction
+- **WHEN** a branch's manifest pins a ref with a sentence in it, such as a git search
+- **THEN** the question and the list show its spaces escaped
+
+### Requirement: --add selects an item
+`install` and `upgrade` SHALL accept `--add NAME`, more than once, which adds the item to its list in the
+manifest and installs it in the same run, also when the lock already records the commit. An item given with
+`--add` SHALL NOT be asked about. A name that is already selected SHALL change nothing. A name the toolkit does
+not offer, or offers in more than one kind, SHALL be a usage error that changes nothing.
+
+#### Scenario: Add later
+- **WHEN** a consumer that declined `tdd` runs `install --add tdd`
+- **THEN** the manifest selects `tdd` and its files are installed
+
+#### Scenario: Unknown name
+- **WHEN** the user runs `install --add nope`
+- **THEN** the exit code is 2, the message names `nope`, and no file has changed
+
+#### Scenario: Pinned release does not know --add
+- **WHEN** the pinned release is older than this feature and has a skill `tdd`
+- **THEN** `install --add tdd` still selects and installs `tdd`
+
+### Requirement: Added items keep the manifest intact
+Adding an item SHALL change only the list it belongs to, creating the list when it is missing. The other keys,
+their order, the layout and the line endings SHALL stay as they were. When the file cannot be edited in place it
+SHALL be written with two-space indents and the output SHALL say so. When the install refuses or fails, or the
+run is a dry run, the manifest SHALL be left byte-for-byte as it was.
+
+#### Scenario: List over several lines
+- **WHEN** a CRLF manifest lists its skills over several lines and `tdd` is added
+- **THEN** only the `skills` list differs from the old file, and line endings are still CRLF
+
+#### Scenario: Install refuses
+- **WHEN** a person accepts `tdd` and a hand copy of `tdd` makes the install refuse
+- **THEN** the manifest is unchanged and the refusal names `--adopt tdd`
