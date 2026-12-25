@@ -197,6 +197,51 @@ def set_json_string(text: str, key: str, value: str) -> tuple[str, bool]:
             continue
     if len(candidates) == 1:
         return candidates[0], False
+    return _written_again(text, wanted), True
+
+
+def add_json_name(text: str, key: str, name: str) -> tuple[str, bool]:
+    """`text` (a JSON object) with `name` added to the top-level list `key`, as `set_json_string` does it.
+
+    The list holds plain names. A new name gets the spacing of the names before it; a missing list is
+    added at the end.
+    """
+    data = json.loads(text)
+    wanted = dict(data, **{key: [*data.get(key, []), name]})
+    new_name = json.dumps(name, ensure_ascii=False)
+    edits = []
+    if key in data:
+        for match in re.finditer(rf'"{re.escape(key)}"\s*:\s*\[([^\]]*)\]', text):
+            edits.append(text[: match.start(1)] + _with_name(match.group(1), new_name) + text[match.end(1):])
+    else:
+        body, end = re.fullmatch(r"(.*\S)(\s*\}\s*)", text, re.DOTALL).groups()
+        spacing = re.match(r"\s*\{(\s*)", text).group(1) or " "
+        edits.append(f"{body},{spacing}{json.dumps(key)}: [{new_name}]{end}")
+    candidates = []
+    for edited in edits:
+        try:
+            if json.loads(edited) == wanted:
+                candidates.append(edited)
+        except json.JSONDecodeError:
+            continue
+    if len(candidates) == 1:
+        return candidates[0], False
+    return _written_again(text, wanted), True
+
+
+def _with_name(names: str, new_name: str) -> str:
+    """The inside of a JSON list of names, with one more name at the end."""
+    if not names.strip():
+        return new_name
+    body = names.rstrip()
+    gaps = set(re.findall(r",(\s*)", body))
+    if not gaps:  # one name: a line of its own means one line for each
+        first = names[: len(names) - len(names.lstrip())]
+        gaps = {first if "\n" in first else " "}
+    return f"{body},{gaps.pop() if len(gaps) == 1 else ' '}{new_name}{names[len(body):]}"
+
+
+def _written_again(text: str, wanted: dict) -> str:
     newline = "\r\n" if "\r\n" in text else "\n"
     dumped = json.dumps(wanted, indent=2, ensure_ascii=False) + "\n"
-    return dumped.replace("\n", newline), True
+    return dumped.replace("\n", newline)

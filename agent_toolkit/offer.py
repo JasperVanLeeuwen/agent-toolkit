@@ -1,0 +1,164 @@
+"""Optional items: what the toolkit offers and the manifest does not select.
+
+`install` and `upgrade` ask a person in a terminal about each one, and list them when nobody can
+answer (openspec/specs/optional-items). Only a person's answer or `--add` selects an item. This module
+writes no file; the names it returns are added to the manifest by `install`.
+"""
+
+from __future__ import annotations
+
+import os
+from dataclasses import dataclass
+
+from agent_toolkit import mcp
+from agent_toolkit.errors import CheckFailed, UsageError
+from agent_toolkit.frontmatter import parse_frontmatter
+from agent_toolkit.manifest import MANIFEST_PATH, Manifest, effective_selections
+from agent_toolkit.names import is_valid_name
+from agent_toolkit.openspec import is_openspec_skill_dir
+from agent_toolkit.source import ToolkitTree
+from agent_toolkit.textfiles import escaped
+
+KINDS = {"skills": "skill", "instructions": "instruction fragment", "roles": "role", "mcp": "MCP server"}
+LONGEST_DESCRIPTION = 160
+
+
+@dataclass(frozen=True)
+class Item:
+    key: str  # the manifest list it belongs to
+    name: str
+    description: str = ""
+
+    def __str__(self) -> str:
+        return f"{KINDS[self.key]} {self.name}" + (f": {self.description}" if self.description else "")
+
+
+# -- finding ---------------------------------------------------------------------------------
+
+
+def offered(tree: ToolkitTree) -> list[Item]:
+    """Every item a manifest can select from `tree`. One that cannot be read never stops an install."""
+    items = []
+    for path in tree.files_under("skills"):
+        name, _, rest = path.partition("/")
+        if rest == "SKILL.md" and is_valid_name(name) and not is_openspec_skill_dir(tree.root / "skills" / name):
+            items.append(Item("skills", name, _described(tree, f"skills/{path}")))
+    for key in ("instructions", "roles"):
+        for path in tree.files_under(key):
+            name = path.removesuffix(".md")
+            if name != path and is_valid_name(name):
+                items.append(Item(key, name, _described(tree, f"{key}/{path}")))
+    if tree.exists(mcp.SERVERS_PATH):
+        try:
+            servers = mcp.load(tree.read(mcp.SERVERS_PATH).decode("utf-8"), mcp.SERVERS_PATH)
+        except (UsageError, UnicodeDecodeError):
+            servers = {}
+        items += [Item("mcp", name, _short(servers[name]["description"])) for name in sorted(servers)]
+    return items
+
+
+def optional(items: list[Item], manifest: Manifest) -> list[Item]:
+    selected = effective_selections(manifest)
+    return [item for item in items if item.name not in selected[item.key]
+            and (item.key != "mcp" or "claude" in manifest.targets)]
+
+
+def _described(tree: ToolkitTree, path: str) -> str:
+    try:
+        text = tree.read(path).decode("utf-8")
+        if path.startswith("instructions/"):
+            return _short(next((line.lstrip("#") for line in text.splitlines() if line.startswith("#")), ""))
+        return _short((parse_frontmatter(text).data or {}).get("description"))
+    except Exception:  # noqa: BLE001  (a description is a courtesy; `validate` reports what is wrong with it)
+        return ""
+
+
+def _short(description) -> str:
+    """The first sentence, on one line, without control characters."""
+    if not isinstance(description, str):
+        return ""
+    text = " ".join(description.split())
+    end = text.find(". ")
+    text = text if end < 0 else text[: end + 1]
+    if len(text) > LONGEST_DESCRIPTION:
+        text = text[:LONGEST_DESCRIPTION].rstrip() + "..."
+    return "".join(c if c.isprintable() else escaped(c) for c in text)
+
+
+# -- choosing --------------------------------------------------------------------------------
+
+
+def named(names: list[str], items: list[Item], manifest: Manifest, ref: str) -> list[Item]:
+    """The items `--add` names that the manifest does not select yet."""
+    selected = effective_selections(manifest)
+    found = []
+    for name in dict.fromkeys(names):
+        matches = [item for item in items if item.name == name]
+        if not matches:
+            raise UsageError(f'--add: the toolkit at {ref} offers no item "{name}"')
+        if len(matches) > 1:
+            kinds = " and a ".join(KINDS[item.key] for item in matches)
+            raise UsageError(f'--add: "{name}" is a {kinds}; add it to the right list in the manifest yourself')
+        found += [item for item in matches if name not in selected[item.key]]
+    return found
+
+
+def ask(ctx, items: list[Item], ref: str) -> list[Item]:
+    """The items the person says yes to. Stopping at a question raises, so nothing gets installed."""
+    out = ctx.stdout
+    out.write(f"\nagent-toolkit {ref} offers items this repository does not use. "
+              "Press Enter to leave one out; `--add NAME` adds it later.\n")
+    chosen = []
+    for item in items:
+        out.write(f"  {item}\n")
+        while True:
+            out.write("    Add it? [y/N] ")
+            out.flush()
+            try:
+                line = ctx.stdin.readline()
+            except KeyboardInterrupt:
+                line = ""
+            if not line:
+                out.write("\n")
+                raise CheckFailed("stopped at a question; nothing was changed")
+            answer = line.strip().lower()
+            if answer in ("y", "yes"):
+                chosen.append(item)
+            if answer in ("y", "yes", "n", "no", ""):
+                break
+    out.write("\n")
+    return chosen
+
+
+def listing(items: list[Item], ref: str, can_add: bool = True) -> str:
+    """What to print when nobody was asked. `can_add`: the started copy knows `--add`."""
+    if can_add:
+        how = f"run the same command again with `--add NAME`, for example `--add {items[0].name}`"
+    else:
+        how = f"add its name to {', '.join(f'`{key}`' for key in KINDS)} in {MANIFEST_PATH} and run `install`"
+    lines = "".join(f"  {item}\n" for item in items)
+    return (f"\nagent-toolkit {ref} offers items this repository does not use:\n{lines}"
+            "Agents: ask the person you work for which of these to add; do not choose for them.\n"
+            f"To add one, {how}.\n")
+
+
+def can_ask(ctx) -> bool:
+    return is_terminal(ctx.stdin) and is_terminal(ctx.stdout)
+
+
+def is_terminal(stream) -> bool:
+    try:
+        if stream is None or not stream.isatty():
+            return False
+        descriptor = stream.fileno() if os.name == "nt" else None
+    except (OSError, ValueError):  # closed; or, on Windows, a stream without a descriptor
+        return stream is not None and not stream.closed
+    if descriptor is None:
+        return True
+    # Windows also calls NUL a terminal; only a console has a mode.
+    import ctypes
+    import msvcrt
+    from ctypes import wintypes
+    mode = wintypes.DWORD()
+    handle = wintypes.HANDLE(msvcrt.get_osfhandle(descriptor))
+    return bool(ctypes.WinDLL("kernel32").GetConsoleMode(handle, ctypes.byref(mode)))

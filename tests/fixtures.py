@@ -111,8 +111,10 @@ class TreeCase(unittest.TestCase):
             subprocess.run(["git", "config", "--global", "--add", "agent-toolkit.approvedSource", str(source)],
                            check=True, capture_output=True)
 
-    def cli(self, root, *argv, commands=None, env=None):
-        """Runs `agent-toolkit <argv>` with cwd=root; returns (exit code, stdout, stderr)."""
-        io = CapturedIo(cwd=root, env=env)
+    def cli(self, root, *argv, commands=None, env=None, answers=None):
+        """Runs `agent-toolkit <argv>` with cwd=root; returns (exit code, stdout, stderr).
+
+        With `answers`, the command runs in a fake terminal where this text is typed."""
+        io = CapturedIo(cwd=root, env=env, answers=answers)
         code = run(list(argv), io, commands=commands or DEFAULT_COMMANDS)
         return code, io.out(), io.err()

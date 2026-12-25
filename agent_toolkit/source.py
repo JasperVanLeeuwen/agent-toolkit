@@ -258,6 +258,7 @@ class ToolkitTree:
 
 
 HANDOVER_ENV = "AGENT_TOOLKIT_HANDOVER"
+OFFERED_ENV = "AGENT_TOOLKIT_OFFERED"  # the started copy asks about optional items, or lists them, itself
 # Windows then leaves the current folder out when a program is started by name. Capitals, as in
 # os.environ, so that a value the user set is replaced.
 NO_CURRENT_FOLDER_ENV = "NODEFAULTCURRENTDIRECTORYINEXEPATH"
@@ -277,7 +278,7 @@ def handover(command: str, ctx, tree: ToolkitTree, cache: Path) -> int | None:
         return None
     if ctx.env.get(HANDOVER_ENV) == tree.commit:
         return None
-    env = dict(os.environ, **{HANDOVER_ENV: tree.commit, "AGENT_TOOLKIT_CACHE": str(cache)})
+    env = dict(os.environ, **{HANDOVER_ENV: tree.commit, OFFERED_ENV: tree.commit, "AGENT_TOOLKIT_CACHE": str(cache)})
     env["PATH"] = absolute_path()  # releases up to v0.6.0 start git by name (see find_git)
     if os.name == "nt":
         env[NO_CURRENT_FOLDER_ENV] = "1"
