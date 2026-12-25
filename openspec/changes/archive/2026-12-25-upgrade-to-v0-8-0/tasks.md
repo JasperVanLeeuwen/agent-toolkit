@@ -8,7 +8,7 @@
 
 ## 2. Evidence
 
-- [ ] 2.1 Run the installed `ready` script, which runs `python -m unittest`, `validate --strict` and `check`, and `openspec validate upgrade-to-v0-8-0 --strict`. Verify all pass, and that `check` reports `v0.8.0`.
+- [x] 2.1 Run the installed `ready` script, which runs `python -m unittest`, `validate --strict` and `check`, and `openspec validate upgrade-to-v0-8-0 --strict`. Verify all pass, and that `check` reports `v0.8.0`.
 
 ## Workflow follow-up
 

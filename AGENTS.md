@@ -10,9 +10,10 @@ writes; never copy it in by hand. The sections above the block are this reposito
 the general working rules are in the block.
 
 The installed copies (the block, `.agents/roles/`, `.claude/agents/` and the `c4-architecture`,
-`ready`, `bigfoot` and `security-scan` skills under `.agents/skills/` and `.claude/skills/`) come from the pinned
-release, not from your working tree. A change to `instructions/`, `skills/` or `roles/` reaches them
-only once it is released and this repository is upgraded. Never fix a copy: fix the source.
+`ready`, `bigfoot` and `security-scan` skills under `.agents/skills/` and `.claude/skills/`) come
+from the pinned release, not from your working tree. A change to `instructions/`, `skills/` or
+`roles/` reaches them only once it is released and this repository is upgraded. Never fix a copy:
+fix the source.
 
 `.claude/settings.json` turns the toolkit's own Claude plugin off in this repository
 (`"team-workflow@agent-toolkit": false` under `enabledPlugins`). With the plugin on, every toolkit
