@@ -1,6 +1,6 @@
 {
   "agentsMd": "sha256:6b27ee284c692b339d180d1f9b10662bce7cab3b9897687cf161ed577b6867e2",
-  "commit": "a7ac13f6c8eb0211fe7754f1e483bdd6a1037bbb",
+  "commit": "1addf1222f1a234d240cc19085fb807610bb574c",
   "files": {
     ".agents/roles/plan-reviewer.md": "sha256:b868fc0e02e656351036351fb43ca6712f05445f51f62669b038fa0abb67244c",
     ".agents/roles/reviewer.md": "sha256:9456f01fb957be6e00e54db0af3179d888c748f5d7cd7c63dfaf38631eeade80",
