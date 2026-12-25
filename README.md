@@ -112,7 +112,7 @@ instead.
      `--migrate-claude-md` (move its content into `AGENTS.md`) or `--keep-claude-md` (keep it
      and add the `@AGENTS.md` import).
    - **Items you do not select.** In a terminal, `install` asks yes or no about each item the release
-     offers and the manifest does not select. Enter means no. Add one later with `install --add <name>`.
+     offers and the manifest does not select, unless your repository already has it. Enter means no. Add one later with `install --add <name>`.
    - **Hand copies of a selected skill or role.** These are refused until you pass
      `--adopt <name>`, which shows the diff first.
    - **OpenSpec skills and marker files.** They are left alone.
@@ -202,7 +202,8 @@ python ~/agent-toolkit-v0.7.0/agent-toolkit.py upgrade v0.7.0
 - **What it asks.** In a terminal, it asks yes or no about each item the new release offers and the
   manifest does not select, before it changes anything. Enter means no. Without a terminal (an agent,
   CI) it never waits: it lists them, and an agent should ask you which ones to add. A `--dry-run` lists
-  them too. What your repository already has, hand copies included, is not asked about. An item you left out comes up again at the next release.
+  them too. What your repository already has, hand copies included, is not asked about. An item you
+  left out comes up again at the next release.
 - **What changes in the manifest.** The `ref` value and the items you chose; your formatting stays.
 
 Before you commit, read the [changelog](CHANGELOG.md) entries between the two releases for

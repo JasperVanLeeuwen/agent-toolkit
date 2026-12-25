@@ -11,7 +11,7 @@ from __future__ import annotations
 import difflib
 import json
 import os
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from pathlib import Path, PurePosixPath
 
 from agent_toolkit import offer
@@ -43,6 +43,7 @@ class State:
     agents_md: str | None
     claude_md: str | None
     mcp_json: str | None = None
+    files_read: dict = field(default_factory=dict)  # path -> its bytes, None when it is not there
 
 
 def add_common_options(parser: ArgumentParser) -> None:
@@ -60,11 +61,15 @@ def read_optional_text(path: Path) -> str | None:
 def load_state(ctx, args, ref: str | None = None) -> State:
     root = ctx.cwd.resolve()
     refuse_links(root, args.manifest, LOCK_PATH)
+    manifest_bytes = _bytes(root, args.manifest)
     manifest = load_manifest(root / args.manifest)
     cache = cache_outside(args.cache_dir, ctx.env, root)
     tree = open_toolkit(cache, manifest.source, ref or manifest.ref, root)
+    # Only after the source is approved: a branch can make these links to a network host.
+    others = {file: _bytes(root, file) for file in (LOCK_PATH, AGENTS_MD, CLAUDE_MD, MCP_JSON)}
     return State(
         root=root,
+        files_read={args.manifest: manifest_bytes, **others},
         manifest=manifest,
         cache=cache,
         tree=tree,
@@ -73,6 +78,10 @@ def load_state(ctx, args, ref: str | None = None) -> State:
         claude_md=read_optional_text(root / CLAUDE_MD),
         mcp_json=read_optional_text(root / MCP_JSON),
     )
+
+
+def _bytes(root: Path, file: str) -> bytes | None:
+    return (root / file).read_bytes() if (root / file).is_file() else None
 
 
 def is_managed_path(path: str) -> bool:
@@ -137,22 +146,20 @@ def choose_and_install(ctx, args, ref: str | None = None) -> int:
     """Settles the optional items, writes the manifest (with `ref`, for `upgrade`) and installs from it.
 
     Nothing is written while a question waits, and nothing at all when a file that was read before it
-    changed since: a question can wait for minutes, in which someone edits or switches branches. The manifest's original bytes are put back when the
-    install does not succeed and after a dry run.
+    changed since: a question can wait for minutes, in which someone edits or switches
+    branches. The manifest's original bytes are put back when the install does not succeed and after a
+    dry run.
     """
     root = ctx.cwd.resolve()
     path = root / args.manifest
     name = Path(args.manifest).as_posix()
-    refuse_links(root, args.manifest, LOCK_PATH)
-    before = _files_read(root, args.manifest)
     state = load_state(ctx, args, ref)
     chosen, unasked = settle_optional_items(ctx, args, state)
     refuse_links(root, args.manifest, LOCK_PATH)
-    now = _files_read(root, args.manifest)
-    changed = [file for file in before if now[file] != before[file]]
+    changed = [file for file, before in state.files_read.items() if _bytes(root, file) != before]
     if changed:
         raise CheckFailed(f"{', '.join(changed)} changed while the command ran; nothing was written. Run it again.")
-    original = before[args.manifest]
+    original = state.files_read[args.manifest]
     text = original.decode("utf-8")
     edits = [set_json_string(text, "ref", ref)] if ref is not None else []
     text = edits[0][0] if edits else text
@@ -181,12 +188,6 @@ def choose_and_install(ctx, args, ref: str | None = None) -> int:
         offer.write_list(ctx.stdout, unasked, state.tree.ref, can_add=not handed_over(state.cache),
                          dry_run=args.dry_run)
     return code
-
-
-def _files_read(root: Path, manifest: str) -> dict[str, bytes | None]:
-    """The bytes of every consumer file `load_state` reads; None for one that is not there."""
-    files = (manifest, LOCK_PATH, AGENTS_MD, CLAUDE_MD, MCP_JSON)
-    return {file: (root / file).read_bytes() if (root / file).is_file() else None for file in files}
 
 
 def settle_optional_items(ctx, args, state: State) -> tuple[list[offer.Item], list[offer.Item]]:

@@ -7,7 +7,7 @@ for consumer repos. Versions follow semantic versioning; consumer repos pin a ta
 
 ### Added
 
-- `install` and `upgrade` ask about the items a release offers and your manifest does not select (skills,
+- `install` and `upgrade` ask about the items a release offers and your repository does not have yet (skills,
   instruction fragments, roles, MCP servers), when they bring in another toolkit commit. Enter means no.
   Without a terminal, as when an agent or CI runs them, they never wait: they list the items and tell the
   agent to ask you. `--add NAME`, on both commands, selects and installs an item in one step.

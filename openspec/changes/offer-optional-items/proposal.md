@@ -9,7 +9,7 @@ either, so most consumers would never hear of it.
 ## What Changes
 
 - When `install` or `upgrade` brings in another toolkit commit, it asks about each item the toolkit offers
-  and the manifest does not select: skills, instruction fragments, roles and MCP servers. The default is no.
+  and the repository does not have yet: skills, instruction fragments, roles and MCP servers. The default is no.
 - When nobody can answer (an agent, CI, a pipe), it never waits. It lists the items and tells an agent to
   ask the person it works for, with the option that adds an item.
 - New option `--add NAME` on both commands selects an item in the manifest and installs it in the same step.

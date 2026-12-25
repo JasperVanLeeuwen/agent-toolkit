@@ -71,7 +71,7 @@ def on_disk(item: Item, root: Path, targets: tuple[str, ...], servers: dict) -> 
     if item.key == "mcp":
         return item.name in servers
     if item.key == "skills":
-        return any((root / SKILL_ROOTS[target] / item.name).exists() for target in targets)
+        return any((root / SKILL_ROOTS[target] / item.name / "SKILL.md").exists() for target in targets)
     if item.key == "roles":
         return any((root / ROLE_ROOTS[target] / f"{item.name}.md").exists() for target in targets)
     return False  # a fragment is only ever part of the managed block
@@ -109,7 +109,7 @@ def named(names: list[str], items: list[Item], manifest: Manifest, ref: str) -> 
     for name in dict.fromkeys(names):
         matches = [item for item in items if item.name == name]
         if not matches:
-            raise UsageError(f'--add: the toolkit at {ref} offers no item "{name}"')
+            raise UsageError(f'--add: the toolkit at {shown(ref)} offers no item "{name}"')
         if len(matches) > 1:
             kinds = " and a ".join(KINDS[item.key] for item in matches)
             raise UsageError(f'--add: "{name}" is a {kinds}; add it to the right list in the manifest yourself')
