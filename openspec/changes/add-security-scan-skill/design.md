@@ -40,9 +40,11 @@ A failure even if it works: checks pass because agents learned to silence findin
     checked), which is what the skill forbids unasked.
   - Risk: Betterleaks is young, and version 2 renamed options. See Risks.
 - **OSV-Scanner for dependencies.** It reads lockfiles of many languages, and its exit codes tell findings
-  (1) from errors (127) and nothing to scan (128). By default it sends package names and versions to
+  (1) from errors (127) and nothing to scan (128), apart from the partial scan under Review. By default it sends package names and versions to
   OSV.dev; `--offline` uses a downloaded database.
   - *Trivy* also covers containers and secrets, which is more than this skill needs.
+- **`--no-resolve` in the dependency command.** Without it a `pom.xml` decides which addresses are contacted, with
+  the user's Maven login. The cost: packages that a manifest without a lockfile pulls in are not scanned.
 - **Secrets go in `ready`, dependencies do not.** The secrets scan can be limited to the branch, so it
   fails only for what the branch did. OSV-Scanner exits 1 for any finding, so an advisory published
   overnight would block unrelated work.
@@ -108,7 +110,7 @@ exit code was also a reason to prefer Betterleaks over Gitleaks. It no longer is
 
 These runs used the commands of the first draft. The final commands were run as written; see Review.
 
-Not tried: macOS and Linux.
+Not tried: macOS. For Linux, see Review.
 
 ### Fresh agents
 
@@ -150,5 +152,25 @@ The final commands were run as written: a marked token beside a password, a toke
 files, and an old token merged in from the base branch. None printed a secret, and the last one passed. The agent
 trials were not repeated on this text.
 
-Open: OSV-Scanner warns that reading a `pom.xml` "may be risky when run on untrusted artifacts". The security
-reviewer saw it contact no address set in the file. The skill does not mention it.
+### Re-check
+
+The security reviewer checked the fixes and found one new blocking problem. In the first review they had
+reported that OSV-Scanner contacts no address set in a `pom.xml`; that test had no `<parent>`, and was wrong.
+
+| Finding | What was done |
+| --- | --- |
+| **Blocking:** a `pom.xml` with its own parent and repository gets the login from the user's Maven settings | `--no-resolve` in the command, with a rule to keep it |
+| The brief did not cover a changed script or setting, nor the skill other commands in `ready` | Both do |
+| A pass through `ready` hides warnings | Stated, with when to run the scans directly |
+| The masking example left values with symbols readable | New pattern, with a test |
+| Report files can be read by other users on Linux; `git status` does not list ignored files | Stated |
+
+Reproduced with a made-up login and a server on localhost: without the option two requests came in, the second with
+the login; with it none, and the vulnerable package was still found. A `requirements.txt`, `.npmrc` and
+`build.gradle` with an address of their own caused no request either way. Other file types were not tried.
+
+### Linux
+
+On 2026-12-25 in Docker (`python:3.11` and `python:3.14`), with the Linux builds of the same scanner versions: the
+test suite passed on both, and the secrets commands and the OSV-Scanner cases gave the same results as on Windows.
+The Maven case was tried on Windows only. macOS was not tried.

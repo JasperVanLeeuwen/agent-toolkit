@@ -266,7 +266,8 @@ class SecurityReviewer(unittest.TestCase):
         body = flat("roles/security-reviewer.md")
         for phrase in ("Use the results of the secret and dependency scanners the repository has",
                        "Check each finding that was called false or silenced", "`betterleaks:allow`", "`gitleaks:allow`",
-                       "Run only scans that are the same on the base branch", "before you run it, or `ready`",
+                       "Run only scans that are the same on the base branch", "adds or edits a command, or a script, setting or program it uses",
+                       "get approval before you run it, or `ready`",
                        "say that no scan was run", "A clean scan does not replace this review"):
             with self.subTest(phrase=phrase):
                 self.assertIn(phrase, body)

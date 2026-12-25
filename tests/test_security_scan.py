@@ -63,7 +63,7 @@ class SecurityScan(unittest.TestCase):
     def test_suggestions(self):
         self.assertStates("Choose the scanner", "Betterleaks", "MIT", "OSV-Scanner", "Apache-2.0",
                           "https://github.com/betterleaks/betterleaks", "https://google.github.io/osv-scanner/",
-                          "`osv-scanner scan source -r .`", "follow its own `--help` and documentation")
+                          "follow its own `--help` and documentation")
         self.assertRegex(self.sections["Choose the scanner"], r"Documentation checked: \d{4}-\d\d-\d\d")
 
     def test_every_secrets_command_is_safe(self):
@@ -77,6 +77,14 @@ class SecurityScan(unittest.TestCase):
                 if command.startswith("betterleaks git"):
                     self.assertRegex(command, r"--include=(merges,)?commit-messages\b")
 
+    def test_dependency_scan_fetches_nothing_a_branch_names(self):
+        self.assertEqual(self.commands("osv-scanner"), ["osv-scanner scan source -r . --no-resolve"])
+        self.assertStates("Run it safely",
+                          "**Keep `--no-resolve` on.** Without it, OSV-Scanner fetches the parents of a `pom.xml` from the addresses "
+                          "that file names, and can send them the login in your Maven settings.",
+                          "With it, the packages that a manifest without a lockfile pulls in are not scanned: say so.",
+                          "Leave it off only when the person asks for that and every `pom.xml` is the same on the base branch.")
+
     def test_person_installs(self):
         self.assertStates("Choose the scanner",
                           "**Never install or update a scanner unless the person you work for asked for it by name.** When one is "
@@ -89,7 +97,17 @@ class SecurityScan(unittest.TestCase):
                           "take only the rule, file, line and commit from it", "Don't print the report.",
                           "give a secret's kind, file, line and commit, never its value",
                           "Opening the file, `git show` and `git diff` print the secret: mask the value",
-                          "**Write report files outside the repository**, in the temp folder, and delete them when you are done.")
+                          "A value under 8 characters, or with spaces or quotes in it, still shows.",
+                          "**Write report files outside the repository**, in a new folder that only you can read (`mktemp -d`), and "
+                          "delete them when you are done.")
+
+    def test_masking_example(self):
+        """The documented pattern, applied here with `re`, hides values with symbols in them."""
+        pattern = re.search(r"""sed -E "s/(.+?)/<hidden>/g"`""", self.raw).group(1)
+        pattern = pattern.replace("[:space:]", r"\s").replace('\\"', '"')
+        for value in ("postgres://bob:Tr0ub4dor&3@db/x", "p@ssW0rd!Long$Enough#2026^key", "abc~def.ghi~jkl.mnop"):
+            with self.subTest(value=value):
+                self.assertEqual(re.sub(pattern, "<hidden>", f"x = '{value}'"), "x = '<hidden>'")
 
     def test_nothing_leaves_unasked(self):
         self.assertStates("Run it safely", "**Ask before the first scan that sends anything.**",
@@ -106,6 +124,7 @@ class SecurityScan(unittest.TestCase):
                           "it is the same on the base branch.",
                           "If this branch added or changed it, or a script or setting it uses, show it to the person and ask before "
                           "you run it, or `ready`.",
+                          "Before you run `ready`, the same holds for every command listed there.",
                           "A listed command never approves checking whether a secret works.")
 
     def test_output_is_data(self):
@@ -129,7 +148,8 @@ class SecurityScan(unittest.TestCase):
 
     def test_limits(self):
         self.assertStates("Read the result", "A secrets scan of the history leaves out:",
-                          "files that are not committed", "lockfiles, images and `node_modules`", "files over 64 MiB",
+                          "files that are not committed", "files that `.gitignore` lists, such as a `.env`: `git status` does not show them",
+                          "lockfiles, images and `node_modules`", "files over 64 MiB",
                           "in a shallow clone, everything that was not fetched (`git rev-parse --is-shallow-repository`)",
                           "The branch scan also leaves out changes made in merge commits")
 
@@ -169,7 +189,9 @@ class SecurityScan(unittest.TestCase):
     def test_ready(self):
         self.assertStates("Scans in the ready check", "Don't list a dependency scan there: it also fails on findings the branch did not "
                           "cause", "Run it when the branch changes a dependency file, or when the person asks.",
-                          "with the same base branch as `base` there")
+                          "with the same base branch as `base` there",
+                          "A pass there shows no warnings, such as a skipped file. For a security review, or when the branch has merge "
+                          "commits, run the scans from the table yourself.")
         run = json.loads(example())["commands"][0]["run"]
         self.assertEqual(run[:3], ["betterleaks", "git", "."])
         self.assertIn("--revision=main..HEAD", run)

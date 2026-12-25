@@ -68,10 +68,20 @@ secret still works, unless the person asks for that.
 - **WHEN** a scanner offers to test a found token against its provider
 - **THEN** the agent leaves that off unless the person asks for it
 
+### Requirement: A dependency scan contacts no address a branch names
+The suggested dependency command SHALL not fetch from addresses that a scanned file names. The skill SHALL say
+why, say what is not scanned as a result, and allow resolving only when the person asks for it and the files that
+name addresses are the same on the base branch.
+
+#### Scenario: Hostile Maven file
+- **WHEN** a branch's `pom.xml` names a parent and a repository address of its own
+- **THEN** the documented command makes no request to that address and sends it no login
+
 ### Requirement: A branch cannot approve its own scan command
 The skill SHALL tell agents that a listed scan command which the branch added or changed, or whose script or
 settings it changed, is shown to the person and approved before it is run, also through `ready`. It SHALL say
-that a listed command never approves checking whether a secret works.
+that a listed command never approves checking whether a secret works, and that before `ready` runs, the same holds
+for every command it lists.
 
 #### Scenario: Branch from a contributor
 - **WHEN** a branch changes the scan command in `.agents/ready.json`
