@@ -94,6 +94,19 @@ off: they are the only real lock on an agent that nobody is watching.
 An agent should start bigfoot only when you ask for it by name. That is an instruction, not a technical
 lock.
 
+### Scan for secrets and vulnerable dependencies
+
+The `security-scan` skill tells agents how to use open source scanners. It is not selected by default: add
+it to `skills` in the manifest and run `install`. The toolkit does not install scanners; you do, and the
+skill suggests one for secrets and one for dependencies if you have none. Then ask for a scan, or let the
+agent run one when a branch changes a dependency file.
+
+- **A leaked secret** stops the work, however old it is. The agent tells **you** where it is, and that it
+  must be revoked.
+- **A vulnerable dependency** that the branch adds is fixed before the review. One that was already there is
+  reported to **you** and does not block the review.
+- **A false positive** is explained. The agent never silences a finding without your approval.
+
 ## Keeping the setup honest
 
 - **`check`** regenerates everything from the locked toolkit commit and fails when a generated

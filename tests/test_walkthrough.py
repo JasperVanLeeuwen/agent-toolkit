@@ -58,6 +58,13 @@ class Walkthrough(unittest.TestCase):
             with self.subTest(pattern=pattern):
                 self.assertRegex(part, pattern)
 
+    def test_security_scan(self):
+        part = flat(self.text.split("### Scan for secrets and vulnerable dependencies", 1)[-1].split("\n## ", 1)[0])
+        for phrase in ("`security-scan`", "not selected by default", "to `skills`", "The toolkit does not install scanners",
+                       "must be revoked", "does not block the review", "never silences a finding without your approval"):
+            with self.subTest(phrase=phrase):
+                self.assertIn(phrase, part)
+
     def test_honest_and_release(self):
         honest = flat(self.text.split("## Keeping the setup honest", 1)[1].split("\n## ", 1)[0])
         self.assertIn("`check`", honest)

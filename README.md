@@ -128,6 +128,11 @@ instead.
    They run with your permissions and without a shell. The format is in the
    [skill](skills/ready/SKILL.md).
 
+   The `security-scan` skill is not selected, because it needs programs the toolkit does not ship. It
+   tells agents how to scan for leaked secrets and vulnerable dependencies, and what to do with each
+   finding. To use it, add `security-scan` to `skills`, run `install`, and install the scanners yourself.
+   The [skill](skills/security-scan/SKILL.md) suggests one of each kind.
+
 5. **Run `check` before every merge**, by hand or in a git hook (such as `pre-push`) that your
    repository sets up:
 

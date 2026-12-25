@@ -8,13 +8,13 @@
 
 ## 2. The reviewer brief
 
-- [ ] 2.1 Write a failing test in `tests/test_seed_content.py` for the scan rules in `roles/security-reviewer.md`, then edit the brief. Verify the test passes and that the brief does not depend on the skill.
+- [x] 2.1 Write a failing test in `tests/test_seed_content.py` for the scan rules in `roles/security-reviewer.md`, then edit the brief. Verify the test passes and that the brief does not depend on the skill.
 
 ## 3. Shipping it
 
-- [ ] 3.1 Write tests in `tests/test_seed_content.py`: `security-scan` installs for both targets and passes `check`, and the template does not select it. Verify they pass, and that the install test fails when the skill folder is missing.
-- [ ] 3.2 Write failing tests in `tests/test_release.py` and `tests/test_walkthrough.py` for the README and walkthrough text, then write it. Verify the tests pass.
-- [ ] 3.3 Add the `CHANGELOG.md` line with how to turn the skill on, and update `docs/roadmap.md`. Verify `python agent-toolkit.py validate --strict` passes.
+- [x] 3.1 Write tests in `tests/test_seed_content.py`: `security-scan` installs for both targets and passes `check`, and the template does not select it. Verify they pass, and that the install test fails when the skill folder is missing.
+- [x] 3.2 Write failing tests in `tests/test_release.py` and `tests/test_walkthrough.py` for the README and walkthrough text, then write it. Verify the tests pass.
+- [x] 3.3 Add the `CHANGELOG.md` line with how to turn the skill on, and update `docs/roadmap.md`. Verify `python agent-toolkit.py validate --strict` passes.
 
 ## 4. Trial runs
 
