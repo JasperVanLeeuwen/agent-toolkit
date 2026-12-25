@@ -2,9 +2,9 @@
 
 ## 1. The skill
 
-- [ ] 1.1 Write failing tests in `tests/test_security_scan.py`, in the style of `tests/test_bigfoot.py`: each requirement in `specs/security-scan/spec.md` is stated in its own section, no agent product is named, and the skill folder holds no script. Verify they fail.
-- [ ] 1.2 Write a failing test that the `ready` script loads the skill's `.agents/ready.json` example without a configuration error. Verify it fails.
-- [ ] 1.3 Check the documentation of both scanners again and write `skills/security-scan/SKILL.md` with that date. Verify that the tests from 1.1 and 1.2 and `python agent-toolkit.py validate --strict` pass.
+- [x] 1.1 Write failing tests in `tests/test_security_scan.py`, in the style of `tests/test_bigfoot.py`: each requirement in `specs/security-scan/spec.md` is stated in its own section, no agent product is named, and the skill folder holds no script. Verify they fail.
+- [x] 1.2 Write a failing test that the `ready` script loads the skill's `.agents/ready.json` example without a configuration error. Verify it fails.
+- [x] 1.3 Check the documentation of both scanners again and write `skills/security-scan/SKILL.md` with that date. Verify that the tests from 1.1 and 1.2 and `python agent-toolkit.py validate --strict` pass.
 
 ## 2. The reviewer brief
 
