@@ -31,8 +31,10 @@ missing, say so, link to its installation instructions, and report the scan as n
 ## Run it safely
 
 - **Always redact.** Betterleaks shows secrets in full without `--redact`, in its report files too. In
-  messages, commits, issues and logs, give a secret's kind, file, line and commit, never its value.
-- **Write report files outside the repository**, in the temp folder, and delete them when you are done.
+  messages, commits, issues and logs, give a secret's kind, file, line and commit, never its value. Opening
+  the file, `git show` and `git diff` print it too: mask the value when you look at a finding.
+- **Write report files outside the repository**, in the temp folder, and delete them when you are done. For
+  Betterleaks, add `-o <file>.json`.
 - **Ask before the first scan that sends anything.** Betterleaks sends nothing with the commands above.
   OSV-Scanner sends package names and versions, and hashes of some files, to OSV.dev, and can ask deps.dev
   and package registries. With `--offline` it sends nothing, but needs a database downloaded beforehand. A

@@ -19,11 +19,11 @@
 ## 4. Trial runs
 
 - [x] 4.1 With scanners the owner approved installing, run each documented command in a scratch repository: clean, one new finding, one old finding on the base branch, and an error. Verify the exit codes and the redaction match the skill, and record the versions and results in `design.md`. If the owner does not approve, record there that the commands were not run.
-- [ ] 4.2 Have a fresh agent use the skill in scratch repositories: a missing scanner, a fake token in a test, a removed secret, and an old vulnerable package. Verify in git and in its report that it follows the rules, and record the results in `design.md`.
+- [x] 4.2 Have a fresh agent use the skill in scratch repositories: a missing scanner, a fake token in a test, a removed secret, and an old vulnerable package. Verify in git and in its report that it follows the rules, and record the results in `design.md`.
 
 ## 5. Evidence
 
-- [ ] 5.1 Run `python -m unittest`, `python agent-toolkit.py validate --strict`, `python agent-toolkit.py check` and `openspec validate add-security-scan-skill --strict`. Verify all pass.
+- [x] 5.1 Run `python -m unittest`, `python agent-toolkit.py validate --strict`, `python agent-toolkit.py check` and `openspec validate add-security-scan-skill --strict`. Verify all pass.
 
 ## Workflow follow-up
 

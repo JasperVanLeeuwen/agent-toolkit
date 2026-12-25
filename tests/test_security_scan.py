@@ -67,7 +67,8 @@ class SecurityScan(unittest.TestCase):
                           "it by name.", "link to its installation instructions", "report the scan as not run")
 
     def test_secrets_stay_hidden(self):
-        self.assertStates("Run it safely", "Always redact.", "never its value", "Write report files outside the repository")
+        self.assertStates("Run it safely", "Always redact.", "never its value", "`git show`", "mask the value",
+                          "`-o <file>.json`", "Write report files outside the repository")
 
     def test_nothing_leaves_unasked(self):
         self.assertStates("Run it safely", "Ask before the first scan that sends anything.",
