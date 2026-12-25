@@ -10,13 +10,15 @@ Among those left out:
 - `cli.py` imports every command, and every command imports `args.py` and `errors.py`;
 - `init.py` imports `source.py` to find the toolkit copy it runs from, and `approval.py` to say when
   a source needs approval;
+- `offer.py` imports `manifest.py`, `source.py`, `mcp.py`, `openspec.py`, `frontmatter.py` and
+  `textfiles.py`;
 - `plan.py` imports `manifest.py`, `source.py`, `mcp.py` and `textfiles.py`, and `install.py` and
   `check.py` also use `mcp.py` and `textfiles.py` directly;
 - `source.py` imports `textfiles.py`, and `manifest.py` and `mcp.py` import `names.py`.
 
 What the commands touch outside the CLI is in the [container diagram](c4-containers.md):
-- the consumer repository: `init` and `upgrade` write the manifest, `install` writes the generated
-  files and the lock, and `install` and `check` read them;
+- the consumer repository: `init` writes the manifest, `install` writes the generated files, the lock and,
+  for `upgrade` and chosen items, the manifest, and `install` and `check` read them;
 - the git cache, owned by `source.py`.
 
 ```mermaid
@@ -26,7 +28,7 @@ C4Component
   Boundary(commands, "Commands", "") {
     Component(cli, "cli.py", "Python", "Dispatches each command to its module")
     Component(init, "init.py", "Command", "Writes the first manifest")
-    Component(upgrade, "upgrade.py", "Command", "Moves the pin, then installs")
+    Component(upgrade, "upgrade.py", "Command", "Moves the pin through install")
     Component(install, "install.py", "Command", "Writes generated files and the lock")
     Component(check, "check.py", "Command", "Compares disk with the plan")
   }
@@ -37,6 +39,7 @@ C4Component
     Component(manifest, "manifest.py", "Python", "Manifest and lock")
     Component(source, "source.py", "Python", "Git cache, refs, handover")
     Component(approval, "approval.py", "Python", "Which sources may run")
+    Component(offer, "offer.py", "Python", "Asks about unselected items")
     Component(plan, "plan.py", "Pure function", "Expected files")
     Component(openspec, "openspec.py", "Python", "Recognises OpenSpec skills")
     Component(frontmatter, "frontmatter.py", "Python", "YAML subset parser")
@@ -46,12 +49,13 @@ C4Component
   }
 
   Rel(init, manifest, "writes")
-  Rel(upgrade, manifest, "sets the ref")
+  Rel(upgrade, manifest, "reads the old ref")
   Rel(upgrade, install, "runs")
   Rel(install, manifest, "loads, locks")
   Rel(install, source, "opens snapshot")
   Rel(install, plan, "plans")
   Rel(install, openspec, "skips")
+  Rel(install, offer, "settles optional items")
   Rel(check, install, "reuses readers")
   Rel(check, manifest, "loads manifest, lock")
   Rel(check, source, "opens locked commit")
@@ -80,9 +84,12 @@ C4Component
   OpenSpec skills. It refuses to overwrite a file it did not generate, or one edited by hand,
   unless that file's skill, role or MCP server is named with `--adopt`. Then it shows the diff,
   replaces the copy, and removes the extra files in an adopted skill's folder.
-- **[upgrade.py](../../agent_toolkit/upgrade.py)** writes the new ref into the manifest, runs
-  `install`, and puts the manifest's original bytes back if `install` refuses, fails, or is a dry
-  run.
+- **[upgrade.py](../../agent_toolkit/upgrade.py)** hands the new ref to `install`'s
+  code, which writes it into the manifest, and reports the result.
+- **[offer.py](../../agent_toolkit/offer.py)** finds the items the toolkit offers and the manifest does
+  not select, and asks a person in a terminal about each, or writes the list for when nobody can
+  answer. It writes no file: `install` adds the chosen names to the manifest, and puts its original
+  bytes back if the install refuses, fails, or is a dry run.
 - **[check.py](../../agent_toolkit/check.py)** loads the manifest and the lock and fails if they
   disagree. It then regenerates the expected files for the locked commit with the same `plan()`
   and compares them with the disk. It writes nothing.
@@ -96,7 +103,7 @@ C4Component
   one the started copy's template names, and those in the user's git configuration
   ([ADR 0005](../adr/0005-run-only-approved-sources.md)). `source.py` asks it before fetching.
 - **[manifest.py](../../agent_toolkit/manifest.py)** reads and validates `.agents/toolkit.json`
-  and `.agents/toolkit.lock.json`. It edits a JSON string value in place, so the rest of the
+  and `.agents/toolkit.lock.json`. It edits the ref and the lists in place, so the rest of the
   manifest's formatting is kept.
 - **[mcp.py](../../agent_toolkit/mcp.py)** turns the neutral definitions in `mcp/servers.json`
   into `.mcp.json` entries, and hashes each entry for the lock.

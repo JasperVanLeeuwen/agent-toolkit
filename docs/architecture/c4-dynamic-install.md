@@ -12,6 +12,7 @@ C4Dynamic
   Component(manifest, "manifest.py", "Python", "Manifest and lock")
   Component(install, "install.py", "Command", "Runs the install")
   System_Ext(consumer, "Consumer repository", "Manifest, lock, generated files")
+  Component(offer, "offer.py", "Python", "Optional items")
   Component(plan, "plan.py", "Pure function", "Expected files")
   Component(source, "source.py", "Python", "Git cache, handover")
   ContainerDb(cache, "Git cache", "Bare repos, snapshots", "Per user")
@@ -23,6 +24,7 @@ C4Dynamic
   Rel(install, source, "Opens the pinned commit")
   Rel(source, git, "Resolves the ref, exports it", "subprocess")
   Rel(source, cache, "Unpacks or reuses the snapshot")
+  Rel(install, offer, "Settles the optional items")
   Rel(source, pinned, "Hands over if not the pinned code")
   Rel(install, plan, "Builds the expected files")
   Rel(install, consumer, "Writes files and lock, or refuses")
@@ -48,16 +50,22 @@ The numbers match the diagram's.
 5. The snapshot is unpacked into a temporary folder and renamed into place, with its marker file
    written last. A snapshot that is already complete is reused. `install` then reads the lock
    and the consumer's current `AGENTS.md`, `CLAUDE.md` and `.mcp.json`.
-6. **Handover.** If the code that is running is not the snapshot's, `source.handover` runs the
+6. **Optional items.** `offer` finds what the snapshot offers and the manifest does not select. If the
+   commit is not the one in the lock, it asks the developer about each item, or, without a terminal and
+   in a dry run, has them listed at the end. Then `install` writes the chosen items, and those named
+   with `--add`, to the manifest. If a later step does not succeed, or this is a dry run, it puts the
+   manifest's original bytes back.
+7. **Handover.** If the code that is running is not the snapshot's, `source.handover` runs the
    same command with the snapshot's own launcher and returns its exit code. The child starts
-   again from step 1 with `AGENT_TOOLKIT_HANDOVER` set to the commit, so it does not ask
-   about the source again and never hands over again. The result never depends on which toolkit copy the developer started. If the
+   again from step 1 with `AGENT_TOOLKIT_HANDOVER` and `AGENT_TOOLKIT_OFFERED` set to the commit, so it
+   does not ask about the source or the items again and never hands over again. Its output is shown only
+   when it ends, which is why the started copy asks. The result never depends on which toolkit copy the developer started. If the
    snapshot has no launcher, the code that is running carries on.
-7. `plan()` builds every expected file, the managed `AGENTS.md` block, the `CLAUDE.md` import and
+8. `plan()` builds every expected file, the managed `AGENTS.md` block, the `CLAUDE.md` import and
    the `.mcp.json` entries. It uses only the snapshot and the text read in step 5. If `CLAUDE.md`
    has content and does not import `AGENTS.md`, and the manifest selects the `claude` target, it
    stops here until the developer chooses `--migrate-claude-md` or `--keep-claude-md`.
-8. `install` collects every problem first: a hand-edited or unmanaged copy that is not adopted, a
+9. `install` collects every problem first: a hand-edited or unmanaged copy that is not adopted, a
    lock entry outside the managed folders, an `.mcp.json` it cannot read. If there is any
    problem it changes nothing. Otherwise it writes, updates and removes files (only files the
    lock lists are ever updated or removed) and writes the new lock. `--dry-run` stops before
@@ -69,13 +77,13 @@ The numbers match the diagram's.
   differences:
   - it loads the manifest and the lock first, and fails before touching the cache if there is no
     lock or if the lock's source, ref or selections differ from the manifest's; then the stops of step 3 apply;
-  - it opens the commit recorded in the lock, hands over as in step 6, and then fails if the
+  - it opens the commit recorded in the lock, hands over as in step 7, and then fails if the
     pinned ref has moved since;
   - it plans without the `CLAUDE.md` choice, and checks the `@AGENTS.md` import line on its own;
   - it reads `.mcp.json` only after planning, to compare the entries the lock records.
 
   It then compares the disk with the plan, reports every difference and writes nothing. Because
   both commands use one `plan()`, they cannot disagree about what the files should be.
-- **`upgrade <ref>`** ([upgrade.py](../../agent_toolkit/upgrade.py)) writes the new ref into the
-  manifest and then runs this flow. Step 6 hands over to the new ref's code. If `install` refuses
-  or fails, or this is a dry run, the manifest's original bytes are put back.
+- **`upgrade <ref>`** ([upgrade.py](../../agent_toolkit/upgrade.py)) runs this flow with the
+  new ref in place of the manifest's. Step 6 writes the ref together with the chosen items, and step 7
+  hands over to the new ref's code.

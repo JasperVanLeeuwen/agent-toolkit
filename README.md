@@ -111,6 +111,8 @@ instead.
      adds the managed block to yours. If you already have a `CLAUDE.md` with content, choose
      `--migrate-claude-md` (move its content into `AGENTS.md`) or `--keep-claude-md` (keep it
      and add the `@AGENTS.md` import).
+   - **Items you do not select.** In a terminal, `install` asks yes or no about each item the release
+     offers and the manifest does not select. Enter means no. Add one later with `install --add <name>`.
    - **Hand copies of a selected skill or role.** These are refused until you pass
      `--adopt <name>`, which shows the diff first.
    - **OpenSpec skills and marker files.** They are left alone.
@@ -130,7 +132,8 @@ instead.
 
    The `security-scan` skill is not selected, because it needs programs the toolkit does not ship. It
    tells agents how to scan for leaked secrets and vulnerable dependencies, and what to do with each
-   finding. To use it, add `security-scan` to `skills`, run `install`, and install the scanners yourself.
+   finding. To use it, add `security-scan` to `skills` and run `install`, or do both in one step with
+   `install --add security-scan`. Then install the scanners yourself.
    The [skill](skills/security-scan/SKILL.md) suggests one of each kind.
 
 5. **Run `check` before every merge**, by hand or in a git hook (such as `pre-push`) that your
@@ -194,15 +197,19 @@ python ~/agent-toolkit-v0.7.0/agent-toolkit.py upgrade v0.7.0
   it from.
 - **When it refuses or fails.** The manifest is left exactly as it was. That happens, for
   example, when a generated file was edited by hand or the ref doesn't exist. `install`'s
-  options (`--adopt`, `--migrate-claude-md`, `--keep-claude-md`, `--manifest`, `--cache-dir`) are
+  options (`--add`, `--adopt`, `--migrate-claude-md`, `--keep-claude-md`, `--manifest`, `--cache-dir`) are
   passed on.
-- **What changes in the manifest.** Only the `ref` value; your formatting stays.
+- **What it asks.** In a terminal, it asks yes or no about each item the new release offers and the
+  manifest does not select, before it changes anything. Enter means no. Without a terminal (an agent,
+  CI) it never waits: it lists them, and an agent should ask you which ones to add. A `--dry-run` lists
+  them too. An item you left out comes up again at the next release.
+- **What changes in the manifest.** The `ref` value and the items you chose; your formatting stays.
 
 Before you commit, read the [changelog](CHANGELOG.md) entries between the two releases for
-migration notes. An upgrade changes only `ref`, so some steps stay with you:
+migration notes. Some steps stay with you:
 
-- **New items.** New fragments, skills and roles are not selected for you. Add the ones you want
-  to `instructions`, `skills` or `roles` in the manifest, then run `install`.
+- **Items you left out.** Nothing is selected without your answer. Add one later with
+  `install --add <name>`.
 - **The hook.** If the release changed `templates/consumer/hooks/pre-push`, copy it into
   `.githooks/` again.
 - **Claude settings.** If you pasted a Claude settings snippet, paste the new release's snippet

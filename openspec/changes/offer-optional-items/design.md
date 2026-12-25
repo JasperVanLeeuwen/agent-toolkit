@@ -25,7 +25,8 @@ run by agents, which have no terminal. Either side of a handover can be older th
    terminal; that changes how every release's output is passed on and does not help older releases.
 2. **The started copy writes the choice to the manifest and does not pass `--add` on.** An older pinned release
    would refuse the option, but every release reads the manifest. The original bytes are restored on failure
-   and after a dry run, as `upgrade` already does.
+   and after a dry run, as `upgrade` already does. An
+   unknown or ambiguous `--add` name is refused before anything is written.
 3. **Ask when the commit changes, not on every `install`.** The lock tells. A declined item is asked about again
    at the next upgrade. *Alternative:* a `declined` list in the manifest; older copies refuse unknown keys, so
    it would break every colleague who has not replaced theirs.
@@ -36,7 +37,16 @@ run by agents, which have no terminal. Either side of a handover can be older th
    prints the list. It names the manifest and not `--add`, which the older copy would refuse.
 6. **A new module, `offer.py`,** finds, asks and lists; `manifest.py` gets the in-place list edit next to
    `set_json_string`. Descriptions are the first sentence of a skill's or role's `description`, a fragment's
-   heading, and nothing for an MCP server.
+   heading, and the first sentence of an MCP server's `description`.
+7. **Nothing is written while a question waits.** `upgrade` used to write the ref first. A closed terminal
+   would then leave a half-made upgrade, so `install` now gets the ref, asks, and writes ref and items together.
+8. **The list comes after the install's output**, where an agent that reads the last lines sees it. A failed
+   install prints none.
+9. **Stopping at a question exits 1**, like every other `install` that stops without changing anything.
+10. **NUL on Windows is not a terminal**, although `isatty()` says so; the console mode is checked with
+    `ctypes`. Otherwise a script that redirects its input there would stop at the first question.
+11. **An item with a hand copy is still offered.** Only the manifest says what is selected. Saying yes stops
+    the install, which names `--adopt`. *Alternative:* leave it out, but then nobody hears that it exists.
 
 ## Risks / Trade-offs
 
