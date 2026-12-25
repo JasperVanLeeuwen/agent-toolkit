@@ -52,7 +52,8 @@ The numbers match the diagram's.
    and the consumer's current `AGENTS.md`, `CLAUDE.md` and `.mcp.json`.
 6. **Optional items.** `offer` finds what the snapshot offers and the manifest does not select. If the
    commit is not the one in the lock, it asks the developer about each item, or, without a terminal and
-   in a dry run, has them listed at the end. Then `install` writes the chosen items, and those named
+   in a dry run, has them listed at the end. If a file read in step 2 or 5 changed meanwhile, `install`
+   stops. Then `install` writes the chosen items, and those named
    with `--add`, to the manifest. If a later step does not succeed, or this is a dry run, it puts the
    manifest's original bytes back.
 7. **Handover.** If the code that is running is not the snapshot's, `source.handover` runs the

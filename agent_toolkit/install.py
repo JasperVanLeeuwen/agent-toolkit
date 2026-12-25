@@ -136,15 +136,24 @@ def run(ctx) -> int | None:
 def choose_and_install(ctx, args, ref: str | None = None) -> int:
     """Settles the optional items, writes the manifest (with `ref`, for `upgrade`) and installs from it.
 
-    Nothing is written while a question waits. The manifest's original bytes are put back when the
+    Nothing is written while a question waits, and nothing at all when a file that was read before it
+    changed since: a question can wait for minutes, in which someone edits or switches branches. The manifest's original bytes are put back when the
     install does not succeed and after a dry run.
     """
-    state = load_state(ctx, args, ref)
-    path = state.root / args.manifest
+    root = ctx.cwd.resolve()
+    path = root / args.manifest
     name = Path(args.manifest).as_posix()
-    original = path.read_bytes()
-    text = original.decode("utf-8")
+    refuse_links(root, args.manifest, LOCK_PATH)
+    before = _files_read(root, args.manifest)
+    state = load_state(ctx, args, ref)
     chosen, unasked = settle_optional_items(ctx, args, state)
+    refuse_links(root, args.manifest, LOCK_PATH)
+    now = _files_read(root, args.manifest)
+    changed = [file for file in before if now[file] != before[file]]
+    if changed:
+        raise CheckFailed(f"{', '.join(changed)} changed while the command ran; nothing was written. Run it again.")
+    original = before[args.manifest]
+    text = original.decode("utf-8")
     edits = [set_json_string(text, "ref", ref)] if ref is not None else []
     text = edits[0][0] if edits else text
     for item in chosen:
@@ -157,18 +166,27 @@ def choose_and_install(ctx, args, ref: str | None = None) -> int:
         ctx.stdout.write(f"  note: {name} could not be edited in place and is written with two-space indents\n")
 
     data = text.encode("utf-8")
-    succeeded = False
+    succeeded = written = False
     try:
         if data != original:
+            written = True
             path.write_bytes(data)
         code = _install(ctx, args, state)
         succeeded = code == 0
     finally:
-        if data != original and (not succeeded or args.dry_run):
+        if written and (not succeeded or args.dry_run):
+            refuse_links(root, args.manifest)
             path.write_bytes(original)
     if succeeded and unasked:
-        ctx.stdout.write(offer.listing(unasked, state.tree.ref, can_add=not handed_over(state.cache)))
+        offer.write_list(ctx.stdout, unasked, state.tree.ref, can_add=not handed_over(state.cache),
+                         dry_run=args.dry_run)
     return code
+
+
+def _files_read(root: Path, manifest: str) -> dict[str, bytes | None]:
+    """The bytes of every consumer file `load_state` reads; None for one that is not there."""
+    files = (manifest, LOCK_PATH, AGENTS_MD, CLAUDE_MD, MCP_JSON)
+    return {file: (root / file).read_bytes() if (root / file).is_file() else None for file in files}
 
 
 def settle_optional_items(ctx, args, state: State) -> tuple[list[offer.Item], list[offer.Item]]:
@@ -181,7 +199,9 @@ def settle_optional_items(ctx, args, state: State) -> tuple[list[offer.Item], li
     chosen = offer.named(args.add, offered, state.manifest, tree.ref)
     if state.lock is not None and state.lock.commit == tree.commit:
         return chosen, []
-    left = [item for item in offer.optional(offered, state.manifest) if item not in chosen]
+    servers = (read_mcp_json(state.mcp_json)[0] or {}).get("mcpServers", {})
+    left = [item for item in offer.optional(offered, state.manifest) if item not in chosen
+            and not offer.on_disk(item, state.root, state.manifest.targets, servers)]
     if not left:
         return chosen, []
     if args.dry_run or child or not offer.can_ask(ctx):

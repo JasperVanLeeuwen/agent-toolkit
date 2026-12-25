@@ -9,15 +9,18 @@ from __future__ import annotations
 
 import os
 from dataclasses import dataclass
+from pathlib import Path
 
 from agent_toolkit import mcp
+from agent_toolkit.approval import shown
 from agent_toolkit.errors import CheckFailed, UsageError
 from agent_toolkit.frontmatter import parse_frontmatter
 from agent_toolkit.manifest import MANIFEST_PATH, Manifest, effective_selections
 from agent_toolkit.names import is_valid_name
 from agent_toolkit.openspec import is_openspec_skill_dir
+from agent_toolkit.plan import ROLE_ROOTS, SKILL_ROOTS
 from agent_toolkit.source import ToolkitTree
-from agent_toolkit.textfiles import escaped
+from agent_toolkit.textfiles import escaped, writable
 
 KINDS = {"skills": "skill", "instructions": "instruction fragment", "roles": "role", "mcp": "MCP server"}
 LONGEST_DESCRIPTION = 160
@@ -63,6 +66,17 @@ def optional(items: list[Item], manifest: Manifest) -> list[Item]:
             and (item.key != "mcp" or "claude" in manifest.targets)]
 
 
+def on_disk(item: Item, root: Path, targets: tuple[str, ...], servers: dict) -> bool:
+    """Whether the repository has the item although the manifest does not select it, such as a hand copy."""
+    if item.key == "mcp":
+        return item.name in servers
+    if item.key == "skills":
+        return any((root / SKILL_ROOTS[target] / item.name).exists() for target in targets)
+    if item.key == "roles":
+        return any((root / ROLE_ROOTS[target] / f"{item.name}.md").exists() for target in targets)
+    return False  # a fragment is only ever part of the managed block
+
+
 def _described(tree: ToolkitTree, path: str) -> str:
     try:
         text = tree.read(path).decode("utf-8")
@@ -105,22 +119,25 @@ def named(names: list[str], items: list[Item], manifest: Manifest, ref: str) -> 
 
 def ask(ctx, items: list[Item], ref: str) -> list[Item]:
     """The items the person says yes to. Stopping at a question raises, so nothing gets installed."""
-    out = ctx.stdout
-    out.write(f"\nagent-toolkit {ref} offers items this repository does not use. "
+    try:
+        return _ask(ctx.stdin, ctx.stdout, items, ref)
+    except (KeyboardInterrupt, EOFError):
+        ctx.stdout.write("\n")
+        raise CheckFailed("stopped at a question; nothing was changed") from None
+
+
+def _ask(stdin, out, items: list[Item], ref: str) -> list[Item]:
+    out.write(f"\nagent-toolkit {shown(ref)} offers items this repository does not use. "
               "Press Enter to leave one out; `--add NAME` adds it later.\n")
     chosen = []
     for item in items:
-        out.write(f"  {item}\n")
+        out.write(writable(f"  {item}\n", out))
         while True:
             out.write("    Add it? [y/N] ")
             out.flush()
-            try:
-                line = ctx.stdin.readline()
-            except KeyboardInterrupt:
-                line = ""
+            line = stdin.readline()
             if not line:
-                out.write("\n")
-                raise CheckFailed("stopped at a question; nothing was changed")
+                raise EOFError
             answer = line.strip().lower()
             if answer in ("y", "yes"):
                 chosen.append(item)
@@ -130,16 +147,18 @@ def ask(ctx, items: list[Item], ref: str) -> list[Item]:
     return chosen
 
 
-def listing(items: list[Item], ref: str, can_add: bool = True) -> str:
-    """What to print when nobody was asked. `can_add`: the started copy knows `--add`."""
+def write_list(out, items: list[Item], ref: str, *, can_add: bool, dry_run: bool) -> None:
+    """Lists the items nobody was asked about. `can_add`: the started copy knows `--add`."""
     if can_add:
-        how = f"run the same command again with `--add NAME`, for example `--add {items[0].name}`"
+        again = "run the same command again without `--dry-run` and" if dry_run else "run the same command again"
+        how = f"{again} with `--add NAME`, for example `--add {items[0].name}`"
     else:
         how = f"add its name to {', '.join(f'`{key}`' for key in KINDS)} in {MANIFEST_PATH} and run `install`"
     lines = "".join(f"  {item}\n" for item in items)
-    return (f"\nagent-toolkit {ref} offers items this repository does not use:\n{lines}"
-            "Agents: ask the person you work for which of these to add; do not choose for them.\n"
-            f"To add one, {how}.\n")
+    out.write(writable(
+        f"\nagent-toolkit {shown(ref)} offers items this repository does not use:\n{lines}"
+        "Agents: ask the person you work for which of these to add; do not choose for them.\n"
+        f"To add one, {how}.\n", out))
 
 
 def can_ask(ctx) -> bool:

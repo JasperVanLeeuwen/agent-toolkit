@@ -10,8 +10,8 @@ Among those left out:
 - `cli.py` imports every command, and every command imports `args.py` and `errors.py`;
 - `init.py` imports `source.py` to find the toolkit copy it runs from, and `approval.py` to say when
   a source needs approval;
-- `offer.py` imports `manifest.py`, `source.py`, `mcp.py`, `openspec.py`, `frontmatter.py` and
-  `textfiles.py`;
+- `offer.py` imports `approval.py`, `manifest.py`, `plan.py`, `source.py`, `mcp.py`, `openspec.py`,
+  `frontmatter.py` and `textfiles.py`;
 - `plan.py` imports `manifest.py`, `source.py`, `mcp.py` and `textfiles.py`, and `install.py` and
   `check.py` also use `mcp.py` and `textfiles.py` directly;
 - `source.py` imports `textfiles.py`, and `manifest.py` and `mcp.py` import `names.py`.

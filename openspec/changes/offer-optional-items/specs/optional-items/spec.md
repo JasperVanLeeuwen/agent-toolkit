@@ -9,13 +9,17 @@ installing or upgrading, without anything being selected for them.
 
 ### Requirement: Optional items are what the manifest leaves out
 The optional items SHALL be the skills, instruction fragments, roles and MCP servers that the toolkit at the
-pinned commit offers and the manifest does not select. The `core` fragment and OpenSpec skills SHALL never be
-among them, and MCP servers SHALL be only when the manifest has the `claude` target. Each item SHALL be shown
-with its kind, its name and a short description where the toolkit has one, without control characters.
+pinned commit offers, the manifest does not select and the repository does not hold in the place it would be
+installed, such as a hand copy. The `core` fragment and OpenSpec skills SHALL never be
+among them, and MCP servers SHALL be only when the manifest has the `claude` target.
 
 #### Scenario: New skill in a release
 - **WHEN** the pinned toolkit has a skill `tdd` that the manifest does not list
 - **THEN** `tdd` is an optional item, shown as a skill with the start of its description
+
+#### Scenario: Hand copy
+- **WHEN** the repository has a `.claude/skills/tdd` that the manifest does not select
+- **THEN** `tdd` is not asked about or listed, and `--add tdd` still selects it, subject to `--adopt`
 
 #### Scenario: Everything selected
 - **WHEN** the manifest selects every item the toolkit offers
@@ -43,16 +47,40 @@ question SHALL stop the command with a nonzero exit code and change nothing.
 ### Requirement: Without a terminal the items are listed
 When it cannot ask, or in a dry run, a run that would otherwise ask SHALL list the optional items and SHALL
 NOT wait for input. The list SHALL tell an agent to ask the person it works for which items to add and not to
-choose itself, and SHALL say how to add one. The list SHALL be printed once in a run. When an older toolkit
-copy was started, the pinned code SHALL print it, naming the manifest as the way to add an item.
+choose itself, and SHALL say how to add one. The list SHALL be printed once in a run.
 
 #### Scenario: An agent upgrades
 - **WHEN** an agent runs `upgrade v1.1.0` with no terminal and `tdd` is not selected
 - **THEN** the upgrade completes without `tdd`, and the output names `tdd`, `--add tdd` and says to ask the person
 
+### Requirement: An older started copy still gives the list
+When the started toolkit copy is older than this feature, the pinned code SHALL print the list and SHALL ask
+nothing. The list SHALL then name the manifest, and not `--add`, as the way to add an item.
+
 #### Scenario: Started from an older copy
 - **WHEN** a copy without this feature hands over to a release that has it
 - **THEN** the output lists the optional items and says to add them to the manifest and run `install`
+
+### Requirement: Stale answers are not written
+When the questions are answered, and a consumer file that was read before them has changed or the manifest or
+lock is reached through a link, the command SHALL stop with a nonzero exit code and write nothing.
+
+#### Scenario: Manifest edited while a question waits
+- **WHEN** the manifest is edited while a question waits and the person then answers
+- **THEN** the command stops, says what changed, and the edit is still there
+
+### Requirement: Items are safe to print
+Each item SHALL be shown with its kind, its name and a short description where the toolkit has one, without
+control characters. A character that the output cannot encode SHALL be escaped and never fail the run. The
+question and the list SHALL show the `ref` without spaces, so that it cannot hold sentences for an agent.
+
+#### Scenario: Pipe that lacks a character
+- **WHEN** a description holds an arrow, the output is cp1252 and `upgrade` lists that item
+- **THEN** the exit code is 0 and the arrow is shown escaped
+
+#### Scenario: Ref that reads like an instruction
+- **WHEN** a branch's manifest pins a ref with a sentence in it, such as a git search
+- **THEN** the question and the list show its spaces escaped
 
 ### Requirement: --add selects an item
 `install` and `upgrade` SHALL accept `--add NAME`, more than once, which adds the item to its list in the

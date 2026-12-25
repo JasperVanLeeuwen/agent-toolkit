@@ -13,7 +13,7 @@
 - [x] 3.1 Write failing tests for `install` and `upgrade` with `--add`: added and installed, already selected, unknown and ambiguous names, dry run, refused install restores the manifest. Then write it. Verify the tests pass.
 - [x] 3.2 Write failing tests for the question with a fake terminal: yes, no, Enter, an unclear answer, end of input, Ctrl+C, same commit again. Then write it. Verify the tests pass and nothing changes after an interrupted question.
 - [x] 3.3 Write failing tests for the list: no terminal, dry run, never waits. Then write it. Verify the tests pass.
-- [x] 3.4 Write failing tests in `tests/test_handover.py` for both mixes of old and new: a new copy with an older pinned release, and an older copy with a new one. Then write the handover part. Verify the list is printed once.
+- [x] 3.4 Write failing tests in `tests/test_offer.py` for both mixes of old and new: a new copy with an older pinned release, and an older copy with a new one. Then write the handover part. Verify the list is printed once.
 
 ## 4. Docs
 

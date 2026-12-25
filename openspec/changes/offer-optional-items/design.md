@@ -45,8 +45,13 @@ run by agents, which have no terminal. Either side of a handover can be older th
 9. **Stopping at a question exits 1**, like every other `install` that stops without changing anything.
 10. **NUL on Windows is not a terminal**, although `isatty()` says so; the console mode is checked with
     `ctypes`. Otherwise a script that redirects its input there would stop at the first question.
-11. **An item with a hand copy is still offered.** Only the manifest says what is selected. Saying yes stops
-    the install, which names `--adopt`. *Alternative:* leave it out, but then nobody hears that it exists.
+11. **What is already on disk is not offered**, also when the manifest does not select it, such as a hand copy.
+    The owner said installed items need no question. `--add NAME` with `--adopt NAME` takes it over.
+    *Alternative:* offer it, so that people hear the toolkit can manage it; the migration guide covers that.
+12. **Files read before a question are compared after it**, and links are refused again. A question can wait for
+    minutes, in which someone can edit the manifest or switch to a branch that makes it a link.
+13. **A lock that already records the commit suppresses the question**, also when a branch wrote that lock.
+    Accepted: nothing gets selected, so the person only misses a hint.
 
 ## Risks / Trade-offs
 
