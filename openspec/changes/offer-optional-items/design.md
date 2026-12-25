@@ -54,3 +54,22 @@ run by agents, which have no terminal. Either side of a handover can be older th
 - [An agent picks items itself] → the list says to ask. Any addition shows up in the manifest diff.
 - [Text from the toolkit is shown to agents] → it comes from an approved source, whose instructions they would
   get anyway, and control characters are escaped.
+
+## Trial results (2026-12-25)
+
+A scratch consumer installed with the real `v0.7.0` copy, upgraded to this branch:
+
+| Run | Result |
+| --- | --- |
+| Windows console, `y` | asked, `security-scan` selected and installed, `check` passes |
+| Windows console, Enter | asked, upgraded without it |
+| Windows console, Ctrl+Z | exit 1, manifest unchanged |
+| Windows, input from `NUL` | not asked, item listed, upgraded |
+| Windows, no terminal, then `--add security-scan` | listed with the option; then selected and installed |
+| Started from the `v0.7.0` copy | listed, with the manifest as the way to add it |
+| Linux (Docker, Python 3.11) pty: `y`, Ctrl+C, Ctrl+D | installed; exit 1 and manifest unchanged; the same |
+
+Not verified: Ctrl+C on a Windows console. The trial script could not produce one that plain Python's
+`input()` reacts to either. The code is the same as for Ctrl+C on Linux.
+
+The owner approved this plan before the build, so it had no separate plan review.
