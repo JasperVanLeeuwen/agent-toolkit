@@ -42,6 +42,7 @@ Last updated: 2026-12-25.
 | `add-bigfoot-skill` | The `bigfoot` skill: hand over one piece of work, answer one round of questions, and get back a reviewed and archived branch that is ready to merge, with every decision listed; a rule in `workflow` says what asking for it approves |
 | `add-logo` | A black and white toolbox logo in `docs/assets/` (light, dark and icon), shown at the top of the README |
 | `approve-toolkit-sources` | `check`, `install` and `upgrade` run only toolkit sources the user approved, fetched from what was approved: no look-alike folder, no cache inside the repository, no unpublished commit; ADR 0005 |
+| `offer-optional-items` | `install` and `upgrade` ask about items the manifest does not select, or list them where nobody can answer; `--add NAME` selects one |
 | `add-security-scan-skill` | The opt-in `security-scan` skill: which scanners to use for secrets and dependencies, how to run them safely, and what to do with a finding; the `security-reviewer` brief uses scan results |
 
 ## Releases

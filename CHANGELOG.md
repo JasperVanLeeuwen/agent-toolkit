@@ -7,11 +7,18 @@ for consumer repos. Versions follow semantic versioning; consumer repos pin a ta
 
 ### Added
 
+- `install` and `upgrade` ask about the items a release offers and your repository does not have yet (skills,
+  instruction fragments, roles, MCP servers), when they bring in another toolkit commit. Enter means no.
+  Without a terminal, as when an agent or CI runs them, they never wait: they list the items and tell the
+  agent to ask you. `--add NAME`, on both commands, selects and installs an item in one step.
+  Migration: start the upgrade from the new release's copy; an older copy only gives you the list. A
+  script that runs `install` or `upgrade` in a terminal can now be stopped by a question: redirect its
+  input (`< /dev/null`, or `< NUL` on Windows).
 - The `security-scan` skill: tells agents which open source scanners to use for leaked secrets and
   vulnerable dependencies, how to run them without exposing a secret, and what to do with each finding.
   The template does not select it, and the toolkit does not install scanners.
-  Migration: to use it, add `security-scan` to `skills` in `.agents/toolkit.json`, run `install`, and
-  install the scanners yourself.
+  Migration: to use it, say yes when `upgrade` asks, or run `install --add security-scan`, and install
+  the scanners yourself.
 
 ### Changed
 

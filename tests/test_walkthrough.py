@@ -72,6 +72,8 @@ class Walkthrough(unittest.TestCase):
         release = flat(self.text.split("## Taking a new release", 1)[1])
         self.assertIn("`upgrade <ref>`", release)
         self.assertRegex(release, r"(?i)commit it as one change")
+        self.assertRegex(release, r"(?i)agent [^.]*asks you which")
+        self.assertIn("`--add <name>`", release)
 
     def test_readme_links_to_it(self):
         workflow = read("README.md").split("\n## Workflow", 1)[1].split("\n## ", 1)[0]

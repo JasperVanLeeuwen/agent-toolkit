@@ -69,8 +69,8 @@ class ConsumerCase(TreeCase):
         data.update(changes)
         path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
 
-    def run_cli(self, root, *argv):
-        return self.cli(root, *argv, env=self.env)
+    def run_cli(self, root, *argv, answers=None):
+        return self.cli(root, *argv, env=self.env, answers=answers)
 
     def install(self, root, *args, expect=0):
         code, out, err = self.run_cli(root, "install", *args)

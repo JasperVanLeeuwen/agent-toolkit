@@ -134,8 +134,15 @@ class Readme(unittest.TestCase):
 
     def test_upgrading_lists_what_is_left_to_do(self):
         text = " ".join(self.sections["Upgrading"].split())
-        for pattern in (r"(?i)New fragments, skills and roles are not selected for you\. Add [^.]*`instructions`, `skills` or `roles`", r"templates/consumer/hooks/pre-push",
+        for pattern in (r"(?i)asks yes or no about each item [^.]*does not select", r"(?i)without a terminal[^.]*lists? them", r"`install --add <name>`",
+                        r"templates/consumer/hooks/pre-push",
                         r"(?i)snippet", r"`\.agents/toolkit\.lock\.json`"):
+            with self.subTest(pattern=pattern):
+                self.assertRegex(text, pattern)
+
+    def test_adoption_covers_optional_items(self):
+        text = " ".join(self.sections["Adoption"].split())
+        for pattern in (r"(?i)asks yes or no about each item", r"`install --add <name>`"):
             with self.subTest(pattern=pattern):
                 self.assertRegex(text, pattern)
 

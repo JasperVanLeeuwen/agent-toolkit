@@ -34,6 +34,7 @@ class Context:
     stdout: TextIO
     stderr: TextIO
     commands: Mapping[str, Command]
+    stdin: TextIO | None = None  # None: nobody to ask
 
 
 def toolkit_version() -> str:
@@ -82,7 +83,7 @@ def usage(commands: Mapping[str, Command]) -> str:
 
 
 def run(argv: list[str], io, commands: Mapping[str, Command] | None = None) -> int:
-    """Runs one CLI invocation. `io` has cwd, env, stdout and stderr; returns the exit code."""
+    """Runs one CLI invocation. `io` has cwd, env, stdin, stdout and stderr; returns the exit code."""
     commands = DEFAULT_COMMANDS if commands is None else commands
     if not argv:
         io.stderr.write(usage(commands))
@@ -98,7 +99,8 @@ def run(argv: list[str], io, commands: Mapping[str, Command] | None = None) -> i
         command = commands.get(first)
         if command is None:
             raise UsageError(f'unknown command "{first}". Run `agent-toolkit --help` for the list.')
-        ctx = Context(rest, Path(io.cwd), io.env, io.stdout, io.stderr, commands)
+        ctx = Context(rest, Path(io.cwd), io.env, io.stdout, io.stderr, commands,
+                      getattr(io, "stdin", None))
         code = command.run(ctx)
         return 0 if code is None else code
     except ToolkitError as error:
@@ -121,5 +123,5 @@ def _flush(stream) -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
-    io = SimpleNamespace(cwd=Path.cwd(), env=os.environ, stdout=sys.stdout, stderr=sys.stderr)
+    io = SimpleNamespace(cwd=Path.cwd(), env=os.environ, stdin=sys.stdin, stdout=sys.stdout, stderr=sys.stderr)
     return run(sys.argv[1:] if argv is None else argv, io)

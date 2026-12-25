@@ -2,7 +2,8 @@ import json
 import unittest
 
 from agent_toolkit.errors import UsageError
-from agent_toolkit.manifest import Lock, dump_lock, effective_selections, load_lock, load_manifest, set_json_string
+from agent_toolkit.manifest import (Lock, add_json_name, dump_lock, effective_selections, load_lock, load_manifest,
+                                    set_json_string)
 from tests.fixtures import TreeCase
 
 BASE = {"source": "https://example.invalid/toolkit.git", "ref": "v1.0.0", "targets": ["agents"]}
@@ -155,6 +156,42 @@ class LockFile(TreeCase):
         root = self.make_tree({"lock.json": '{"files": 3}'}, toolkit=False)
         with self.assertRaisesRegex(UsageError, "lock file .* is not valid"):
             load_lock(root / "lock.json")
+
+
+class AddJsonName(unittest.TestCase):
+    """One name added to a list; everything else keeps its bytes."""
+
+    def check(self, before, after, key="skills", reformatted=False):
+        self.assertEqual(add_json_name(before, key, "tdd"), (after, reformatted))
+
+    def test_one_line(self):
+        self.check('{"skills": ["a", "b"], "x": ["a"]}\n', '{"skills": ["a", "b", "tdd"], "x": ["a"]}\n')
+        self.check('{"skills":["a","b"]}', '{"skills":["a","b","tdd"]}')
+        self.check('{"skills": ["a"]}', '{"skills": ["a", "tdd"]}')
+
+    def test_empty_list(self):
+        self.check('{"skills": [], "roles": []}', '{"skills": ["tdd"], "roles": []}')
+
+    def test_one_name_per_line_with_crlf(self):
+        self.check('{\r\n  "skills": [\r\n    "a",\r\n    "b"\r\n  ]\r\n}\r\n',
+                   '{\r\n  "skills": [\r\n    "a",\r\n    "b",\r\n    "tdd"\r\n  ]\r\n}\r\n')
+        self.check('{\n  "skills": [\n    "a"\n  ]\n}\n', '{\n  "skills": [\n    "a",\n    "tdd"\n  ]\n}\n')
+
+    def test_wrapped_list(self):
+        self.check('{"skills": ["a", "b",\n   "c"]}', '{"skills": ["a", "b",\n   "c", "tdd"]}')
+
+    def test_missing_list_is_created(self):
+        self.check('{\r\n  "ref": "v1",\r\n  "targets": ["agents"]\r\n}\r\n',
+                   '{\r\n  "ref": "v1",\r\n  "targets": ["agents"],\r\n  "skills": ["tdd"]\r\n}\r\n')
+        self.check('{"ref": "v1"}', '{"ref": "v1", "skills": ["tdd"]}')
+
+    def test_other_text_that_looks_like_the_list(self):
+        before = '{"source": "\\"skills\\": [", "skills": ["a"]}'
+        self.check(before, before.replace('["a"]', '["a", "tdd"]'))
+
+    def test_unmatched_spelling_falls_back_to_indented_json(self):
+        self.check('{"skill\\u0073": ["a"]}\r\n', '{\r\n  "skills": [\r\n    "a",\r\n    "tdd"\r\n  ]\r\n}\r\n',
+                   reformatted=True)
 
 
 if __name__ == "__main__":

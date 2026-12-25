@@ -10,18 +10,21 @@ from __future__ import annotations
 
 import difflib
 import json
-from dataclasses import dataclass
+import os
+from dataclasses import dataclass, field, replace
 from pathlib import Path, PurePosixPath
 
+from agent_toolkit import offer
 from agent_toolkit.approval import refuse_links
 from agent_toolkit.args import ArgumentParser, parse
 from agent_toolkit.errors import CheckFailed, UsageError
-from agent_toolkit.manifest import LOCK_PATH, MANIFEST_PATH, Lock, Manifest, dump_lock, load_lock, load_manifest
+from agent_toolkit.manifest import (LOCK_PATH, MANIFEST_PATH, Lock, Manifest, add_json_name, dump_lock, load_lock,
+                                    load_manifest, parse_manifest, set_json_string)
 from agent_toolkit.mcp import MCP_JSON, entry_hash
 from agent_toolkit.openspec import is_openspec_skill_dir
 from agent_toolkit.plan import (AGENTS_MD, CLAUDE_MD, MANAGED_ROOTS, ROLE_ROOTS, SKILL_ROOTS, Plan, PlanOptions,
                                 _eol, plan)
-from agent_toolkit.source import ToolkitTree, cache_outside, handover, open_toolkit
+from agent_toolkit.source import HANDOVER_ENV, OFFERED_ENV, ToolkitTree, cache_outside, handed_over, handover, open_toolkit
 from agent_toolkit.textfiles import content_hash, is_text, normalize
 
 SUMMARY = "Install the toolkit content the manifest selects (.agents/toolkit.json)."
@@ -40,6 +43,7 @@ class State:
     agents_md: str | None
     claude_md: str | None
     mcp_json: str | None = None
+    files_read: dict = field(default_factory=dict)  # path -> its bytes, None when it is not there
 
 
 def add_common_options(parser: ArgumentParser) -> None:
@@ -57,11 +61,15 @@ def read_optional_text(path: Path) -> str | None:
 def load_state(ctx, args, ref: str | None = None) -> State:
     root = ctx.cwd.resolve()
     refuse_links(root, args.manifest, LOCK_PATH)
+    manifest_bytes = _bytes(root, args.manifest)
     manifest = load_manifest(root / args.manifest)
     cache = cache_outside(args.cache_dir, ctx.env, root)
     tree = open_toolkit(cache, manifest.source, ref or manifest.ref, root)
+    # Only after the source is approved: a branch can make these links to a network host.
+    others = {file: _bytes(root, file) for file in (LOCK_PATH, AGENTS_MD, CLAUDE_MD, MCP_JSON)}
     return State(
         root=root,
+        files_read={args.manifest: manifest_bytes, **others},
         manifest=manifest,
         cache=cache,
         tree=tree,
@@ -70,6 +78,10 @@ def load_state(ctx, args, ref: str | None = None) -> State:
         claude_md=read_optional_text(root / CLAUDE_MD),
         mcp_json=read_optional_text(root / MCP_JSON),
     )
+
+
+def _bytes(root: Path, file: str) -> bytes | None:
+    return (root / file).read_bytes() if (root / file).is_file() else None
 
 
 def is_managed_path(path: str) -> bool:
@@ -108,10 +120,12 @@ class Change:
     data: bytes | None = None
 
 
-def run(ctx) -> int | None:
-    parser = ArgumentParser("agent-toolkit install", SUMMARY)
+def add_install_options(parser: ArgumentParser) -> None:
+    """The options `install` and `upgrade` share."""
     add_common_options(parser)
     parser.add_argument("--dry-run", action="store_true", help="Show what would change; change nothing.")
+    parser.add_argument("--add", action="append", default=[], metavar="NAME",
+                        help="Select this skill, instruction fragment, role or MCP server in the manifest too.")
     parser.add_argument("--adopt", action="append", default=[], metavar="NAME",
                         help="Replace an unmanaged or hand-edited copy of this skill, role or MCP server (diff shown first).")
     claude = parser.add_mutually_exclusive_group()
@@ -119,14 +133,102 @@ def run(ctx) -> int | None:
                         help="Move existing CLAUDE.md content into AGENTS.md and make CLAUDE.md import it.")
     claude.add_argument("--keep-claude-md", action="store_true",
                         help="Keep existing CLAUDE.md content and add the @AGENTS.md import line.")
-    args = parse(parser, ctx)
-    if args is None:
-        return 0
 
-    state = load_state(ctx, args)
-    handed_over = handover("install", ctx, state.tree, state.cache)
-    if handed_over is not None:
-        return handed_over
+
+def run(ctx) -> int | None:
+    parser = ArgumentParser("agent-toolkit install", SUMMARY)
+    add_install_options(parser)
+    args = parse(parser, ctx)
+    return 0 if args is None else choose_and_install(ctx, args)
+
+
+def choose_and_install(ctx, args, ref: str | None = None) -> int:
+    """Settles the optional items, writes the manifest (with `ref`, for `upgrade`) and installs from it.
+
+    Nothing is written while a question waits, and nothing at all when a file that was read before it
+    changed since: a question can wait for minutes, in which someone edits or switches
+    branches. The manifest's original bytes are put back when the install does not succeed and after a
+    dry run.
+    """
+    root = ctx.cwd.resolve()
+    path = root / args.manifest
+    name = Path(args.manifest).as_posix()
+    state = load_state(ctx, args, ref)
+    chosen, unasked = settle_optional_items(ctx, args, state)
+    refuse_links(root, args.manifest, LOCK_PATH)
+    changed = [file for file, before in state.files_read.items() if _bytes(root, file) != before]
+    if changed:
+        raise CheckFailed(f"{', '.join(changed)} changed while the command ran; nothing was written. Run it again.")
+    original = state.files_read[args.manifest]
+    text = original.decode("utf-8")
+    edits = [set_json_string(text, "ref", ref)] if ref is not None else []
+    text = edits[0][0] if edits else text
+    for item in chosen:
+        edits.append(add_json_name(text, item.key, item.name))
+        text = edits[-1][0]
+    state.manifest = parse_manifest(text, path)
+    for item in chosen:
+        ctx.stdout.write(f"  select {item.name} in {name}\n")
+    if any(reformatted for _, reformatted in edits):
+        ctx.stdout.write(f"  note: {name} could not be edited in place and is written with two-space indents\n")
+
+    data = text.encode("utf-8")
+    succeeded = written = False
+    try:
+        if data != original:
+            written = True
+            path.write_bytes(data)
+        code = _install(ctx, args, state)
+        succeeded = code == 0
+    finally:
+        if written and (not succeeded or args.dry_run):
+            refuse_links(root, args.manifest)
+            path.write_bytes(original)
+    if succeeded and unasked:
+        offer.write_list(ctx.stdout, unasked, state.tree.ref, can_add=not handed_over(state.cache),
+                         dry_run=args.dry_run)
+    return code
+
+
+def settle_optional_items(ctx, args, state: State) -> tuple[list[offer.Item], list[offer.Item]]:
+    """(items to add to the manifest, items to list because nobody could be asked)."""
+    tree = state.tree
+    child = handed_over(state.cache)
+    if child and os.environ.get(OFFERED_ENV) == os.environ[HANDOVER_ENV]:
+        return [], []  # the started copy does it
+    offered = offer.offered(tree)
+    chosen = offer.named(args.add, offered, state.manifest, tree.ref)
+    if state.lock is not None and state.lock.commit == tree.commit:
+        return chosen, []
+    servers = (read_mcp_json(state.mcp_json)[0] or {}).get("mcpServers", {})
+    left = [item for item in offer.optional(offered, state.manifest) if item not in chosen
+            and not offer.on_disk(item, state.root, state.manifest.targets, servers)]
+    if not left:
+        return chosen, []
+    if args.dry_run or child or not offer.can_ask(ctx):
+        return chosen, left
+    return chosen + offer.ask(ctx, left, tree.ref), []
+
+
+def _argv(args) -> list[str]:
+    """The arguments for the pinned release: without `--add`, which it may not know and the manifest now holds."""
+    argv = [f"--manifest={args.manifest}"]
+    if args.cache_dir:
+        argv.append(f"--cache-dir={args.cache_dir}")
+    if args.dry_run:
+        argv.append("--dry-run")
+    argv += [f"--adopt={name}" for name in args.adopt]
+    if args.migrate_claude_md:
+        argv.append("--migrate-claude-md")
+    if args.keep_claude_md:
+        argv.append("--keep-claude-md")
+    return argv
+
+
+def _install(ctx, args, state: State) -> int:
+    code = handover("install", replace(ctx, argv=_argv(args)), state.tree, state.cache)
+    if code is not None:
+        return code
     selected_items = set(state.manifest.skills) | set(state.manifest.roles) | set(state.manifest.mcp)
     for name in args.adopt:
         if name not in selected_items:
