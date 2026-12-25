@@ -46,6 +46,10 @@ repository.
 - **WHEN** a secrets scan finds a token
 - **THEN** the agent reports its kind, file, line and commit, and not its value
 
+#### Scenario: Secret beside the one found
+- **WHEN** the line of a finding or its commit message holds another secret, which redaction leaves readable
+- **THEN** the documented commands do not print it, and the skill says that the report file can hold it
+
 ### Requirement: Nothing leaves the machine unasked
 The skill SHALL say what each suggested scanner sends to an outside service, and SHALL tell agents to get the
 person's approval before the first scan that sends anything. It SHALL forbid checking whether a found
@@ -56,12 +60,38 @@ secret still works, unless the person asks for that.
 - **THEN** the agent asks first, and names the offline mode as the alternative
 
 #### Scenario: Scan is already part of the repository
-- **WHEN** the repository's own instructions or `.agents/ready.json` list the scan command
+- **WHEN** the repository's own instructions or `.agents/ready.json` list the scan command, the same as on the
+  base branch
 - **THEN** the agent runs it without asking again
 
 #### Scenario: Checking a found token
 - **WHEN** a scanner offers to test a found token against its provider
 - **THEN** the agent leaves that off unless the person asks for it
+
+### Requirement: A branch cannot approve its own scan command
+The skill SHALL tell agents that a listed scan command which the branch added or changed, or whose script or
+settings it changed, is shown to the person and approved before it is run, also through `ready`. It SHALL say
+that a listed command never approves checking whether a secret works.
+
+#### Scenario: Branch from a contributor
+- **WHEN** a branch changes the scan command in `.agents/ready.json`
+- **THEN** the agent shows the change and asks before it runs that command or `ready`
+
+### Requirement: Limits and hidden findings are reported
+The skill SHALL say what the suggested scans leave out, and what in a branch can hide a finding from them: ignore
+files, scanner settings and markers in the code. The suggested secrets commands SHALL not honour markers.
+
+#### Scenario: Marker in the code
+- **WHEN** a branch adds a token with a `gitleaks:allow` marker on its line
+- **THEN** the documented secrets commands still report it
+
+#### Scenario: Dependency findings filtered by the branch
+- **WHEN** a dependency scan exits 0 and says that it filtered a package out
+- **THEN** the agent reports that, and compares the settings with the base branch
+
+#### Scenario: Uncommitted file
+- **WHEN** the person asks for a scan and a file is not committed
+- **THEN** the agent scans that file as well, or reports that it was not scanned
 
 ### Requirement: A failed scan is not a clean scan
 The skill SHALL tell agents to tell findings, a clean result and a scan that failed or was incomplete apart
@@ -70,6 +100,10 @@ by the scanner's exit code and message, and to report a scan that did not finish
 #### Scenario: No packages found
 - **WHEN** the dependency scanner stops because it found no packages to check
 - **THEN** the agent reports that nothing was scanned, not that there are no vulnerabilities
+
+#### Scenario: One file cannot be read
+- **WHEN** the dependency scanner reports findings and says that it could not read another file
+- **THEN** the agent acts on the findings and reports that file as not scanned
 
 ### Requirement: Findings are judged before anything changes
 For each finding the skill SHALL have the agent establish whether it is real, whether the branch introduced

@@ -30,7 +30,8 @@ A failure even if it works: checks pass because agents learned to silence findin
 - **One suggestion per kind, not a catalogue.** A list ages and leaves the choice to the agent. The
   suggestions are only for repositories without a scanner.
 - **Betterleaks for secrets.** Checked on 2026-12-25: MIT, version 2.0.3 of 2026-12-16. It can scan only
-  the branch (`--revision=main..HEAD`), `--redact` covers terminal and reports, and scans do not
+  the branch (`--revision=main..HEAD`), `--redact` hides
+  the value found (only that value: see Review), and scans do not
   check secrets with the provider unless asked. Its exit code 1 means findings or a failed scan, so the skill
   has the agent read the last lines (see Trial runs).
   - *Gitleaks* is better known, but its README says it gets security patches only and that its author
@@ -47,15 +48,22 @@ A failure even if it works: checks pass because agents learned to silence findin
   overnight would block unrelated work.
 
   ```json
-  {"name": "secrets", "run": ["betterleaks", "git", ".", "--redact", "--revision=main..HEAD"]}
+  {"name": "secrets-scan", "run": ["betterleaks", "git", ".", "--redact", "--silent", "--no-allow-signatures",
+                                   "--include=commit-messages", "--revision=main..HEAD"]}
   ```
 
 - **New or old is decided from the diff, not from a baseline.** A dependency finding is new when the branch
   changed the version it names. That works with every scanner and leaves no file to maintain.
 - **Secrets have no "old" exception.** An old leaked secret is as usable as a new one. The stop is the same
   as the one in `ready` and `bigfoot`.
-- **Listing a command is approval to run it.** The owner reviews `.agents/ready.json` like code, so asking
-  again each time adds nothing. Outside it, the first scan that sends data needs a yes.
+- **Listing a command is approval to run it, once it is on the base branch.** The owner reviews
+  `.agents/ready.json` like code, so asking again each time adds nothing. On an unmerged branch nobody has
+  reviewed it yet, so a new or changed command needs a yes. Otherwise a contributor's branch could approve its
+  own command.
+- **Findings stay out of the terminal.** `--silent` leaves only a count, and the agent reads the rule, file, line
+  and commit from a report file. `ready` then also shows only a count: less handy, but its log stays on disk.
+- **The branch scan leaves merge commits out.** `--include=merges` finds a secret added in one, but also blames the
+  branch for what a merge brought in from the base branch. The scan of all history includes them.
 - **Opt-in.** It needs programs the toolkit does not install, so selecting it for everyone would promise
   something that does not work yet. `ready` and `bigfoot` work as installed, and are selected.
 - **`ready` and `workflow` do not change.** The skill's description and the reviewer brief are enough to
@@ -98,7 +106,9 @@ Two results changed the skill. The documentation on Betterleaks' main branch pro
 scan and does not say that the ignore file needs an option; 2.0.3 does neither as the first draft said. The
 exit code was also a reason to prefer Betterleaks over Gitleaks. It no longer is; the others still hold.
 
-Not tried: macOS, Linux and merge commits.
+These runs used the commands of the first draft. The final commands were run as written; see Review.
+
+Not tried: macOS and Linux.
 
 ### Fresh agents
 
@@ -117,3 +127,28 @@ Two gaps in the text showed up and were fixed afterwards: the fake token was pri
 and an agent needed three tries to find the report option. The trials were not repeated on the final text.
 
 Not tried: a vulnerability that the branch introduces, an approved exception, and other agent tools or models.
+
+## Review
+
+A code review and a security review on 2026-12-25 each ended in "Ready after fixes". The findings about the
+scanners were run again in scratch repositories before the text was changed.
+
+| Finding | What was done |
+| --- | --- |
+| **Blocking:** a branch could list its own command and count as approved | Only a command that is the same on the base branch is approved, in the skill and the reviewer brief |
+| **Blocking:** `--redact` leaves the commit message and the rest of the line readable | `--silent` in every command; the text says what redaction does not hide |
+| **Blocking:** OSV-Scanner exits 1 with findings and an unread file | In the table, with the `Error running` line to look for |
+| `gitleaks:allow` and `betterleaks:allow` hide a finding | `--no-allow-signatures`; markers forbidden; both named in the brief |
+| `osv-scanner.toml` and `.gitignore` hide findings with exit 0 | Report filtered findings, compare both with the base branch |
+| Uncommitted files, commit messages, merge commits, shallow clones and excluded files are missed | Commands for the first three; the rest listed as limits |
+| An existing scanner may lack redaction or check secrets | Find both options in its help first, or ask |
+| The place of `osv-scanner.toml`; a fingerprint covers a value, not a place, and a weak one can be guessed | Stated |
+| Tests let 14 of 19 reversed rules through | Whole sentences are tested; 33 of 33 reversals of the final text fail |
+| Nits: reason beside the ignore entry, a masking example, the offline download, the environment variables | Done |
+
+The final commands were run as written: a marked token beside a password, a token in the commit message, two loose
+files, and an old token merged in from the base branch. None printed a secret, and the last one passed. The agent
+trials were not repeated on this text.
+
+Open: OSV-Scanner warns that reading a `pom.xml` "may be risky when run on untrusted artifacts". The security
+reviewer saw it contact no address set in the file. The skill does not mention it.

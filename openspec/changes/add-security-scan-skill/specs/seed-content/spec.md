@@ -17,8 +17,8 @@ product. It SHALL be opt-in: `templates/consumer/toolkit.json` SHALL NOT select 
 ### Requirement: Security reviewer uses scan results
 `roles/security-reviewer.md` SHALL tell the reviewer to use the results of the scanners the repository has,
 to check findings that were called false or silenced, and to report a missing scan as not done. It SHALL
-say that a clean scan does not replace the review. The brief SHALL still hold where the skill is not
-installed.
+say that a clean scan does not replace the review, and that a command the change adds or edits is not run
+without approval. The brief SHALL still hold where the skill is not installed.
 
 #### Scenario: Finding silenced on the branch
 - **WHEN** the branch adds an entry that silences a finding
