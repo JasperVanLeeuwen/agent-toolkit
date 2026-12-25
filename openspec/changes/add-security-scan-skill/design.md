@@ -165,6 +165,9 @@ reported that OSV-Scanner contacts no address set in a `pom.xml`; that test had 
 | The masking example left values with symbols readable | New pattern, with a test |
 | Report files can be read by other users on Linux; `git status` does not list ignored files | Stated |
 
+The reviewer then confirmed these fixes ("Ready to merge") and asked for one addition, which was made: the rule
+about `--no-resolve` also holds for a command that the repository already lists, in the skill and the brief.
+
 Reproduced with a made-up login and a server on localhost: without the option two requests came in, the second with
 the login; with it none, and the vulnerable package was still found. A `requirements.txt`, `.npmrc` and
 `build.gradle` with an address of their own caused no request either way. Other file types were not tried.

@@ -268,6 +268,8 @@ class SecurityReviewer(unittest.TestCase):
                        "Check each finding that was called false or silenced", "`betterleaks:allow`", "`gitleaks:allow`",
                        "Run only scans that are the same on the base branch", "adds or edits a command, or a script, setting or program it uses",
                        "get approval before you run it, or `ready`",
+                       "A dependency scan can contact addresses that the change's own files name, and send them a login: turn that "
+                       "off (`--no-resolve` in OSV-Scanner), or ask first.",
                        "say that no scan was run", "A clean scan does not replace this review"):
             with self.subTest(phrase=phrase):
                 self.assertIn(phrase, body)

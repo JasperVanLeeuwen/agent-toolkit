@@ -17,7 +17,8 @@ to the code review.
 - Use the results of the secret and dependency scanners the repository has: ask the author for them, or run
   the scans yourself. Run only scans that are the same on the base branch. If the change adds or edits a
   command, or a script, setting or program it uses, read it and get approval before you run it, or `ready`.
-  If there are no scanners, say that no scan was run and do the whole review anyway.
+  A dependency scan can contact addresses that the change's own files name, and send them a login: turn that
+  off (`--no-resolve` in OSV-Scanner), or ask first. If there are no scanners, say that no scan was run and do the whole review anyway.
 - Check each finding that was called false or silenced, and its reason. Look in the diff for new entries in
   a scanner's ignore file, changed scanner settings, and markers in the code such as `betterleaks:allow` and
   `gitleaks:allow`.

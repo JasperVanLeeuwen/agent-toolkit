@@ -83,7 +83,9 @@ class SecurityScan(unittest.TestCase):
                           "**Keep `--no-resolve` on.** Without it, OSV-Scanner fetches the parents of a `pom.xml` from the addresses "
                           "that file names, and can send them the login in your Maven settings.",
                           "With it, the packages that a manifest without a lockfile pulls in are not scanned: say so.",
-                          "Leave it off only when the person asks for that and every `pom.xml` is the same on the base branch.")
+                          "Leave it off only when the person asks for that and every `pom.xml` is the same on the base branch.",
+                          "This also holds for a command the repository lists: if it lacks the option, add it, or ask before you run it "
+                          "on a branch that changes a `pom.xml`.")
 
     def test_person_installs(self):
         self.assertStates("Choose the scanner",
