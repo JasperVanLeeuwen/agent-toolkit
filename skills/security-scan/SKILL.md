@@ -21,8 +21,9 @@ Where there is none, suggest:
 | Secrets, this branch only | the same | | `betterleaks git . --redact --revision=main..HEAD` |
 | Dependencies | [OSV-Scanner](https://google.github.io/osv-scanner/) | Apache-2.0 | `osv-scanner scan source -r .` |
 
-Documentation checked: 2026-12-25, for Betterleaks 2 and OSV-Scanner 2. If a command does not work with the
-installed version, follow its own `--help` and documentation.
+Documentation checked: 2026-12-25; the commands were run with Betterleaks 2.0.3 and OSV-Scanner 2.8.1. If one
+does not work with the installed version, follow its own `--help` and documentation. Read the documentation
+at that version's tag: the main branch can describe a version that is not released.
 
 **Never install or update a scanner unless the person you work for asked for it by name.** When one is
 missing, say so, link to its installation instructions, and report the scan as not run.
@@ -45,12 +46,16 @@ missing, say so, link to its installation instructions, and report the scan as n
 
 | Scanner | Clean | Findings | Failed |
 | --- | --- | --- | --- |
-| Betterleaks | 0 | 1 | 2 |
-| OSV-Scanner | 0 | 1 | 127 |
+| Betterleaks 2.0.3 | 0 | 1 | 1 or 126 |
+| OSV-Scanner 2.8.1 | 0 | 1 | 127 |
 
-OSV-Scanner's 128 means that it found no packages, so nothing was scanned. Report a scan that failed or
-did not finish as **not run**, never as clean. For another scanner, look its exit codes up: some use the
-same code for findings and errors.
+- **Betterleaks exits 1 for findings and for a scan that failed**, such as one with a base branch that does
+  not exist. Read its last lines: an error or `incomplete scan` means that it did not finish, also when it
+  lists findings.
+- **OSV-Scanner's 128** means that it found no packages, so nothing was scanned.
+- For another scanner or version, look the exit codes up.
+
+Report a scan that failed or did not finish as **not run**, never as clean. Still act on what it did find.
 
 ## Judge each finding
 
@@ -87,7 +92,9 @@ Only once the owner approves it. Until then, propose the exact entry and wait, a
 fail. An entry covers that one finding, gives the reason, and has an end date where the scanner supports
 one.
 
-- **Betterleaks:** the secret's fingerprint in `.betterleaksignore`. Give the reason in the commit message.
+- **Betterleaks:** the finding's fingerprint, from a JSON report, in `.betterleaksignore`. Give the reason in the
+  commit message. The file is not loaded by itself: add `--ignore-file=.betterleaksignore` to every command,
+  the one in `.agents/ready.json` included.
 - **OSV-Scanner:** an `[[IgnoredVulns]]` entry in `osv-scanner.toml`, with `id`, `reason` and
   `effectiveUntil`.
 
@@ -116,6 +123,6 @@ published last night. Run it when the branch changes a dependency file, or when 
 
 - Each scanner and its version, the command, and what was scanned.
 - Each finding, with your judgement and what you did.
-- What was not scanned, and why.
+- What was not scanned, and why. The Betterleaks commands above leave out changes made in merge commits.
 
 A clean scan does not show that the code is secure. It does not replace a security review.

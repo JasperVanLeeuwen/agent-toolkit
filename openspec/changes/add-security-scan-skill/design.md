@@ -30,11 +30,11 @@ A failure even if it works: checks pass because agents learned to silence findin
 - **One suggestion per kind, not a catalogue.** A list ages and leaves the choice to the agent. The
   suggestions are only for repositories without a scanner.
 - **Betterleaks for secrets.** Checked on 2026-12-25: MIT, version 2.0.3 of 2026-12-16. It can scan only
-  the branch (`--revision=main..HEAD`), `--redact` covers terminal and reports, scans do not check
-  secrets with the provider unless asked, and exit codes tell findings (1) from errors (2).
+  the branch (`--revision=main..HEAD`), `--redact` covers terminal and reports, and scans do not
+  check secrets with the provider unless asked. Its exit code 1 means findings or a failed scan, so the skill
+  has the agent read the last lines (see Trial runs).
   - *Gitleaks* is better known, but its README says it gets security patches only and that its author
-    moved to Betterleaks. It also uses exit code 1 for both leaks and errors. A repository that has it
-    keeps it.
+    moved to Betterleaks. A repository that has it keeps it.
   - *TruffleHog* is AGPL-3.0, and checks found credentials with their provider by default (from memory, not
     checked), which is what the skill forbids unasked.
   - Risk: Betterleaks is young, and version 2 renamed options. See Risks.
@@ -74,5 +74,28 @@ A failure even if it works: checks pass because agents learned to silence findin
 
 ## Trial runs
 
-To be filled in during the build (tasks 4.1 and 4.2). The commands above come from the scanners'
-documentation and have not been run yet: neither scanner is installed on the machine this was written on.
+### The commands
+
+Run on 2026-12-25 on Windows 11, with Betterleaks 2.0.3 and OSV-Scanner 2.8.1 from their GitHub releases
+(checksums verified), in scratch repositories with random, made-up tokens.
+
+| Case | Exit | Result |
+| --- | --- | --- |
+| Betterleaks, clean, all history and branch only | 0 | |
+| Token added on the branch and removed in its next commit | 1 | Found; hidden in the terminal and in the JSON report |
+| The same without `--redact` | 1 | Token shown in full |
+| Old token on `main`: all history / branch only | 1 / 0 | The branch scan does not fail on it |
+| Base branch does not exist; not a repository | 1 | "incomplete scan" in the output |
+| Unknown option | 126 | |
+| Fingerprint in `.betterleaksignore`, without / with `--ignore-file` | 1 / 0 | Not loaded by itself |
+| `betterleaks:allow` on the line | 0 | Hidden without any ignore file |
+| Through `ready`: old token / new token in a linked worktree | 0 / 1 | Token not shown |
+| OSV-Scanner: vulnerable / clean / every finding ignored | 1 / 0 / 0 | The reason is shown for ignored ones |
+| OSV-Scanner: no packages | 128 | |
+| OSV-Scanner: unknown option; `--offline` without a database | 127 | |
+
+Two results changed the skill. The documentation on Betterleaks' main branch promises exit code 2 for a failed
+scan and does not say that the ignore file needs an option; 2.0.3 does neither as the first draft said. The
+exit code was also a reason to prefer Betterleaks over Gitleaks. It no longer is; the others still hold.
+
+Not tried: macOS, Linux, a scan with a downloaded offline database, and merge commits.

@@ -59,8 +59,8 @@ class SecurityScan(unittest.TestCase):
         self.assertRegex(self.sections["Choose the scanner"], r"Documentation checked: \d{4}-\d\d-\d\d")
 
     def test_exit_codes(self):
-        self.assertStates("Read the result", "| Betterleaks | 0 | 1 | 2 |", "| OSV-Scanner | 0 | 1 | 127 |",
-                          "128", "Report a scan that failed or did not finish as **not run**, never as clean")
+        self.assertStates("Read the result", "| Betterleaks 2.0.3 | 0 | 1 | 1 or 126 |", "| OSV-Scanner 2.8.1 | 0 | 1 | 127 |",
+                          "exits 1 for findings and for a scan that failed", "`incomplete scan`", "128", "Report a scan that failed or did not finish as **not run**, never as clean")
 
     def test_person_installs(self):
         self.assertStates("Choose the scanner", "Never install or update a scanner unless the person you work for asked for "
@@ -97,7 +97,7 @@ class SecurityScan(unittest.TestCase):
         self.assertStates("Silencing a finding", "Only once the owner approves it", "that one finding", "the reason",
                           "an end date", "propose the exact entry and wait",
                           "Never turn off a rule, exclude a folder or create a baseline to get a check to pass.",
-                          "Never silence a real secret.")
+                          "Never silence a real secret.", "`--ignore-file=.betterleaksignore`", "not loaded by itself")
 
     def test_ready(self):
         self.assertStates("Scans in the ready check", "Don't list a dependency scan there",
