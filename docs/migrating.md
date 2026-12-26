@@ -188,11 +188,13 @@ If the repository is only now adopting OpenSpec, do that as a separate step too;
 
 ## MCP servers
 
-The toolkit's MCP servers are defined in `<toolkit>/mcp/servers.json`, which names environment
-variables, never values. Servers the repository defines itself stay in its `.mcp.json`, and
-`install` never touches them. To use a toolkit server, add its name to `mcp` in the manifest,
-with the `claude` target. If `.mcp.json` already has a server of that name, compare it with the
-toolkit's definition and replace it with `--adopt <name>`.
+The toolkit ships no MCP servers yet, so `mcp` in the manifest stays empty. Servers the repository
+defines itself stay in its `.mcp.json`, and `install` never touches them.
+
+A fork of the toolkit can define servers in `<toolkit>/mcp/servers.json`, which names environment
+variables, never values. To use one, add its name to `mcp` in the manifest, with the `claude`
+target. If `.mcp.json` already has a server of that name, compare it with the toolkit's definition
+and replace it with `--adopt <name>`.
 
 ## Check and commit
 

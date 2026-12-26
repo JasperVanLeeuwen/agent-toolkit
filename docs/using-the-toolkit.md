@@ -19,8 +19,8 @@ With the template's targets (`agents` and `claude`):
 - **Role briefs** (`reviewer`, `plan-reviewer`, `security-reviewer`) in `.agents/roles/`
   (`agents` target) and as Claude Code subagents in `.claude/agents/` (`claude` target).
 - **Skills**, such as `c4-architecture`, `ready` and `bigfoot`, in `.agents/skills/` and `.claude/skills/`.
-- **MCP servers** you selected, as entries in `.mcp.json` (`claude` target). The toolkit changes
-  only its own entries.
+- **MCP servers** you selected, if your toolkit defines any, as entries in `.mcp.json` (`claude`
+  target). The toolkit changes only its own entries.
 - **`.agents/toolkit.json`**, the manifest: what you selected, pinned to a release.
 - **`.agents/toolkit.lock.json`**, the lock: the exact toolkit commit and every file it generated.
 

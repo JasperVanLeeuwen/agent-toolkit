@@ -11,7 +11,7 @@ Among those left out:
 - `init.py` imports `source.py` to find the toolkit copy it runs from, and `approval.py` to say when
   a source needs approval;
 - `offer.py` imports `approval.py`, `manifest.py`, `plan.py`, `source.py`, `mcp.py`, `openspec.py`,
-  `frontmatter.py` and `textfiles.py`;
+  `frontmatter.py`, `names.py` and `textfiles.py`;
 - `plan.py` imports `manifest.py`, `source.py`, `mcp.py` and `textfiles.py`, and `install.py` and
   `check.py` also use `mcp.py` and `textfiles.py` directly;
 - `source.py`, `approval.py` and `manifest.py` import `textfiles.py`, and `manifest.py` and `mcp.py`
@@ -48,7 +48,7 @@ C4Component
     Component(frontmatter, "frontmatter.py", "Python", "YAML subset parser")
     Component(textfiles, "textfiles.py", "Python", "Line endings, hashes, markers")
     Component(mcp, "mcp.py", "Python", "servers.json to .mcp.json")
-    Component(names, "names.py", "Python", "Name rule; via manifest.py, mcp.py")
+    Component(names, "names.py", "Python", "Name rule; manifest, mcp, offer")
   }
 
   Rel(init, manifest, "writes")
@@ -128,4 +128,5 @@ C4Component
   `UsageError`, and **[errors.py](../../agent_toolkit/errors.py)** defines the errors the CLI
   reports and their exit codes. Every command uses both.
 - **[names.py](../../agent_toolkit/names.py)** holds the naming rule; `manifest.py` and `mcp.py`
-  use it to check the names in a manifest and in `servers.json`.
+  use it to check the names in a manifest and in `servers.json`, and `offer.py` to check the names of
+  the items it offers.

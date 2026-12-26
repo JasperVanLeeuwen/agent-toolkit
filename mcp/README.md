@@ -3,6 +3,8 @@
 `servers.json` defines the MCP servers a consumer repository can select. It is tool-neutral and
 names the environment variables a server needs, never their values. `validate` enforces this.
 
+The toolkit ships no MCP servers yet: `servers` is empty. The servers below are examples of the format.
+
 ## Format
 
 ```json

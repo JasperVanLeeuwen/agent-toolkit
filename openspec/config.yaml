@@ -12,7 +12,7 @@ context: |
 rules:
   tasks:
     - Start each implementation task group with the failing test to write
-    - End with running `python -m unittest`, and `python agent-toolkit.py validate` once that command exists
+    - End with running `python -m unittest`, `python agent-toolkit.py validate --strict` and `python agent-toolkit.py check`
 
 # Project context (optional)
 # Add only constraints that should guide OpenSpec artifacts and workflows.

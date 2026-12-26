@@ -151,6 +151,24 @@ class Readme(unittest.TestCase):
             with self.subTest(pattern=pattern):
                 self.assertRegex(text, pattern)
 
+    def test_adding_a_skill_covers_what_it_needs(self):
+        adding = " ".join(self.sections["Adding a skill"].split())
+        for phrase in ("`compatibility`", "500 characters", "`install` and `upgrade` show"):
+            self.assertIn(phrase, adding)
+
+
+class McpServers(unittest.TestCase):
+    def test_docs_say_whether_any_ship(self):
+        none_ship = not json.loads(read("mcp/servers.json"))["servers"]
+        places = {
+            "README.md": sections(read("README.md"))["Adoption"],
+            "docs/migrating.md": sections(read("docs/migrating.md"))["MCP servers"],
+            "mcp/README.md": read("mcp/README.md"),
+        }
+        for name, text in places.items():
+            with self.subTest(name):
+                self.assertEqual("ships no MCP servers yet" in " ".join(text.split()), none_ship)
+
 
 class DecisionRecords(unittest.TestCase):
     def test_each_record(self):

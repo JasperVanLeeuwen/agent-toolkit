@@ -42,7 +42,7 @@ roles/              role briefs (roles/<name>.md): reviewer, plan-reviewer, secu
 mcp/                servers.json: neutral MCP server definitions (format in mcp/README.md)
 vendor/             vendor.json: where third-party content came from, and its license
 adapters/           per-tool notes (adapters/<tool>/README.md) and generated Claude files
-templates/consumer/ AGENTS.md and toolkit.json for consumer repos
+templates/consumer/ AGENTS.md, toolkit.json and the pre-push hook for consumer repos
 docs/               guides (migrating, using the toolkit), ADRs, the C4 model, roadmap
 tests/              unittest suite (python -m unittest)
 .claude-plugin/     generated: makes this repository a Claude plugin marketplace
@@ -86,8 +86,9 @@ instead. That guide also covers
 
    This writes `.agents/toolkit.json`. It pins the release you ran it from and selects all the
    shipped instructions, the `c4-architecture`, `ready` and `bigfoot` skills, the role briefs and both targets
-   (`agents`, `claude`). Remove what you don't want. List MCP servers from `mcp/servers.json`
-   under `mcp`. `--source` and `--ref` pin another source or ref.
+   (`agents`, `claude`). Remove what you don't want. `mcp` stays empty: the toolkit
+   ships no MCP servers yet (a fork can define its own, see `mcp/README.md`). `--source` and
+   `--ref` pin another source or ref.
 
    `install`, `upgrade` and `check` run the code of the toolkit the manifest names, so they accept
    only a source you approved. The official source needs no approval when you start a copy of an
@@ -335,7 +336,10 @@ Now and then:
    the folder, and does not start with `openspec`. The frontmatter needs `name` and a
    `description` that says what the skill does and when to use it ("Use when ..."). Only the
    YAML subset the parser accepts is allowed; `validate` names the line of anything else.
-   Supporting files go beside `SKILL.md` and are linked with relative links.
+   Supporting files go beside `SKILL.md` and are linked with relative links. If the skill needs
+   something the toolkit does not install, such as a scanner, name it in the optional
+   `compatibility` field, in at most 500 characters: `install` and `upgrade` show that text to
+   consumers.
 3. Run `python agent-toolkit.py validate --strict` and `python -m unittest`.
 4. To offer the skill to new consumers, add it to `templates/consumer/toolkit.json`. Existing
    consumers add it to their own manifest's `skills` list.
