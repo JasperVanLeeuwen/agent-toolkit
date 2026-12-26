@@ -6,6 +6,9 @@ Hand-written setup means rules in `CLAUDE.md`, plus skills copied into `.claude/
 Every step is a command you can review, and nothing here needs a tool other than git and
 Python 3.11+.
 
+**Want an agent to do it?** Paste the [migration prompt](migration-prompt.md) into a session in that
+repository. It follows this guide and stops for your approval.
+
 **Already on the toolkit?** A repository with `.agents/toolkit.json` skips this guide (`init`
 refuses an existing manifest). Move it to a new release with `upgrade <ref>`; the README's
 Upgrading section shows how and lists what an upgrade leaves to you.

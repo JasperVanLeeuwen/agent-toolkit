@@ -1,71 +1,75 @@
-# Pilot migration prompt
+# Migration prompt
 
-This is for the owner of the pilot web app. Paste the block below into a coding-agent session
-opened in the pilot repository. The agent works there, under that repository's rules. This
-toolkit repository never edits the pilot.
+This is for the owner of a repository with hand-written agent setup, such as rules in `CLAUDE.md` or skills
+copied in by hand. Paste the block below into a coding-agent session opened in that repository. The agent
+moves it to agent-toolkit with the [migration guide](migrating.md), under the repository's own rules.
 
-The prompt describes the pilot as it was known when the toolkit was planned. If the agent finds
-something different, the prompt tells it to record the difference and ask you.
+- **No agent setup yet?** Follow the [README's Adoption section](../README.md#adoption) instead.
+- **Already on the toolkit?** Move to a new release with `upgrade <ref>`; see the
+  [README's Upgrading section](../README.md#upgrading).
 
-The agent stops twice for you: when its OpenSpec change is planned, and when the migration is
-done and verified. It never merges or pushes.
+The agent stops twice for you: when the plan is ready, and when the migration is done and verified. It never
+merges or pushes. If you know something it should not have to find out, such as rules you want to drop, add
+it below the block.
 
 ````text
 Migrate this repository's agent setup to agent-toolkit v0.10.0
 (https://github.com/JasperVanLeeuwen/agent-toolkit).
 
 Ground rules
-- This repository's own rules apply throughout. As they require, do the migration as an
-  OpenSpec change in a git worktree of this repository. Create the worktree and the OpenSpec
-  change first, before changing any file. Put the worktree where this repository's rules say.
-- The toolkit's migration guide is the procedure: docs/migrating.md in the toolkit checkout.
-  Make the change's tasks.md follow its sections.
-- Never edit, move, copy or delete OpenSpec's files: the skills `openspec`,
-  `openspec-apply-change`, `openspec-archive-change`, `openspec-explore`, `openspec-propose`,
-  `openspec-sync-specs` and `openspec-update-change`, wherever they are (.claude/skills/,
-  .agents/skills/), and .agents/skills/.openspec-target. Do not run `openspec update` as part of
-  this change.
-- When something is not covered by the guide or this prompt, do not guess. Record it in the
-  change and ask me.
+- If this repository already has `.agents/toolkit.json`, stop and tell me: it is on the toolkit, and
+  `upgrade <ref>` moves it to a new release.
+- This repository's own rules apply throughout. Work on a branch in a git worktree of this repository, placed
+  where its rules say, or else outside the repository folder. Create it before changing any file.
+- The toolkit's migration guide is the procedure: docs/migrating.md in the toolkit checkout. This prompt adds
+  the order, the stops and the evidence.
+- If this repository uses OpenSpec (it has an openspec/ folder), plan the migration as an OpenSpec change
+  whose tasks.md follows the guide's sections. Otherwise, write the same things in a written plan and show it
+  to me; do not set up OpenSpec. "The plan" below means either one.
+- Never edit, move, copy or delete OpenSpec's files, wherever they are (.claude/skills/, .agents/skills/):
+  the skills named `openspec*` or with `author: openspec` in their metadata, and
+  .agents/skills/.openspec-target. Do not run `openspec update` as part of this change.
+- When something is not covered by the guide or this prompt, do not guess. Record it in the plan and ask me.
 
 Steps
 1. Fetch the toolkit outside this repository:
    git clone --quiet --depth 1 --branch v0.10.0 https://github.com/JasperVanLeeuwen/agent-toolkit.git <toolkit>
    Read <toolkit>/docs/migrating.md and <toolkit>/README.md.
-2. Take the guide's inventory and put it in the proposal. What I expect you to find:
-   - All agent rules in CLAUDE.md, including rules about the Superpowers skills.
-   - Hand copies of the c4-architecture skill in .claude/skills/c4-architecture and
-     .agents/skills/c4-architecture.
-   - The OpenSpec skills listed above, and .agents/skills/.openspec-target.
-   List anything else you find as well.
-3. Plan the change: proposal, design and tasks.md, following the guide. Then stop and show me the
-   plan before changing anything else.
-4. After I approve, in the worktree root, run:
+2. Take the guide's inventory and put it in the plan. For each item, say what will happen to it:
+   - Rules and facts in CLAUDE.md and AGENTS.md, including rules about the Superpowers skills.
+   - Hand copies of skills and roles. Those the toolkit ships are replaced by its copy. For each one, compare
+     every hand copy with the toolkit's (git diff --no-index), and record for each difference whether it moves
+     upstream, becomes a rule under Conventions, or is dropped. Those it does not ship stay as they are.
+   - Symbolic links in the places the toolkit manages: the toolkit refuses them, so say what replaces each.
+   - OpenSpec's files and other tools' files, which stay as they are.
+3. Choose what to install: which instruction fragments, skills, roles and targets fit this repository, using
+   the guide's list of when to drop a fragment. Say why for anything you leave out. The manifest that `init`
+   writes does not select everything the toolkit ships: read what it leaves out in <toolkit>, tell me what each
+   item does and needs, and ask me which to add.
+4. Finish the plan. Then stop and show it to me before changing anything else.
+5. After I approve, in the worktree root, run:
    python <toolkit>/agent-toolkit.py init
-   Keep every fragment in the manifest, `superpowers` included, plus the c4-architecture skill,
-   the role briefs and both targets, unless this repository's rules call for less. Say why for
-   anything you drop.
-5. Compare both hand copies of c4-architecture with <toolkit>/skills/c4-architecture
-   (git diff --no-index). For each difference, record in the change whether it moves upstream,
-   becomes a rule under Conventions, or is dropped. Then preview:
-   python <toolkit>/agent-toolkit.py install --dry-run --migrate-claude-md --adopt c4-architecture
-6. Install:
-   python <toolkit>/agent-toolkit.py install --migrate-claude-md --adopt c4-architecture
-   Then sort every rule under "## Migrated from CLAUDE.md" in AGENTS.md, as the guide's table
-   says: delete what a fragment covers, move facts to Commands, Architecture or Conventions,
-   move other rules to Conventions, and delete the empty section. The Superpowers rules are
-   covered by the `superpowers` fragment: delete them, and keep only where this repository
-   deliberately differs.
-7. Run python <toolkit>/agent-toolkit.py check and commit the migration as one change. Do not add
-   a CI workflow file.
-8. Show the evidence:
-   - the output of check, with exit code 0;
-   - both OpenSpec no-change commands from the guide's "Verify nothing was lost", printing
+   Edit .agents/toolkit.json to the approved selection, and replace the links as planned. Then preview:
+   python <toolkit>/agent-toolkit.py install --dry-run
+   Add --migrate-claude-md if CLAUDE.md has content of its own, and one --adopt <name> for each hand copy that
+   the plan replaces. If the preview refuses or lists something the plan does not cover, ask me.
+6. Run the same command without --dry-run. Then sort every rule under "## Migrated from CLAUDE.md" in
+   AGENTS.md, and the rules AGENTS.md already had, as the guide says: delete what a selected fragment covers,
+   move facts to Commands, Architecture or Conventions, move other rules to Conventions, and delete the empty
+   section. If the `superpowers` fragment is selected, it covers the Superpowers rules: keep only where this
+   repository deliberately differs.
+7. If the `ready` skill is selected, list this repository's own test and lint commands in .agents/ready.json.
+   Take them from its instructions; do not invent them.
+8. Run python <toolkit>/agent-toolkit.py check and commit the migration as one change. Do not add a CI
+   workflow file. Ask me whether I want the pre-push hook from the guide's "Check and commit".
+9. Show the evidence:
+   - the output of check, with exit code 0, and of this repository's own tests;
+   - if it has OpenSpec's files, both no-change commands from the guide's "Verify nothing was lost", printing
      nothing;
-   - every line of the old CLAUDE.md (git show <default branch>:CLAUDE.md), each with where it
-     went: which fragment covers it, or where it is in AGENTS.md;
+   - every rule of the old CLAUDE.md and AGENTS.md (git show <default branch>:<file>), each with where it went:
+     which fragment covers it, or where it is in AGENTS.md;
    - the decision for each inventory item and each hand-copy difference.
 
-Stop and wait for my approval before merging, pushing, archiving, or deleting anything that
-`install` did not generate. Do not change anything outside the worktree.
+Stop and wait for my approval before merging, pushing, archiving, or deleting anything that `install` did not
+generate, except what the approved plan replaces. Do not change anything outside the worktree and <toolkit>.
 ````

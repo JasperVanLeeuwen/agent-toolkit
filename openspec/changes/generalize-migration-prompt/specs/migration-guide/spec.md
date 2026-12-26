@@ -4,10 +4,6 @@
 
 - FROM: `### Requirement: Pilot prompt pins the current release`
 - TO: `### Requirement: Migration prompt pins the current release`
-- FROM: `### Requirement: Pilot prompt works under the pilot's own rules`
-- TO: `### Requirement: Migration prompt works under the repository's own rules`
-- FROM: `### Requirement: Pilot prompt covers the pilot's starting state`
-- TO: `### Requirement: Migration prompt finds the starting state`
 - FROM: `### Requirement: Pilot prompt stops before irreversible steps`
 - TO: `### Requirement: Migration prompt stops before irreversible steps`
 
@@ -32,6 +28,28 @@ therefore always ships a prompt for itself.
 #### Scenario: Release bump without a prompt update
 - **WHEN** `pyproject.toml` says `0.2.0` and the prompt still names `v0.1.0`
 - **THEN** the test suite fails, naming the prompt
+
+### Requirement: Migration prompt stops before irreversible steps
+The migration prompt SHALL have the agent stop for the owner's approval of the plan before it changes files. At
+the end it SHALL have the agent show the output of `check`, where each old rule went and, where the repository
+has OpenSpec's files, the no-change proof. It SHALL then stop for the owner's approval before merging, pushing,
+or deleting anything that `install` did not generate.
+
+#### Scenario: Agent reaches the end of the migration
+- **WHEN** the agent has installed and verified the toolkit in its worktree
+- **THEN** it reports the evidence and waits for the owner, without merging or pushing
+
+## REMOVED Requirements
+
+### Requirement: Pilot prompt works under the pilot's own rules
+**Reason**: the prompt no longer serves one repository, and not every repository uses OpenSpec.
+**Migration**: replaced by "Migration prompt works under the repository's own rules".
+
+### Requirement: Pilot prompt covers the pilot's starting state
+**Reason**: the pilot's migration is done; the prompt no longer names one starting state.
+**Migration**: replaced by "Migration prompt finds the starting state".
+
+## ADDED Requirements
 
 ### Requirement: Migration prompt works under the repository's own rules
 The migration prompt SHALL tell the agent to follow the rules of the repository it runs in, to work in a git
@@ -63,18 +81,6 @@ inventory, and SHALL say what to do with each kind of thing it can find:
 #### Scenario: Repository already on the toolkit
 - **WHEN** the repository has `.agents/toolkit.json`
 - **THEN** the prompt has the agent stop and say that `upgrade` is the way to a new release
-
-### Requirement: Migration prompt stops before irreversible steps
-The migration prompt SHALL have the agent stop for the owner's approval of the plan before it changes files. At
-the end it SHALL have the agent show the output of `check`, where each old rule went and, where the repository
-has OpenSpec's files, the no-change proof. It SHALL then stop for the owner's approval before merging, pushing,
-or deleting anything that `install` did not generate.
-
-#### Scenario: Agent reaches the end of the migration
-- **WHEN** the agent has installed and verified the toolkit in its worktree
-- **THEN** it reports the evidence and waits for the owner, without merging or pushing
-
-## ADDED Requirements
 
 ### Requirement: Migration prompt is easy to find
 The README's Adoption section and the opening of `docs/migrating.md` SHALL link to `docs/migration-prompt.md`.

@@ -2,10 +2,10 @@
 
 ## 1. The prompt
 
-- [ ] 1.1 Change `tests/test_migration_docs.py` to the general prompt at `docs/migration-prompt.md`, with the
+- [x] 1.1 Change `tests/test_migration_docs.py` to the general prompt at `docs/migration-prompt.md`, with the
   links to it. Verify the tests fail.
-- [ ] 1.2 Rename and rewrite the prompt; link it from the README and the guide. Verify the tests pass.
-- [ ] 1.3 Update the Purpose of `openspec/specs/migration-guide/spec.md`, the roadmap and the changelog.
+- [x] 1.2 Rename and rewrite the prompt; link it from the README and the guide. Verify the tests pass.
+- [x] 1.3 Update the Purpose of `openspec/specs/migration-guide/spec.md`, the roadmap and the changelog.
 
 ## 2. Evidence
 

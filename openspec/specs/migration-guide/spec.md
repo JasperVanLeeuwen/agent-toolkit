@@ -4,7 +4,7 @@
 
 Lets a repository with hand-written agent setup move to an installed, pinned toolkit without
 losing a rule, without touching OpenSpec's files, and with every step reviewable. It also gives
-the pilot repository a prompt its own agent can follow.
+the owner a prompt that an agent in that repository can follow.
 
 ## Requirements
 
