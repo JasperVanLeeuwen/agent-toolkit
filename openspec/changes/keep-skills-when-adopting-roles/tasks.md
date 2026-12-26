@@ -14,7 +14,14 @@
 - [x] 2.1 Update the `install.py` note in `docs/architecture/c4-components-consumer-commands.md`, the `--adopt`
   paragraph in `docs/migrating.md`, and `CHANGELOG.md`.
 
-## 3. Evidence
+## 3. Review findings
 
-- [x] 3.1 Run `python -m unittest`, `python agent-toolkit.py validate --strict`, `python agent-toolkit.py check`
+- [x] 3.1 Add a test for an edited file in a dropped target, for a skill and a role. It passes at once: the
+  behaviour was right and untested.
+- [x] 3.2 Correct the `harden-links-and-output` note in `design.md`; say in `CHANGELOG.md` and `proposal.md` that
+  older pinned releases keep the bug, and in `CHANGELOG.md` that edited files now stop the install.
+
+## 4. Evidence
+
+- [x] 4.1 Run `python -m unittest`, `python agent-toolkit.py validate --strict`, `python agent-toolkit.py check`
   and `openspec validate keep-skills-when-adopting-roles --strict`. Verify all pass.

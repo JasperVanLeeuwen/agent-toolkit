@@ -33,7 +33,11 @@
 ## Risks / Trade-offs
 
 - [An unmanaged copy outside the targets stays, and its tool may still load it] → the guide says so.
+- [A repository that pins `v0.8.0` or older keeps the bug: a newer copy hands over to the pinned release] → the
+  changelog says so, and what to do until the upgrade.
 - [`harden-links-and-output` is not merged yet. Its `refuse_managed_links()` guards the folder of every adopted
-  name in every skill root because of this bug, and its spec and `test_adopt_outside_the_targets` say so] →
-  whichever change merges second narrows it. The folders of the selected skills in the targets are guarded
-  already, so the line for adopted names, the `adopt` parameter, that spec text and that test can go.
+  name in every skill root because of this bug] → keep that guard, its spec text and
+  `test_adopt_outside_the_targets`. It runs before the handover, and the older releases a repository can pin
+  still clean those folders, through a link too. Narrowing it would let them delete files outside the
+  repository again. Whichever change merges second only corrects the stated reason (the code comment,
+  that change's design decision 3 and the test's docstring): older pinned releases, not this one.

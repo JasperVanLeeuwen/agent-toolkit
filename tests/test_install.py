@@ -225,6 +225,18 @@ class Unmanaged(ConsumerCase):
         self.assertIn(f"{skill}: was edited by hand", err)
         self.assertEqual(self.snapshot(root), before)
 
+    def test_adopt_keeps_an_edited_file_in_a_dropped_target(self):
+        for name, path in (("c4-architecture", C4), ("reviewer", ".claude/agents/reviewer.md")):
+            with self.subTest(name):
+                root = self.consumer()
+                self.install(root)
+                (root / path).write_text("edited by hand\n", encoding="utf-8")
+                self.set_manifest(root, targets=["agents"])
+                before = self.snapshot(root)
+                _, err = self.install(root, "--adopt", name, expect=1)
+                self.assertIn(f"{path}: was edited by hand", err)
+                self.assertEqual(self.snapshot(root), before)
+
     def test_adopt_leaves_a_skill_root_that_is_not_a_target_alone(self):
         root = self.consumer({**self.HAND_COPY, ".agents/skills/c4-architecture/extra.md": "stale\n"},
                              targets=["agents"])

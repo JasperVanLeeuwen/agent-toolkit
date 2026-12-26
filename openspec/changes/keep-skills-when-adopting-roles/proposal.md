@@ -20,10 +20,12 @@ skill `.claude/skills/reviewer/` and a hand copy of the role `.claude/agents/rev
 (none)
 
 ### Modified Capabilities
-- `consumer-install`: a new requirement says which files `--adopt` may remove.
+- `consumer-install`: a new requirement says which files `--adopt` may remove, and "Removal of
+  deselected items" points to it.
 
 ## Impact
 
 - `decide()` in `agent_toolkit/install.py`; `tests/test_install.py` and `tests/test_mcp_install.py`;
   `docs/architecture/c4-components-consumer-commands.md` (one sentence), `docs/migrating.md`, `CHANGELOG.md`.
-- Consumers: `--adopt` removes less. Nobody needs to act.
+- Consumers: `--adopt` removes less, from the release they pin onwards. A repository that pins an older
+  release keeps the bug until it upgrades.
