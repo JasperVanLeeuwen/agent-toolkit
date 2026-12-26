@@ -48,9 +48,9 @@
 
 ## 6. Evidence
 
-- [ ] 6.1 Run `python -m unittest`, `python agent-toolkit.py validate --strict`, `python agent-toolkit.py check` and
+- [x] 6.1 Run `python -m unittest`, `python agent-toolkit.py validate --strict`, `python agent-toolkit.py check` and
   `openspec validate recommend-scanners-in-offer --strict`. Verify all pass.
-- [ ] 6.2 Upgrade a scratch consumer from this branch, with and without a terminal, and record the output for
+- [x] 6.2 Upgrade a scratch consumer from this branch, with and without a terminal, and record the output for
   the owner.
 
 ## Workflow follow-up
