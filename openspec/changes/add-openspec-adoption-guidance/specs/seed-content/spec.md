@@ -28,9 +28,14 @@ requirements.
 
 ### Requirement: OpenSpec module gives each rule one home
 `instructions/openspec.md` SHALL say that behaviour goes in specs while decisions, architecture and
-guides stay in their own documents, and that a document links to the spec once a rule has moved
-there.
+guides stay in their own documents. When a change that moves a rule into a spec is archived, the
+document that defined the rule links to the spec instead; guides for users keep explaining the
+behaviour.
 
 #### Scenario: Documented rule moves into a spec
-- **WHEN** an agent moves a rule from a document into a spec
-- **THEN** the module tells it to replace the rule in the document with a link to the spec
+- **WHEN** an agent archives a change that moves a rule from a requirements document into a spec
+- **THEN** the module tells it to replace the rule in that document with a link to the spec
+
+#### Scenario: User manual explains the same behaviour
+- **WHEN** a guide for users explains behaviour that a spec now defines
+- **THEN** the module tells the agent to leave the explanation in the guide

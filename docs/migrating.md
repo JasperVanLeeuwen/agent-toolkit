@@ -271,6 +271,13 @@ This is not a migration step: read it when a project that already has code and d
 to use OpenSpec. The `openspec` fragment gives agents the everyday rules; this section covers the
 decisions you make once.
 
+**Select the fragment.** If the repository is already on the toolkit and its manifest does not list
+`openspec`, add it once OpenSpec is set up:
+
+```sh
+python <toolkit>/agent-toolkit.py install --add openspec
+```
+
 **Start with empty specs.** `openspec/specs/` is worth having because someone confirmed that what
 it says is intended. Specs generated from a whole codebase lose that: bugs and accidents become
 requirements, there is more text than anyone will review, and much of it describes code that never
@@ -280,10 +287,11 @@ changes again. Let the specs grow with the changes you make.
 
 | Existing content | Where it goes |
 | --- | --- |
-| Behaviour you can test ("an order over 500 euros needs approval") | A spec, once a change touches it or you backfill its area. Check it against the code first, then replace it in the old document with a link |
+| Behaviour you can test ("an order over 500 euros needs approval") | A spec, once a change touches it or you backfill its area. Check it against the code first. When the change is archived, replace the rule with a link in the document that defined it |
 | Architecture, and decisions with their reasons | They stay in `docs/architecture/` and `docs/adr/`, or wherever the project keeps them |
-| Guides, tutorials and runbooks | They stay where they are |
-| Constraints an agent cannot infer from the code | `context` in `openspec/config.yaml`, in a few lines |
+| Guides, tutorials and runbooks | They stay where they are. Guides for users keep explaining the behaviour, also when a spec defines it |
+| Rules for all work in the repository | They stay in `AGENTS.md`, outside the managed block |
+| Constraints that only OpenSpec's proposals, specs and tasks need | `context` in `openspec/config.yaml`, in a few lines |
 | Outdated plans and designs | Not converted |
 
 **Backfill only the areas where a wrong guess is costly**, such as payments, permissions, a public

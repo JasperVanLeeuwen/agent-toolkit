@@ -11,11 +11,12 @@ This repository plans its changes with OpenSpec. A change lives in `openspec/cha
   record the nearby existing behaviour that must survive, as `ADDED` requirements. `MODIFIED` needs
   a requirement that is already in `openspec/specs/`.
 - **Do not convert a whole codebase or its documentation into specs** unless the person asks for it.
-  Backfill one area per change, checked against code and tests. Code shows what the system does,
-  not what was intended: ask about differences and suspected bugs instead of writing them down as
-  requirements.
+  When you do backfill, take one area per change, checked against code and tests. Code shows what
+  the system does, not what was intended: ask about differences and suspected bugs instead of
+  writing them down as requirements.
 - **A rule has one home.** Behaviour goes in specs; decisions, architecture and guides stay in their
-  own documents. When a rule moves into a spec, replace it in the old document with a link.
+  own documents. When you archive a change that moves a rule into a spec, replace the rule with a
+  link in the document that defined it. Guides for users keep explaining the behaviour.
 - **The OpenSpec skills and marker files belong to OpenSpec.** Skills named `openspec*`, or with
   `author: openspec` in their metadata, and files such as `.agents/skills/.openspec-target` are
   written by the `openspec` command. Never edit them by hand, copy them, move them or delete them.

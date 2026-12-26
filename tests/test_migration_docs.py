@@ -126,6 +126,13 @@ class StartingOpenSpec(unittest.TestCase):
         section = self.section(self.TITLE)
         for rule, pattern in {
             "start empty": r"(?i)start with empty specs",
+            "gets the fragment": r"agent-toolkit\.py install --add openspec",
+            "behaviour": r"(?i)\| behaviour you can test[^|]* \| a spec",
+            "user guides keep explaining": r"(?i)guides for users keep explaining",
+            "rules for all work": r"(?i)\| rules for all work[^|]* \| [^|]*`AGENTS\.md`",
+            "rules for plans": r"(?i)\| [^|]*only[^|]*OpenSpec[^|]* \| `context` in `openspec/config\.yaml`",
+            "backfill as ADDED": r"(?i)as `ADDED` requirements, checked against the code and the tests",
+            "ask about differences": r"(?i)the code, the documentation and the intent differ, ask",
             "decisions stay": r"\| [^|]*decisions[^|]* \| [^|]*`docs/adr/`",
             "guides stay": r"(?i)\| [^|]*guides[^|]* \| [^|]*stay",
             "outdated plans": r"(?i)\| outdated plans[^|]* \| [^|]*not converted",

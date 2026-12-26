@@ -10,6 +10,7 @@
 - [x] 2.1 `tests/test_migration_docs.py`: tests for the last section, its content and the two links to it. Run them and watch them fail.
 - [x] 2.2 `docs/migrating.md`: the section, the links and the fragment table's `openspec` row; the tests from 2.1 pass.
 - [x] 2.3 `CHANGELOG.md` (Unreleased, Added; migration: none) and the `docs/roadmap.md` row; read them back in the diff.
+- [x] 2.4 `README.md`: link the section from Adoption; `validate` finds no broken link.
 
 ## 3. Evidence and review
 

@@ -14,6 +14,7 @@ turns bugs and accidents into requirements, in more text than anyone reviews.
   one-time decisions: start with empty specs, what goes where, which areas to backfill and how, and
   when a full conversion makes sense. The opening and "Leave OpenSpec alone" link to it, and the
   fragment table's `openspec` row covers the new rules.
+- README: the Adoption section links to that section.
 - Changelog line and roadmap row.
 
 ## Capabilities
@@ -31,6 +32,6 @@ None.
 
 - Distributed text: `instructions/openspec.md`. Consumers that select it get it with `upgrade`;
   nothing to do.
-- `docs/migrating.md`, `CHANGELOG.md`, `docs/roadmap.md`, and tests in `tests/test_seed_content.py`
+- `README.md`, `docs/migrating.md`, `CHANGELOG.md`, `docs/roadmap.md`, and tests in `tests/test_seed_content.py`
   and `tests/test_migration_docs.py`.
 - No code change.
