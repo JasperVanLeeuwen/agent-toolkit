@@ -45,6 +45,7 @@ Last updated: 2026-12-26.
 | `offer-optional-items` | `install` and `upgrade` ask about items the manifest does not select, or list them where nobody can answer; `--add NAME` selects one |
 | `add-security-scan-skill` | The opt-in `security-scan` skill: which scanners to use for secrets and dependencies, how to run them safely, and what to do with a finding; the `security-reviewer` brief uses scan results |
 | `add-openspec-adoption-guidance` | Adopting OpenSpec in an existing project: rules in the `openspec` fragment (specify what a change touches, no bulk conversion, one home per rule) and a section in `docs/migrating.md` |
+| `keep-skills-when-adopting-roles` | `--adopt` of a role or MCP server no longer removes the consumer's own skill of that name; adopting a skill cleans only the folders of the manifest's targets |
 
 ## Releases
 
