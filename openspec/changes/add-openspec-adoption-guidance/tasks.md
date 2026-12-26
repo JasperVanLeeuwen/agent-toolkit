@@ -14,8 +14,8 @@
 
 ## 3. Evidence and review
 
-- [ ] 3.1 `python -m unittest`, `python agent-toolkit.py validate --strict`, `python agent-toolkit.py check` and `openspec validate add-openspec-adoption-guidance --strict` all pass.
-- [ ] 3.2 Review with `roles/reviewer.md`; fix the findings.
+- [x] 3.1 `python -m unittest`, `python agent-toolkit.py validate --strict`, `python agent-toolkit.py check` and `openspec validate add-openspec-adoption-guidance --strict` all pass.
+- [x] 3.2 Review with `roles/reviewer.md`; fix the findings.
 
 ## Workflow follow-up
 
