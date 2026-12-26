@@ -523,6 +523,81 @@ class ReadFirst(OfferCase):
         self.assertNotIn("read it", self.ok(self.installed(), "upgrade", "v1.1.0", answers="\n"))
 
 
+class ToldOnce(OfferCase):
+    """What a skill the repository already uses needs is told when it is new, and then no more."""
+
+    HEADING = "Needs of items this repository uses, new or changed:\n"
+    TOLD = f"{HEADING}  skill tdd\n    Needs: {NEEDS}\n"
+
+    def setUp(self):
+        super().setUp()
+        self.toolkit.commit({"skills/tdd/SKILL.md": TDD_WITH_NEEDS}, tag="v1.2.0")
+
+    def user(self, **manifest):
+        return self.installed(skills=["c4-architecture", "tdd"], **manifest)
+
+    def test_upgrade_tells_once(self):
+        root = self.user()
+        out = self.ok(root, "upgrade", "v1.2.0")
+        self.assertIn(self.TOLD + "Agents: tell the person you work for.\n", out)
+        self.assertLess(out.index("updated"), out.index(self.HEADING))
+        self.toolkit.commit({"skills/c4-architecture/references/notation.md": "# v1.3\n"}, tag="v1.3.0")
+        for command in (("install",), ("upgrade", "v1.3.0")):
+            with self.subTest(command=command):
+                self.assertNotIn("Needs", self.ok(root, *command))
+
+    def test_changed_needs_are_told(self):
+        root = self.user()
+        self.ok(root, "upgrade", "v1.2.0")
+        self.toolkit.commit({"skills/tdd/SKILL.md": TDD_WITH_NEEDS.replace("red-green", "blue")}, tag="v1.3.0")
+        self.assertIn("Needs: Needs the blue program.", self.ok(root, "upgrade", "v1.3.0"))
+
+    def test_needs_that_are_gone_are_not_told(self):
+        root = self.user(ref="v1.2.0")
+        self.assertNotIn("Needs", self.ok(root, "upgrade", "v1.1.0"))
+
+    def test_a_new_target_brings_no_news(self):
+        root = self.user(ref="v1.2.0", targets=["agents"])
+        self.set_manifest(root, targets=["agents", "claude"])
+        self.assertNotIn("Needs", self.ok(root, "install"))
+
+    def test_added_by_name(self):
+        root = self.installed(ref="v1.2.0")
+        self.assertIn(self.TOLD, self.ok(root, "install", "--add", "tdd"))
+
+    def test_chosen_at_a_question(self):
+        """The person has just read it."""
+        out = self.ok(self.installed(), "upgrade", "v1.2.0", answers="y\n")
+        self.assertEqual(out.count("Needs:"), 1, out)
+
+    def test_in_a_terminal(self):
+        out = self.ok(self.user(), "upgrade", "v1.2.0", answers="")
+        self.assertIn(self.TOLD, out)
+        self.assertNotIn("Agents:", out)
+        self.assertNotIn("[y/N]", out)
+
+    def test_dry_run_tells_too(self):
+        root = self.user()
+        out, _ = self.changes_nothing(root, 0, "upgrade", "v1.2.0", "--dry-run")
+        self.assertIn(self.TOLD, out)
+        self.assertIn(self.TOLD, self.ok(root, "upgrade", "v1.2.0"))
+
+    def test_refused_install_tells_nothing(self):
+        root = self.user()
+        (root / TDD).write_text("mine\n", encoding="utf-8")
+        out, _ = self.changes_nothing(root, 1, "upgrade", "v1.2.0")
+        self.assertNotIn("Needs", out)
+
+    def test_a_copy_that_says_nothing_usable(self):
+        root = self.user()
+        (root / TDD).write_text("mine\n", encoding="utf-8")
+        self.assertIn(self.TOLD, self.ok(root, "upgrade", "v1.2.0", "--adopt", "tdd"))
+        root = self.user()
+        (root / TDD).write_bytes(b"\xff\xfe")
+        _, err = self.changes_nothing(root, 1, "upgrade", "v1.2.0")
+        self.assertIn(".agents/skills/tdd", err)
+
+
 class Handover(OfferCase):
     """The started copy and the pinned release can each be older than the feature."""
 
@@ -540,6 +615,14 @@ class Handover(OfferCase):
         out = self.ok(root, "upgrade", "v1.2.0")
         self.assertIn("handing over", out)
         self.assertEqual(out.count("skill tdd"), 1, out)
+
+    def test_new_copy_and_new_release_tell_needs_once(self):
+        root = self.installed(skills=["c4-architecture", "tdd"])
+        self.toolkit.commit({"skills/tdd/SKILL.md": TDD_WITH_NEEDS})
+        self.release_with_code("v1.2.0")
+        out = self.ok(root, "upgrade", "v1.2.0")
+        self.assertIn("handing over", out)
+        self.assertEqual(out.count("Needs:"), 1, out)
 
     def test_answers_reach_the_release(self):
         root = self.installed()

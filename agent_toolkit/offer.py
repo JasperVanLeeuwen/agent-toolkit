@@ -96,10 +96,28 @@ def _item(tree: ToolkitTree, key: str, name: str, path: str) -> Item:
             heading = next((line.lstrip("#") for line in text.splitlines() if line.startswith("#")), "")
             return Item(key, name, _short(heading), path)
         data = parse_frontmatter(text).data or {}
-        return Item(key, name, _short(data.get("description")), path,
-                    _line(data.get("compatibility"), LONGEST_NEEDS) if key == "skills" else "")
+        return Item(key, name, _short(data.get("description")), path, _needs(data) if key == "skills" else "")
     except Exception:  # noqa: BLE001  (a description is a courtesy; `validate` reports what is wrong with it)
         return Item(key, name, path=path)
+
+
+def _needs(data: dict) -> str:
+    return _line(data.get("compatibility"), LONGEST_NEEDS)
+
+
+def with_new_needs(items: list[Item], root: Path, targets: tuple[str, ...]) -> list[Item]:
+    """The skills whose needs no copy in the repository states in the same words.
+
+    Call it before the install, which brings the copies up to date, and only once links are refused.
+    """
+    def stated(item: Item, target: str) -> str:
+        try:
+            text = (root / SKILL_ROOTS[target] / item.name / "SKILL.md").read_text(encoding="utf-8")
+            return _needs(parse_frontmatter(text).data or {})
+        except (OSError, ValueError):  # no copy, or one that cannot be read
+            return ""
+
+    return [item for item in items if item.needs and all(stated(item, target) != item.needs for target in targets)]
 
 
 def _short(description) -> str:
@@ -187,6 +205,13 @@ def write_list(out, items: list[Item], tree: ToolkitTree, *, can_add: bool, dry_
         "Agents: ask the person you work for which of these to add; do not choose for them. Tell them what each one "
         f"does and needs, recommendations included. Before you advise for or against one, read it:\n{files}"
         f"To add one, {how}.\n", out))
+
+
+def write_new_needs(out, items: list[Item], *, person: bool) -> None:
+    """Says what items the repository already uses need. `person`: a person reads it in a terminal."""
+    lines = "".join(f"  {KINDS[item.key]} {item.name}\n{item.needs_line}" for item in items)
+    agents = "" if person else "Agents: tell the person you work for.\n"
+    out.write(writable(f"\nNeeds of items this repository uses, new or changed:\n{lines}{agents}", out))
 
 
 def can_ask(ctx) -> bool:

@@ -20,10 +20,10 @@
 
 ## 3. Repositories that already use the skill (only if the owner chooses this)
 
-- [ ] 3.1 Write failing tests in `tests/test_offer.py`: told on the upgrade that adds or changes the text; silent on the
+- [x] 3.1 Write failing tests in `tests/test_offer.py`: told on the upgrade that adds or changes the text; silent on the
   next run; told for `--add`; not told for an item chosen at a question; a dry run; printed once when the pinned
   release carries the same code; nothing after a refused install. Verify they fail.
-- [ ] 3.2 Compare the selected skills with the repository's copies in `install.py` before installing, and print the
+- [x] 3.2 Compare the selected skills with the repository's copies in `install.py` before installing, and print the
   result after it. Verify the tests pass.
 
 ## 4. Docs
