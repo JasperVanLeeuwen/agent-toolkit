@@ -134,10 +134,11 @@ class Output(ConsumerCase):
                 self.assertIn(shown, text)
 
     def test_a_path_in_the_lock_that_is_too_long(self):
+        """An unexpected error on Linux with older Pythons, and no error elsewhere; never the sentence."""
         root = self.installed()
         name = f"{SAYS.replace(':', '')} " * 12
         self.edit_lock(root, lambda lock: lock["files"].update({f".claude/skills/{name}/SKILL.md": "sha256:0"}))
-        code, out, err = self.run_cli(root, "install", "--dry-run")
+        _, out, err = self.run_cli(root, "install", "--dry-run")
         self.assertNotIn("the owner", out + err)
 
     def test_the_differences_adopt_shows_hold_no_terminal_codes(self):

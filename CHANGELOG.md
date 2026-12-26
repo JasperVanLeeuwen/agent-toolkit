@@ -13,11 +13,12 @@ It then refuses links and odd refs also while your repository still pins an olde
 - `install`, `upgrade` and `check` refuse links in the places the toolkit manages, and `init` refuses to write
   the manifest through one. Until now a branch could make `install` write, change or, with `--adopt`, delete
   files outside the repository. The message names every link. Your own links elsewhere still work.
-  Migration: replace a link it names with a real file or folder (remove the link, not what it leads to) and run
-  `install`. With the `claude` target this includes `.claude/skills` linked to `.agents/skills`, and `CLAUDE.md`
-  linked to `AGENTS.md`. `install` puts back only the toolkit's skills: copy or link your own into the new
-  `.claude/skills` one by one, and run `openspec update` for OpenSpec's. Links inside a selected skill's folder count too, such as those of a `.venv` or
-  `node_modules`: move such a folder elsewhere.
+  Migration: replace a link it names with a real file or folder (remove the link, not what it leads to) and
+  run `install`. With the `claude` target this includes `.claude/skills` linked to `.agents/skills`, and
+  `CLAUDE.md` linked to `AGENTS.md`. `install` puts back only the toolkit's skills: copy or link your own
+  into the new `.claude/skills` one by one, and run `openspec update` for OpenSpec's. Links inside a
+  selected skill's folder count too, such as those of a `.venv` or `node_modules`: move such a folder
+  elsewhere.
 - The `ref` in the manifest must be a plain tag, branch or commit name: ASCII letters, digits and
   `. _ / @ + -`. git also accepts searches, with which a branch could put sentences for an agent in the
   toolkit's output. Migration: if `ref` is refused, set it to a tag or commit by hand and run `install`. If the
