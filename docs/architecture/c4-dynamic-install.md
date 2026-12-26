@@ -40,20 +40,21 @@ C4Dynamic
 The numbers match the diagram's.
 
 1. The developer runs `install` from whichever toolkit copy they have.
-2. `install` loads the manifest: source, pinned ref, selections and targets.
+2. `install` loads the manifest (source, pinned ref, selections and targets) and the lock. It stops if one of
+   them, or any place this manifest and lock make it read or write, is a link or lies behind one.
 3. `install` asks `source` for the pinned commit. Before anything is fetched, the run stops if the
-   manifest or lock is behind a link, if the cache folder is inside the repository, or if the user did
+   cache folder is inside the repository, or if the user did
    not approve the source ([ADR 0005](../adr/0005-run-only-approved-sources.md)).
 4. `source` resolves the ref with git in the source's bare repository in the cache. A tag or full
    commit ID that is already there needs no network; any other ref is fetched first. The
    commit must be on a branch or tag of the source. Then `git archive` exports it.
 5. The snapshot is unpacked into a temporary folder and renamed into place, with its marker file
-   written last. A snapshot that is already complete is reused. `install` then reads the lock
-   and the consumer's current `AGENTS.md`, `CLAUDE.md` and `.mcp.json`.
+   written last. A snapshot that is already complete is reused. `install` then reads
+   the consumer's current `AGENTS.md` and, if it uses them, `CLAUDE.md` and `.mcp.json`.
 6. **Optional items.** `offer` finds what the snapshot offers and the manifest does not select. If the
    commit is not the one in the lock, it asks the developer about each item, or, without a terminal and
-   in a dry run, has them listed at the end. If a file read in step 2 or 5 changed meanwhile, `install`
-   stops. Then `install` writes the chosen items, and those named
+   in a dry run, has them listed at the end. If a file read in step 2 or 5 changed meanwhile, or a
+   managed place became a link, `install` stops. Then `install` writes the chosen items, and those named
    with `--add`, to the manifest. If a later step does not succeed, or this is a dry run, it puts the
    manifest's original bytes back.
 7. **Handover.** If the code that is running is not the snapshot's, `source.handover` runs the
@@ -76,8 +77,9 @@ The numbers match the diagram's.
 
 - **`check`** ([check.py](../../agent_toolkit/check.py)) follows the same path with these
   differences:
-  - it loads the manifest and the lock first, and fails before touching the cache if there is no
-    lock or if the lock's source, ref or selections differ from the manifest's; then the stops of step 3 apply;
+  - it loads the manifest and the lock and refuses links as in step 2. It then fails before touching the
+    cache if there is no lock, if the lock's commit is not a full commit ID, or if its source, ref or
+    selections differ from the manifest's; then the stops of step 3 apply;
   - it opens the commit recorded in the lock, hands over as in step 7, and then fails if the
     pinned ref has moved since;
   - it plans without the `CLAUDE.md` choice, and checks the `@AGENTS.md` import line on its own;

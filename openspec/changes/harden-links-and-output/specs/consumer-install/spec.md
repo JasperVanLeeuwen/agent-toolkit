@@ -35,7 +35,7 @@ the toolkit copy the user started SHALL refuse before it hands over.
 ### Requirement: Only managed places must be free of links
 The managed places SHALL be `AGENTS.md`; with the `claude` target, `CLAUDE.md` and `.mcp.json`; for each target,
 the file of each selected role and the folder of each selected skill, with everything in it; for an adopted
-skill, its folder in every skill root, whatever the targets; and what the lock records, with the `SKILL.md` of each
+item, the skill folder of that name in every skill root, whatever the targets; and what the lock records, with the `SKILL.md` of each
 skill folder it names. Links in other places SHALL be left alone.
 
 #### Scenario: Adopted skill outside the targets

@@ -7,6 +7,7 @@ checkout on Windows is not drift. Binary files are compared and hashed byte for 
 from __future__ import annotations
 
 import hashlib
+import re
 from pathlib import Path, PurePosixPath
 
 from agent_toolkit.frontmatter import FrontmatterError, parse_frontmatter
@@ -14,6 +15,9 @@ from agent_toolkit.frontmatter import FrontmatterError, parse_frontmatter
 HASH_COMMENT = {".py", ".sh", ".bash", ".zsh", ".ps1", ".rb", ".yaml", ".yml", ".toml"}
 SLASH_COMMENT = {".js", ".mjs", ".cjs", ".ts"}
 MARKDOWN = {".md", ".markdown"}
+# Inside double quotes the others mean the same to sh, cmd.exe and PowerShell. ASCII only, so that a
+# look-alike letter is noticed.
+UNSAFE = re.compile(r"[^A-Za-z0-9._:/\\@~+-]")
 
 
 def escaped(character: str) -> str:
@@ -24,6 +28,14 @@ def escaped(character: str) -> str:
 def printable(text: str) -> str:
     """Text from the repository, safe to print: terminal codes and invisible characters are escaped."""
     return "".join(c if c.isprintable() or c in "\n\t" else escaped(c) for c in text)
+
+
+def sentenceless(text: str, allowed: str = "") -> str:
+    """`text` with everything escaped that a shell or terminal could act on, and spaces, unless `allowed`.
+
+    For names and values that a branch can choose, so that they cannot hold sentences for an agent.
+    """
+    return "".join(c if c in allowed or not UNSAFE.match(c) else escaped(c) for c in text)
 
 
 def writable(text: str, stream) -> str:

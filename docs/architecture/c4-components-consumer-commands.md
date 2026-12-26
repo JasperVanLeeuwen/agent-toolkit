@@ -14,7 +14,9 @@ Among those left out:
   `frontmatter.py` and `textfiles.py`;
 - `plan.py` imports `manifest.py`, `source.py`, `mcp.py` and `textfiles.py`, and `install.py` and
   `check.py` also use `mcp.py` and `textfiles.py` directly;
-- `source.py` imports `textfiles.py`, and `manifest.py` and `mcp.py` import `names.py`.
+- `source.py`, `approval.py` and `manifest.py` import `textfiles.py`, and `manifest.py` and `mcp.py`
+  import `names.py`;
+- `install.py`, `upgrade.py` and `check.py` use `approval.py` to refuse links.
 
 What the commands touch outside the CLI is in the [container diagram](c4-containers.md):
 - the consumer repository: `init` writes the manifest, `install` writes the generated files, the lock and,
@@ -38,7 +40,7 @@ C4Component
     Component(errors, "errors.py", "Python", "Exit codes; used by every command")
     Component(manifest, "manifest.py", "Python", "Manifest and lock")
     Component(source, "source.py", "Python", "Git cache, refs, handover")
-    Component(approval, "approval.py", "Python", "Which sources may run")
+    Component(approval, "approval.py", "Python", "Sources that may run, links")
     Component(offer, "offer.py", "Python", "Asks about unselected items")
     Component(plan, "plan.py", "Pure function", "Expected files")
     Component(openspec, "openspec.py", "Python", "Recognises OpenSpec skills")
@@ -83,7 +85,8 @@ C4Component
   nothing when there is one. It only updates or removes files the lock lists, and never touches
   OpenSpec skills. It refuses to overwrite a file it did not generate, or one edited by hand,
   unless that file's skill, role or MCP server is named with `--adopt`. Then it shows the diff,
-  replaces the copy, and removes the extra files in an adopted skill's folder.
+  replaces the copy, and removes the extra files in an adopted skill's folder. It lists the places the
+  toolkit manages, for itself and for `check`, and has `approval.py` refuse links in them.
 - **[upgrade.py](../../agent_toolkit/upgrade.py)** hands the new ref to `install`'s
   code, which writes it into the manifest, and reports the result.
 - **[offer.py](../../agent_toolkit/offer.py)** finds the items the toolkit offers and the manifest does
@@ -102,15 +105,17 @@ C4Component
 - **[approval.py](../../agent_toolkit/approval.py)** decides which sources may be fetched and run: the
   one the started copy's template names, and those in the user's git configuration
   ([ADR 0005](../adr/0005-run-only-approved-sources.md)). `source.py` asks it before fetching.
+  It also finds and refuses links in the repository, without following them.
 - **[manifest.py](../../agent_toolkit/manifest.py)** reads and validates `.agents/toolkit.json`
-  and `.agents/toolkit.lock.json`. It edits the ref and the lists in place, so the rest of the
+  and `.agents/toolkit.lock.json`. It refuses a ref that is not a
+  plain name. It edits the ref and the lists in place, so the rest of the
   manifest's formatting is kept.
 - **[mcp.py](../../agent_toolkit/mcp.py)** turns the neutral definitions in `mcp/servers.json`
   into `.mcp.json` entries, and hashes each entry for the lock.
 - **[textfiles.py](../../agent_toolkit/textfiles.py)** compares and hashes text with LF line
   endings, so a CRLF checkout is not drift. It adds the "generated" marker as a comment to each
   file whose type has a comment syntax it knows (Markdown, `#` and `//`), and leaves other files
-  unchanged.
+  unchanged. It also escapes text from the repository before it is printed.
 - **[openspec.py](../../agent_toolkit/openspec.py)** recognises OpenSpec skills by name or by
   `metadata.author` ([ADR 0003](../adr/0003-openspec-skills-stay-out.md)). A `SKILL.md` it cannot
   parse counts as one too, so `install` never overwrites a skill it cannot identify.

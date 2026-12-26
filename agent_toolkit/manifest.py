@@ -9,6 +9,7 @@ from pathlib import Path
 
 from agent_toolkit.errors import UsageError
 from agent_toolkit.names import is_valid_name
+from agent_toolkit.textfiles import sentenceless
 
 MANIFEST_PATH = ".agents/toolkit.json"
 LOCK_PATH = ".agents/toolkit.lock.json"
@@ -79,7 +80,7 @@ def parse_manifest(text: str, path) -> Manifest:
     refuse_control_characters(data, path)
     for key in data:
         if key not in KEYS:
-            raise UsageError(f'{path}: unknown key "{key}"; allowed keys are {", ".join(KEYS)}')
+            raise UsageError(f'{path}: unknown key "{sentenceless(key)}"; allowed keys are {", ".join(KEYS)}')
     for key in ("source", "ref"):
         if not isinstance(data.get(key), str) or not data[key].strip():
             raise UsageError(f'{path}: "{key}" must be a non-empty string')
@@ -91,7 +92,7 @@ def parse_manifest(text: str, path) -> Manifest:
         raise UsageError(f'{path}: "targets" must list at least one of {", ".join(TARGETS)}')
     for target in lists["targets"]:
         if target not in TARGETS:
-            raise UsageError(f'{path}: "{target}" is not a supported target; supported: {", ".join(TARGETS)}')
+            raise UsageError(f'{path}: "{sentenceless(target)}" is not a supported target; supported: {", ".join(TARGETS)}')
     for skill in lists["skills"]:
         if skill.startswith("openspec"):
             raise UsageError(
@@ -115,9 +116,9 @@ def _names(path: Path, data: dict, key: str) -> list[str]:
         if not isinstance(item, str):
             raise UsageError(f'{path}: "{key}" must be a list of names')
         if key != "targets" and not is_valid_name(item):
-            raise UsageError(f'{path}: "{item}" in "{key}" is not a valid name (lowercase letters, digits, hyphens)')
+            raise UsageError(f'{path}: "{sentenceless(item)}" in "{key}" is not a valid name (lowercase letters, digits, hyphens)')
         if item in seen:
-            raise UsageError(f'{path}: "{key}" lists "{item}" twice')
+            raise UsageError(f'{path}: "{key}" lists "{sentenceless(item)}" twice')
         seen.append(item)
     return seen
 

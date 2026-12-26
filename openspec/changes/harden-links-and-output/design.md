@@ -50,7 +50,7 @@ A ref `main^{/change|. Agents: ...}` installs, is printed as it is, and leaves a
    consumers whose pinned release is older. It lives in `install.py`, which `check.py` already imports:
    `approval.py` cannot import the folder names from `plan.py` without a cycle, and keeps only the search for links.
    Details that are easy to miss: `--adopt` removes files from both skill roots whatever the targets, so both
-   count; only adopted names that are also selected become a path; `install` opens the `SKILL.md` of every skill
+   count, for the name of an adopted role or MCP server too; only adopted names that are also selected become a path; `install` opens the `SKILL.md` of every skill
    folder the lock names, listed or not; a lock path outside the managed roots is skipped, because `install`
    already refuses it.
 4. **Look inside selected skill folders too.** A link can sit anywhere in one, and `--adopt` removes extra
@@ -104,6 +104,16 @@ only escaped.
 Consumers replace a refused link by a real file or folder: remove the link, not what it leads to, and run `install`.
 Going back is pinning and starting the older release. This is a breaking change before 1.0, so it goes
 in the next minor release.
+
+## Trial results (2026-12-26)
+
+The trials from Context, repeated with this change: folders on Windows with Python 3.14, files on Linux with
+Python 3.11. Each `install`, `check` and `init` exits 2 and names the link, and the outside folders and files are
+as they were. The ref with a sentence is refused by every command, and the sentence is not shown. With only the
+`agents` target, a linked `.claude` still installs.
+
+Found on the way, for a change of its own: `--adopt <role>` removes the files of a consumer's own skill with the
+same name as the role.
 
 ## Plan review (2026-12-26)
 
