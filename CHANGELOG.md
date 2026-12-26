@@ -3,6 +3,12 @@
 Each release lists what was added, changed and removed, and any migration notes
 for consumer repos. Versions follow semantic versioning; consumer repos pin a tag.
 
+## Unreleased
+
+### Changed
+
+- This repository upgraded its own toolkit to `v0.10.0` (`.agents/toolkit.json`). Consumers: nothing to do.
+
 ## v0.10.0 - 2026-12-26
 
 Tested: Windows 11 with Python 3.14 and 3.13; Linux (Docker) with Python 3.11 and 3.14 (six tests
