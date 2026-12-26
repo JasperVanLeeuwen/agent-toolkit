@@ -4,6 +4,7 @@ import re
 import unittest
 
 from tests.helpers import REPO_ROOT
+from tests.test_security_scan import scanners
 
 WALKTHROUGH = "docs/using-the-toolkit.md"
 SECTIONS = ["What install put in your repository", "One piece of work, start to finish",
@@ -64,6 +65,10 @@ class Walkthrough(unittest.TestCase):
                        "must be revoked", "does not block the review", "never silences a finding without your approval"):
             with self.subTest(phrase=phrase):
                 self.assertIn(phrase, part)
+        for name, link in scanners():
+            self.assertIn(f"[{name}]({link})", part)
+        self.assertRegex(part, r"Betterleaks\]\S+ [^.]*secrets[^.]*any repository")
+        self.assertRegex(part, r"OSV-Scanner\]\S+ [^.]*dependencies[^.]*dependency files")
 
     def test_honest_and_release(self):
         honest = flat(self.text.split("## Keeping the setup honest", 1)[1].split("\n## ", 1)[0])

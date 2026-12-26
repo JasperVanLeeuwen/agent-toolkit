@@ -134,8 +134,12 @@ instead. That guide also covers
    The `security-scan` skill is not selected, because it needs programs the toolkit does not ship. It
    tells agents how to scan for leaked secrets and vulnerable dependencies, and what to do with each
    finding. To use it, add `security-scan` to `skills` and run `install`, or do both in one step with
-   `install --add security-scan`. Then install the scanners yourself.
-   The [skill](skills/security-scan/SKILL.md) suggests one of each kind.
+   `install --add security-scan`. Then install the scanners yourself, unless your repository already has its
+   own. The [skill](skills/security-scan/SKILL.md) recommends two, and each works without the other:
+   - [Betterleaks](https://github.com/betterleaks/betterleaks) finds leaked secrets, and is useful in any
+     repository.
+   - [OSV-Scanner](https://google.github.io/osv-scanner/) finds vulnerable dependencies, and is useful where
+     there are dependency files.
 
 5. **Run `check` before every merge**, by hand or in a git hook (such as `pre-push`) that your
    repository sets up:
@@ -206,6 +210,8 @@ branch or commit name (ASCII letters, digits and `. _ / @ + -`):
   CI) it never waits: it lists them, and an agent should ask you which ones to add. A `--dry-run` lists
   them too. What your repository already has, hand copies included, is not asked about. An item you
   left out comes up again at the next release.
+- **What an item needs.** Some skills need programs that the toolkit does not install. An offer says so, and
+  when that is new for a skill you already use, the output tells you once.
 - **Links.** `install`, `upgrade` and `check` never work through a link in the places the toolkit manages,
   so a branch cannot make them change files elsewhere. They name each link: replace it with a real file
   or folder. Your own links in other places are left alone.

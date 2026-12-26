@@ -8,6 +8,7 @@ import tomllib
 import unittest
 
 from tests.helpers import REPO_ROOT
+from tests.test_security_scan import scanners
 
 
 def read(relative):
@@ -77,6 +78,10 @@ class Readme(unittest.TestCase):
                        "install the scanners yourself", "(skills/security-scan/SKILL.md)"):
             with self.subTest(phrase=phrase):
                 self.assertIn(phrase, adoption)
+        for name, link in scanners():
+            self.assertIn(f"[{name}]({link})", adoption)
+        self.assertRegex(adoption, r"Betterleaks\]\S+ [^.]*secrets[^.]*any repository")
+        self.assertRegex(adoption, r"OSV-Scanner\]\S+ [^.]*dependencies[^.]*dependency files")
 
     def test_workflow_names_ready_at_the_evidence_step(self):
         row = next(line for line in self.sections["Workflow"].splitlines() if line.startswith("| Show the evidence |"))

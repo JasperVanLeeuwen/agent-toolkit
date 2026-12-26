@@ -3,6 +3,7 @@
 import io
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -21,6 +22,9 @@ from tests.fixtures import TreeCase, link_folder, skill_md
 from tests.helpers import LAUNCHER, REPO_ROOT, Terminal
 
 TDD = ".agents/skills/tdd/SKILL.md"
+READ_IN = r"Before you advise for or against one, read it in (.+):\n  (.+)\n"
+NEEDS = "Needs the red-green program. See https://example.invalid/tdd (free)."
+TDD_WITH_NEEDS = skill_md("tdd", description="Test first. Use when writing code.", extra=f"compatibility: {NEEDS}")
 SERVERS = json.dumps({"servers": {"docs": {"description": "Searches the docs. Read only.", "url": "https://example.invalid/mcp"}}})
 
 
@@ -69,6 +73,25 @@ class Items(TreeCase):
         self.assertTrue(loud.isprintable(), ascii(loud))
         self.assertLess(len(loud), 200)
         self.assertEqual((found[0][2], found[2][2]), ("", ""))
+
+    def needs(self, compatibility):
+        tree = ToolkitTree(self.make_tree({"skills/x/SKILL.md": skill_md("x", extra=compatibility)}), "s", "v1", "0" * 40)
+        item, = offer.offered(tree)
+        self.assertTrue(item.description)
+        return item.needs
+
+    def test_needs_are_shown_whole(self):
+        self.assertEqual(self.needs(f"compatibility: {NEEDS}"), NEEDS)
+
+    def test_needs_without_a_usable_value(self):
+        for value in ("", "compatibility:", "compatibility: true", "compatibility:\n  - git", 'compatibility: "  "'):
+            with self.subTest(value=value):
+                self.assertEqual(self.needs(value), "")
+
+    def test_needs_are_one_bounded_printable_line(self):
+        self.assertEqual(self.needs('compatibility: "a\\nb \\u001b[2Jc"'), "a b \\x1b[2Jc")
+        self.assertEqual(self.needs("compatibility: " + "c" * 500), "c" * 500)
+        self.assertEqual(self.needs("compatibility: " + "c" * 501), "c" * 500 + "...")
 
 
 class IsTerminal(TreeCase):
@@ -438,6 +461,158 @@ class Listed(OfferCase):
         self.assertNotIn("tdd", out)
 
 
+class Needs(OfferCase):
+    """What an item needs is part of its offer."""
+
+    def setUp(self):
+        super().setUp()
+        self.toolkit.commit({"skills/tdd/SKILL.md": TDD_WITH_NEEDS}, tag="v1.2.0")
+
+    def test_in_the_list(self):
+        for option in ((), ("--dry-run",)):
+            with self.subTest(option=option):
+                out = self.ok(self.installed(), "upgrade", "v1.2.0", *option)
+                self.assertIn(f"  skill tdd: Test first.\n    Needs: {NEEDS}\n", out)
+
+    def test_before_the_question(self):
+        root = self.installed()
+        out = self.ok(root, "upgrade", "v1.2.0", answers="\n")
+        self.assertIn(f"  skill tdd: Test first.\n    Needs: {NEEDS}\n    Add it? [y/N] ", out)
+        self.assertNotIn("Agents:", out)
+        self.assertEqual(self.selected(root), ["c4-architecture"])
+
+    def test_an_item_without_needs(self):
+        self.assertNotIn("Needs:", self.ok(self.installed(), "upgrade", "v1.1.0"))
+        self.assertNotIn("Needs:", self.ok(self.installed(), "upgrade", "v1.1.0", answers="\n"))
+
+    def test_a_stream_that_lacks_a_character(self):
+        text = TDD_WITH_NEEDS.replace("red-green", "red \u2192 green")
+        self.toolkit.commit({"skills/tdd/SKILL.md": text}, tag="v1.3.0")
+        result = self.launch(self.installed(), "upgrade", "v1.3.0", PYTHONIOENCODING="cp1252")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("Needs the red \\u2192 green program.", result.stdout)
+
+
+class ReadFirst(OfferCase):
+    """An agent is told to read an item before it advises, and where."""
+
+    def paths(self, out):
+        self.assertRegex(out, READ_IN)
+        folder, files = re.search(READ_IN, out).groups()
+        self.assertTrue(Path(folder).is_absolute())
+        return [Path(folder, file) for file in files.split(", ")]
+
+    def test_says_so(self):
+        out = self.ok(self.installed(), "upgrade", "v1.1.0")
+        for text in ("Agents: ask the person you work for", "do not choose for them",
+                     "Tell them what each one does and needs, recommendations included.",
+                     "Before you advise for or against one, read it in "):
+            self.assertIn(text, out)
+
+    def test_paths_of_every_kind_hold_the_offered_version(self):
+        two = json.loads(SERVERS)
+        two["servers"]["more"] = two["servers"]["docs"]
+        self.toolkit.commit({"skills/tdd/SKILL.md": TDD_WITH_NEEDS, "mcp/servers.json": json.dumps(two)}, tag="v1.2.0")
+        self.env["AGENT_TOOLKIT_CACHE"] = str(self.cache / "my cache")
+        root = self.installed(instructions=[], roles=[])
+        for option in (("--dry-run",), ()):
+            with self.subTest(option=option):
+                found = self.paths(self.ok(root, "upgrade", "v1.2.0", *option))
+                self.assertEqual([path.read_text(encoding="utf-8") for path in found],
+                                 [TDD_WITH_NEEDS, TOOLKIT_V1["instructions/workflow.md"], ROLE, json.dumps(two)])
+
+    def test_the_folder_is_named_once(self):
+        out = self.ok(self.installed(instructions=[], roles=[]), "upgrade", "v1.1.0")
+        self.assertEqual(out.count("snapshots"), 1, out)
+        self.assertIn(":\n  skills/tdd/SKILL.md, instructions/workflow.md, roles/reviewer.md\n", out)
+
+    def test_a_relative_cache_brings_in_no_folder_name_of_the_repository(self):
+        """A branch chooses the names of its folders, and a name can be a sentence for an agent."""
+        root = self.installed()
+        self.env["AGENT_TOOLKIT_CACHE"] = os.path.relpath(self.cache, root)
+        path, = self.paths(self.ok(root, "upgrade", "v1.1.0"))
+        self.assertTrue(path.is_file())
+        self.assertNotIn(root.name, path.parts)
+
+    def test_not_in_a_terminal(self):
+        self.assertNotIn("read it", self.ok(self.installed(), "upgrade", "v1.1.0", answers="\n"))
+
+
+class ToldOnce(OfferCase):
+    """What a skill the repository already uses needs is told when it is new, and then no more."""
+
+    HEADING = "Needs of items this repository uses, new or changed:\n"
+    TOLD = f"{HEADING}  skill tdd\n    Needs: {NEEDS}\n"
+
+    def setUp(self):
+        super().setUp()
+        self.toolkit.commit({"skills/tdd/SKILL.md": TDD_WITH_NEEDS}, tag="v1.2.0")
+
+    def user(self, **manifest):
+        return self.installed(skills=["c4-architecture", "tdd"], **manifest)
+
+    def test_upgrade_tells_once(self):
+        root = self.user()
+        out = self.ok(root, "upgrade", "v1.2.0")
+        self.assertIn(self.TOLD + "Agents: tell the person you work for.\n", out)
+        self.assertLess(out.index("updated"), out.index(self.HEADING))
+        self.toolkit.commit({"skills/c4-architecture/references/notation.md": "# v1.3\n"}, tag="v1.3.0")
+        for command in (("install",), ("upgrade", "v1.3.0")):
+            with self.subTest(command=command):
+                self.assertNotIn("Needs", self.ok(root, *command))
+
+    def test_changed_needs_are_told(self):
+        root = self.user()
+        self.ok(root, "upgrade", "v1.2.0")
+        self.toolkit.commit({"skills/tdd/SKILL.md": TDD_WITH_NEEDS.replace("red-green", "blue")}, tag="v1.3.0")
+        self.assertIn("Needs: Needs the blue program.", self.ok(root, "upgrade", "v1.3.0"))
+
+    def test_needs_that_are_gone_are_not_told(self):
+        root = self.user(ref="v1.2.0")
+        self.assertNotIn("Needs", self.ok(root, "upgrade", "v1.1.0"))
+
+    def test_a_new_target_brings_no_news(self):
+        root = self.user(ref="v1.2.0", targets=["agents"])
+        self.set_manifest(root, targets=["agents", "claude"])
+        self.assertNotIn("Needs", self.ok(root, "install"))
+
+    def test_added_by_name(self):
+        root = self.installed(ref="v1.2.0")
+        self.assertIn(self.TOLD, self.ok(root, "install", "--add", "tdd"))
+
+    def test_chosen_at_a_question(self):
+        """The person has just read it."""
+        out = self.ok(self.installed(), "upgrade", "v1.2.0", answers="y\n")
+        self.assertEqual(out.count("Needs:"), 1, out)
+
+    def test_in_a_terminal(self):
+        out = self.ok(self.user(), "upgrade", "v1.2.0", answers="")
+        self.assertIn(self.TOLD, out)
+        self.assertNotIn("Agents:", out)
+        self.assertNotIn("[y/N]", out)
+
+    def test_dry_run_tells_too(self):
+        root = self.user()
+        out, _ = self.changes_nothing(root, 0, "upgrade", "v1.2.0", "--dry-run")
+        self.assertIn(self.TOLD, out)
+        self.assertIn(self.TOLD, self.ok(root, "upgrade", "v1.2.0"))
+
+    def test_refused_install_tells_nothing(self):
+        root = self.user()
+        (root / TDD).write_text("mine\n", encoding="utf-8")
+        out, _ = self.changes_nothing(root, 1, "upgrade", "v1.2.0")
+        self.assertNotIn("Needs", out)
+
+    def test_a_copy_that_says_nothing_usable(self):
+        root = self.user()
+        (root / TDD).write_text("mine\n", encoding="utf-8")
+        self.assertIn(self.TOLD, self.ok(root, "upgrade", "v1.2.0", "--adopt", "tdd"))
+        root = self.user()
+        (root / TDD).write_bytes(b"\xff\xfe")
+        _, err = self.changes_nothing(root, 1, "upgrade", "v1.2.0")
+        self.assertIn(".agents/skills/tdd", err)
+
+
 class Handover(OfferCase):
     """The started copy and the pinned release can each be older than the feature."""
 
@@ -455,6 +630,25 @@ class Handover(OfferCase):
         out = self.ok(root, "upgrade", "v1.2.0")
         self.assertIn("handing over", out)
         self.assertEqual(out.count("skill tdd"), 1, out)
+
+    def test_new_copy_and_new_release_tell_needs_once(self):
+        root = self.installed(skills=["c4-architecture", "tdd"])
+        self.toolkit.commit({"skills/tdd/SKILL.md": TDD_WITH_NEEDS})
+        self.release_with_code("v1.2.0")
+        out = self.ok(root, "upgrade", "v1.2.0")
+        self.assertIn("handing over", out)
+        self.assertEqual(out.count("Needs:"), 1, out)
+
+    def test_refused_by_the_release_tells_nothing(self):
+        """The refusal comes back as an exit code, not as an exception."""
+        root = self.installed(skills=["c4-architecture", "tdd"], roles=[])
+        self.toolkit.commit({"skills/tdd/SKILL.md": TDD_WITH_NEEDS})
+        self.release_with_code("v1.2.0")
+        (root / TDD).write_text("mine\n", encoding="utf-8")
+        out, _ = self.changes_nothing(root, 1, "upgrade", "v1.2.0")
+        self.assertIn("handing over", out)
+        self.assertNotIn("Needs", out)
+        self.assertNotIn("offers items", out)
 
     def test_answers_reach_the_release(self):
         root = self.installed()
@@ -485,6 +679,7 @@ class Handover(OfferCase):
         old = self.make_tree({}, toolkit=False)
         self.unpack(archive.stdout, old)
         root = self.installed()
+        self.toolkit.commit({"skills/tdd/SKILL.md": TDD_WITH_NEEDS})
         self.release_with_code("v1.2.0")
         result = subprocess.run([sys.executable, str(old / "agent-toolkit.py"), "upgrade", "v1.2.0"], cwd=root,
                                 env=dict(os.environ, **self.env), capture_output=True, text=True, encoding="utf-8")
@@ -494,6 +689,8 @@ class Handover(OfferCase):
         self.assertIn("ask the person you work for", out)
         self.assertIn(".agents/toolkit.json", out)
         self.assertNotIn("--add", out)
+        self.assertIn(f"Needs: {NEEDS}", out)
+        self.assertEqual(Path(*re.search(READ_IN, out).groups()).read_text(encoding="utf-8"), TDD_WITH_NEEDS)
 
     @staticmethod
     def unpack(data, folder):

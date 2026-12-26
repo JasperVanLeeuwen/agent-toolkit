@@ -186,7 +186,7 @@ def choose_and_install(ctx, args, ref: str | None = None) -> int:
     path = root / args.manifest
     name = Path(args.manifest).as_posix()
     state = load_state(ctx, args, ref)
-    chosen, unasked = settle_optional_items(ctx, args, state)
+    chosen, unasked, used = settle_optional_items(ctx, args, state)
     original = state.files_read[args.manifest]
     text = original.decode("utf-8")
     edits = [set_json_string(text, "ref", ref)] if ref is not None else []
@@ -200,6 +200,7 @@ def choose_and_install(ctx, args, ref: str | None = None) -> int:
     changed = [file for file, before in state.files_read.items() if _bytes(root, file) != before]
     if changed:
         raise CheckFailed(f"{', '.join(changed)} changed while the command ran; nothing was written. Run it again.")
+    new_needs = offer.with_new_needs(used, root, state.manifest.targets)
     for item in chosen:
         ctx.stdout.write(f"  select {item.name} in {name}\n")
     if any(reformatted for _, reformatted in edits):
@@ -217,30 +218,37 @@ def choose_and_install(ctx, args, ref: str | None = None) -> int:
         if written and (not succeeded or args.dry_run):
             refuse_links(root, args.manifest)
             path.write_bytes(original)
+    if succeeded and new_needs:
+        offer.write_new_needs(ctx.stdout, new_needs, person=offer.can_ask(ctx))
     if succeeded and unasked:
-        offer.write_list(ctx.stdout, unasked, state.tree.ref, can_add=not handed_over(state.cache),
+        offer.write_list(ctx.stdout, unasked, state.tree, can_add=not handed_over(state.cache),
                          dry_run=args.dry_run)
     return code
 
 
-def settle_optional_items(ctx, args, state: State) -> tuple[list[offer.Item], list[offer.Item]]:
-    """(items to add to the manifest, items to list because nobody could be asked)."""
+def settle_optional_items(ctx, args, state: State) -> tuple[list[offer.Item], list[offer.Item], list[offer.Item]]:
+    """(items to add to the manifest, items to list because nobody could be asked, items in use).
+
+    The items in use are the selected ones and those `--add` names, not what a person just read and chose.
+    """
     tree = state.tree
     child = handed_over(state.cache)
     if child and os.environ.get(OFFERED_ENV) == os.environ[HANDOVER_ENV]:
-        return [], []  # the started copy does it
+        return [], [], []  # the started copy does it
     offered = offer.offered(tree)
     chosen = offer.named(args.add, offered, state.manifest, tree.ref)
+    optional = offer.optional(offered, state.manifest)
+    used = [item for item in offered if item not in optional or item in chosen]
     if state.lock is not None and state.lock.commit == tree.commit:
-        return chosen, []
+        return chosen, [], used
     servers = (read_mcp_json(state.mcp_json)[0] or {}).get("mcpServers", {})
-    left = [item for item in offer.optional(offered, state.manifest) if item not in chosen
+    left = [item for item in optional if item not in chosen
             and not offer.on_disk(item, state.root, state.manifest.targets, servers)]
     if not left:
-        return chosen, []
+        return chosen, [], used
     if args.dry_run or child or not offer.can_ask(ctx):
-        return chosen, left
-    return chosen + offer.ask(ctx, left, tree.ref), []
+        return chosen, left, used
+    return chosen + offer.ask(ctx, left, tree.ref), [], used
 
 
 def _argv(args) -> list[str]:

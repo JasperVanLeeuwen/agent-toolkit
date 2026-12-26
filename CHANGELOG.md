@@ -5,6 +5,19 @@ for consumer repos. Versions follow semantic versioning; consumer repos pin a ta
 
 ## Unreleased
 
+### Added
+
+- `install` and `upgrade` say what an offered skill needs. For `security-scan` they recommend
+  [Betterleaks](https://github.com/betterleaks/betterleaks) for leaked secrets, useful in any repository, and
+  [OSV-Scanner](https://google.github.io/osv-scanner/) for vulnerable dependencies, useful where there are
+  dependency files. You install them yourself, as before. The text comes from the skill's `compatibility` field,
+  which any skill can use. The list for agents now gives the path of each item, and tells the agent to read one
+  before advising for or against it. A repository that already uses a skill is told once when its needs are new or
+  changed.
+  Migration: start the upgrade from a copy of this release, as the README shows. A `v0.8.0` or `v0.9.0` copy makes its
+  own, shorter offer, and does not tell a repository that already uses `security-scan` about the scanners. If you
+  want that skill, run `install --add security-scan`, and install the scanners you choose.
+
 ### Changed
 
 - This repository upgraded its own toolkit to `v0.9.0` (`.agents/toolkit.json`). Consumers: nothing to do.

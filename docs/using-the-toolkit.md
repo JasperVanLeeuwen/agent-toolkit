@@ -97,9 +97,14 @@ lock.
 ### Scan for secrets and vulnerable dependencies
 
 The `security-scan` skill tells agents how to use open source scanners. It is not selected by default: add
-it to `skills` in the manifest and run `install`. The toolkit does not install scanners; you do, and the
-skill suggests one for secrets and one for dependencies if you have none. Then ask for a scan, or let the
-agent run one when a branch changes a dependency file.
+it to `skills` in the manifest and run `install`. The toolkit does not install scanners; you do. If
+you have none, the skill recommends two, and each works without the other:
+
+- [Betterleaks](https://github.com/betterleaks/betterleaks) finds leaked secrets, and is useful in any repository.
+- [OSV-Scanner](https://google.github.io/osv-scanner/) finds vulnerable dependencies, and is useful where there are
+  dependency files.
+
+Then ask for a scan, or let the agent run one when a branch changes a dependency file.
 
 - **A leaked secret** stops the work, however old it is. The agent tells **you** where it is, and that it
   must be revoked.
@@ -131,6 +136,7 @@ change" in the [README's Workflow section](../README.md#workflow).
 
 Run (or ask the agent for) `upgrade <ref>`, after a `--dry-run`. In a terminal it asks which new
 items you want, such as a skill that this release added. An agent that upgrades cannot answer that: it
-gets a list, asks you which ones to add, and runs the command again with `--add <name>`. Then do what the
+gets a list, reads the items, tells you what each one does and needs, asks you which ones to add, and
+runs the command again with `--add <name>`. Then do what the
 [README's Upgrading section](../README.md#upgrading) leaves to you, review the result and commit
 it as one change.
