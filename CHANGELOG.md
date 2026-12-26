@@ -3,10 +3,19 @@
 Each release lists what was added, changed and removed, and any migration notes
 for consumer repos. Versions follow semantic versioning; consumer repos pin a tag.
 
-## Unreleased
+## v0.9.0 - 2026-12-26
 
-**Replace the toolkit copy you start with the next release, `AGENT_TOOLKIT` for the pre-push hook included.**
+Tested: Windows 11 with Python 3.14 and 3.13; Linux (Docker) with Python 3.11 and 3.14 (six tests
+skipped there: they need Windows or a Python 3.10; eight skipped on Windows: they need file links or
+names that Windows does not allow, and ran on Linux).
+Not run: macOS, Python 3.11 on Windows, Ctrl+C at a question in a Windows console, a real SSH
+connection and a real network share.
+
+**Replace the toolkit copy you start with this release, `AGENT_TOOLKIT` for the pre-push hook included.**
 It then refuses links and odd refs also while your repository still pins an older release.
+
+**This release can refuse a repository that worked before:** one with links in the places the toolkit
+manages, or with an unusual `ref`. The migration notes under Security say what to do.
 
 ### Security
 
@@ -39,6 +48,7 @@ It then refuses links and odd refs also while your repository still pins an olde
 
 ### Changed
 
+- The pilot prompt pins `v0.9.0`, and the README's examples pin the current release.
 - This repository upgraded its own toolkit to `v0.8.0` and turned on the `security-scan` skill
   (`.agents/toolkit.json`). Consumers: nothing to do.
 

@@ -61,6 +61,7 @@ Last updated: 2026-12-26.
 | `v0.6.0` | 2026-12-24 | `vendor record` and a hash per vendored file, checked by `validate`; `--migrate-claude-md` tidies the old file's headings; no redundant `--help` line after the `CLAUDE.md` refusal |
 | `v0.7.0` | 2026-12-24 | `check`, `install` and `upgrade` run only toolkit sources the user approved; git is never started from the current folder; the `ready` and `bigfoot` skills; a logo |
 | `v0.8.0` | 2026-12-25 | `install` and `upgrade` ask which new items a repository wants, and `--add` selects one; the opt-in `security-scan` skill |
+| `v0.9.0` | 2026-12-26 | Links in the places the toolkit manages and unusual refs are refused; text that a branch chooses is escaped; `--adopt` leaves your own skills alone; guidance for adopting OpenSpec in an existing project |
 
 ## Still to do
 
