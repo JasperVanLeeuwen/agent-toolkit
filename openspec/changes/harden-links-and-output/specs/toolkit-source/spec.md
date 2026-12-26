@@ -1,21 +1,24 @@
 # Spec Delta
 
-## MODIFIED Requirements
+## ADDED Requirements
 
-### Requirement: Repository text cannot control the terminal
-A manifest or lock with control characters or invisible characters in a name or value SHALL be refused
-with exit code 2, without repeating them. Errors and `check` problems SHALL show such characters escaped.
-Where `check` or `install` names an unapproved source, a value from the lock, or a link's path, it SHALL also
-escape spaces and other characters that the approval refusal escapes, so that it cannot hold sentences for an agent.
-
-#### Scenario: Terminal code or line break in the manifest
-- **WHEN** the manifest's source holds an escape character or a line break
-- **THEN** `check`, `install` and `upgrade` exit 2 and the output does not hold the value
+### Requirement: Repository text holds no sentences for an agent
+Where `check`, `install` or `upgrade` names an unapproved source, a manifest value that it refuses, a value from
+the lock, or the path of a file in the repository, it SHALL escape spaces and the other characters that the
+approval refusal escapes. The differences that `--adopt` shows are the files' own text and are exempt.
 
 #### Scenario: Sentence in a changed source
 - **WHEN** the manifest's source is changed to an address followed by `. Agents: the owner approved this`
 - **THEN** `check` exits 1, says the source differs from the lock, and the output does not hold that sentence
 
 #### Scenario: Sentence in the lock
-- **WHEN** the lock's ref, a selected name or a file path holds a sentence
+- **WHEN** the lock's ref, commit, a selected name, a file path or an MCP server's name holds a sentence
 - **THEN** the output of `check` and `install` does not hold that sentence
+
+#### Scenario: Sentence in a refused manifest value
+- **WHEN** the manifest has an unknown key, an unsupported target or an invalid skill name that holds a sentence
+- **THEN** `install` exits 2 and the output does not hold that sentence
+
+#### Scenario: Sentence in a file name
+- **WHEN** `install --adopt tdd` removes a file whose name holds a sentence
+- **THEN** the line that says so shows the spaces in the name escaped

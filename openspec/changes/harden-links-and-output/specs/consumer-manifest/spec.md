@@ -20,5 +20,7 @@ repeat the value, and is raised before any git command runs and before anything 
 - **THEN** the exit code is 2 and no file has changed
 
 #### Scenario: Leaving a refused ref
-- **WHEN** a lock was installed from a ref that is now refused, and the manifest pins a plain one
-- **THEN** `install` succeeds and the lock records the new ref
+- **WHEN** an older release installed from `main^{/some words}`, which is now refused, and the manifest is changed
+  to pin a plain ref
+- **THEN** `install` succeeds, the lock and the marker in `AGENTS.md` have the new ref, and the text outside the
+  markers is unchanged

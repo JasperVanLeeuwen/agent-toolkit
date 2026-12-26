@@ -17,13 +17,14 @@ branch do more than it should when someone runs the toolkit on it:
 
 ## What Changes
 
-- **BREAKING** `install`, `upgrade` and `check` refuse links in the places the toolkit manages for the selected
-  targets, before reading or writing them, and name every link found. Links elsewhere, such as the consumer's
+- **BREAKING** `install`, `upgrade` and `check` refuse links in the places the toolkit manages, before reading or writing them, and name every link found. Links elsewhere, such as the consumer's
   own linked skill, or `CLAUDE.md` linked to `AGENTS.md` without the `claude` target, still work.
 - `init` refuses to write the manifest through a link.
 - **BREAKING** A manifest's `ref` must be a plain tag, branch or commit name: ASCII letters, digits and
   `. _ / @ + -`. Searches, spaces and names such as `feat/#12` are refused.
-- `check` shows the manifest's source, and what the lock holds, with unsafe characters escaped.
+- Problems and errors show an unapproved source, refused manifest values, what the lock holds and file names with
+  unsafe characters escaped. `check` refuses a lock whose commit is not a commit ID.
+- `install` can replace a managed block that an unusual ref broke.
 
 ## Capabilities
 
@@ -33,7 +34,7 @@ None.
 
 ### Modified Capabilities
 - `consumer-install`: nothing is read, written or removed through a link.
-- `drift-check`: linked copies fail the check.
+- `drift-check`: linked copies, and a lock with an odd commit, fail the check.
 - `consumer-init`: the manifest is not written through a link.
 - `consumer-manifest`: which refs are allowed.
 - `toolkit-source`: repository text in problems and errors cannot hold sentences.
@@ -41,7 +42,7 @@ None.
 
 ## Impact
 
-- Code: `approval.py`, `install.py`, `upgrade.py`, `check.py`, `init.py`, `manifest.py`, `offer.py`. No new module or
+- Code: `approval.py`, `install.py`, `upgrade.py`, `check.py`, `init.py`, `manifest.py`, `plan.py`, `offer.py`. No new module or
   dependency.
 - Docs: `README.md` (Upgrading), `docs/using-the-toolkit.md`, `docs/migrating.md`, `docs/architecture/`,
   `docs/roadmap.md`, `CHANGELOG.md` with migration notes.
