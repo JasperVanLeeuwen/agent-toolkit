@@ -3,7 +3,7 @@
 What is done, what is left, and the known gaps. Each item under "Still to do" becomes one OpenSpec
 change in its own worktree (see `AGENTS.md`). Update this file when a change is merged.
 
-Last updated: 2026-12-25.
+Last updated: 2026-12-26.
 
 ## Done
 
@@ -45,6 +45,7 @@ Last updated: 2026-12-25.
 | `offer-optional-items` | `install` and `upgrade` ask about items the manifest does not select, or list them where nobody can answer; `--add NAME` selects one |
 | `add-security-scan-skill` | The opt-in `security-scan` skill: which scanners to use for secrets and dependencies, how to run them safely, and what to do with a finding; the `security-reviewer` brief uses scan results |
 | `harden-links-and-output` | `install`, `upgrade`, `check` and `init` refuse links in the places the toolkit manages; a `ref` is a plain name; text that a branch chooses is escaped in the output |
+| `add-openspec-adoption-guidance` | Adopting OpenSpec in an existing project: rules in the `openspec` fragment (specify what a change touches, no bulk conversion, one home per rule) and a section in `docs/migrating.md` |
 
 ## Releases
 

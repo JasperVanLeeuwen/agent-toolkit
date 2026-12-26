@@ -29,6 +29,14 @@ It then refuses links and odd refs also while your repository still pins an olde
   `--adopt` shows no longer hold terminal codes. `check` refuses a lock whose commit is not
   a full commit ID. Consumers: nothing to do.
 
+### Added
+
+- Guidance for adopting OpenSpec in a project that already has code and documentation. The `openspec`
+  instructions tell agents to specify behaviour when a change touches it, and not to convert a whole
+  codebase or its documentation into specs unless asked. `docs/migrating.md` has a new section,
+  "Starting OpenSpec in an existing project": what goes where, and what to backfill. Migration: none;
+  repositories that select `openspec` get the new rules with `upgrade`.
+
 ### Changed
 
 - This repository upgraded its own toolkit to `v0.8.0` and turned on the `security-scan` skill

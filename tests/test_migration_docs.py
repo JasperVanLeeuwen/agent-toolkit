@@ -108,6 +108,47 @@ class GuideForUpgradesAndHooks(unittest.TestCase):
         self.assertRegex(sort, r"(?i)keeps worktrees somewhere other[^:]*under Conventions")
 
 
+class StartingOpenSpec(unittest.TestCase):
+    TITLE = "Starting OpenSpec in an existing project"
+    LINK = "(#starting-openspec-in-an-existing-project)"
+
+    def setUp(self):
+        self.text = read(GUIDE)
+
+    def section(self, title):
+        self.assertIn(title, headings(self.text))
+        return " ".join(self.text.split(f"\n## {title}", 1)[1].split("\n## ", 1)[0].split())
+
+    def test_is_the_last_section(self):
+        self.assertEqual(headings(self.text)[-1], self.TITLE)
+
+    def test_says_what_to_do(self):
+        section = self.section(self.TITLE)
+        for rule, pattern in {
+            "start empty": r"(?i)start with empty specs",
+            "gets the fragment": r"agent-toolkit\.py install --add openspec",
+            "behaviour": r"(?i)\| behaviour you can test[^|]* \| a spec",
+            "user guides keep explaining": r"(?i)guides for users keep explaining",
+            "rules for all work": r"(?i)\| rules for all work[^|]* \| [^|]*`AGENTS\.md`",
+            "rules for plans": r"(?i)\| [^|]*only[^|]*OpenSpec[^|]* \| `context` in `openspec/config\.yaml`",
+            "backfill as ADDED": r"(?i)as `ADDED` requirements, checked against the code and the tests",
+            "ask about differences": r"(?i)the code, the documentation and the intent differ, ask",
+            "decisions stay": r"\| [^|]*decisions[^|]* \| [^|]*`docs/adr/`",
+            "guides stay": r"(?i)\| [^|]*guides[^|]* \| [^|]*stay",
+            "outdated plans": r"(?i)\| outdated plans[^|]* \| [^|]*not converted",
+            "which areas": r"(?i)where a wrong guess is costly",
+            "one area per change": r"(?i)one area per change",
+            "someone approves": r"(?i)someone who knows the area approve",
+            "full conversion": r"(?i)full conversion[^.]*(rebuild|compliance)",
+        }.items():
+            with self.subTest(rule=rule):
+                self.assertRegex(section, pattern)
+
+    def test_is_linked_where_readers_look(self):
+        self.assertIn(self.LINK, self.text.split("\n## ", 1)[0])
+        self.assertIn(self.LINK, self.section("Leave OpenSpec alone"))
+
+
 class PilotPrompt(unittest.TestCase):
     def setUp(self):
         blocks = re.findall(r"(?ms)^(`{3,})[^\n]*\n(.*?)^\1[ \t]*$", read(PROMPT))
