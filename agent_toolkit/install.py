@@ -101,7 +101,8 @@ def refuse_managed_links(root: Path, manifest: Manifest, lock: Lock | None, adop
     files = root_files(manifest, lock)
     files += [f"{ROLE_ROOTS[target]}/{name}.md" for target in manifest.targets for name in manifest.roles]
     folders = [f"{SKILL_ROOTS[target]}/{name}" for target in manifest.targets for name in manifest.skills]
-    # Adopting a name removes extra files from the skill folder of that name, whatever the targets.
+    # A pinned release up to v0.8.0 removes files from the skill folder of every adopted name, a role's or MCP
+    # server's too, whatever the targets.
     selected = {*manifest.skills, *manifest.roles, *manifest.mcp}
     folders += [f"{skill_root}/{name}" for skill_root in SKILL_ROOTS.values() for name in adopt if name in selected]
     for path in filter(is_managed_path, lock.files if lock else ()):  # others are refused later
@@ -343,15 +344,14 @@ def decide(state: State, result: Plan, adopt: set[str]) -> tuple[list[Change], l
                 f'"{name}". Run `install --adopt {name}` to replace it (the differences are shown first).'
             )
 
-    for name in sorted(adopt):
-        for target_root in SKILL_ROOTS.values():
-            folder = root / target_root / name
-            if not folder.is_dir() or f"{target_root}/{name}" in openspec_folders:
-                continue
-            for file in sorted(folder.rglob("*")):
-                relative = file.relative_to(root).as_posix()
-                if file.is_file() and relative not in result.files and not file.name.startswith("."):
-                    removes.append(Change("remove", relative))
+    # Only the folders this install writes an adopted skill to: a role or MCP server has none, and a folder
+    # of the same name elsewhere is the consumer's own.
+    adopted_folders = {skill_folder(path) for path, (_, name) in result.items.items() if name in adopt} - {None}
+    for folder in sorted(adopted_folders - openspec_folders):
+        for file in sorted((root / folder).rglob("*")):
+            relative = file.relative_to(root).as_posix()
+            if file.is_file() and relative not in result.files and not file.name.startswith("."):
+                removes.append(Change("remove", relative))
 
     for path, locked_hash in sorted(old.items()):
         if path in result.files or not is_managed_path(path) or skill_folder(path) in openspec_folders:
@@ -359,7 +359,7 @@ def decide(state: State, result: Plan, adopt: set[str]) -> tuple[list[Change], l
         disk = root / path
         if not disk.is_file():
             continue
-        if content_hash(disk.read_bytes()) != locked_hash and item_of(path)[1] not in adopt:
+        if content_hash(disk.read_bytes()) != locked_hash and skill_folder(path) not in adopted_folders:
             problems.append(
                 f"{sentenceless(path)}: was edited by hand since the last install, so it is not removed. Move "
                 "the edit upstream or delete the file yourself, then run install."

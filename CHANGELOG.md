@@ -42,6 +42,17 @@ It then refuses links and odd refs also while your repository still pins an olde
 - This repository upgraded its own toolkit to `v0.8.0` and turned on the `security-scan` skill
   (`.agents/toolkit.json`). Consumers: nothing to do.
 
+### Fixed
+
+- `install --adopt <name>` and `upgrade --adopt <name>` no longer delete your own skill when `<name>` is a
+  role or MCP server with the same name. Adopting a skill still removes the extra files in its folder, but
+  only for the tools in your manifest's `targets`; a folder of that name for another tool is left alone.
+  A hand-edited file that `install` wrote for a tool you dropped from `targets`, or for a deselected skill
+  with the name of an adopted role or MCP server, now stops the install instead of being deleted.
+  Migration: the fix works once your repository pins this release. While it pins `v0.8.0` or older, do not
+  adopt a role or MCP server that has the name of a skill of your own. If you no longer want a copy that is
+  left alone, delete it yourself.
+
 ## v0.8.0 - 2026-12-25
 
 Tested: Windows 11 with Python 3.14 and 3.13; Linux (Docker) with Python 3.11 and 3.14 (six tests

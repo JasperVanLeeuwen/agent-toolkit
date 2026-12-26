@@ -168,7 +168,7 @@ class Install(LinkCase):
                 self.refused(root, "install", names=[relative], outside=outside)
 
     def test_adopt_outside_the_targets(self):
-        """`--adopt` removes extra files from the folder of that name in both skill roots."""
+        """A pinned release up to v0.8.0 removes files from the folder of that name in both skill roots."""
         root = self.consumer(targets=["agents"])
         outside = self.link(root, SKILL, {"private.txt": "theirs\n"})
         self.refused(root, "install", "--adopt", "c4-architecture", names=[SKILL], outside=outside)
@@ -176,7 +176,7 @@ class Install(LinkCase):
         self.assertEqual(self.snapshot(outside), {"private.txt": b"theirs\n"})
 
     def test_adopting_a_role_or_server_guards_the_skill_folder_of_that_name(self):
-        """`--adopt` removes extra files from that folder, whatever kind of item the name is."""
+        """A pinned release up to v0.8.0 removes files from that folder, whatever kind of item the name is."""
         root = self.consumer()
         outside = self.link(root, ".claude/skills/reviewer", {"private.txt": "theirs\n"})
         self.refused(root, "install", "--adopt", "reviewer", names=[".claude/skills/reviewer"], outside=outside)

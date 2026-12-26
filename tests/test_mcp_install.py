@@ -5,6 +5,7 @@ import unittest
 
 from agent_toolkit.mcp import entry_hash
 from tests.consumer import TOOLKIT_V1, ConsumerCase
+from tests.fixtures import skill_md
 
 SERVERS = {
     "servers": {
@@ -127,6 +128,15 @@ class Install(McpCase):
         self.assertIn("their-github", out)
         self.assertEqual(self.read_mcp(root)["mcpServers"]["github"], GITHUB)
         self.assertIn("github", self.lock(root)["mcpServers"])
+
+    def test_adopt_keeps_the_consumers_skill_of_that_name(self):
+        skill = ".claude/skills/github/SKILL.md"
+        root = self.consumer({".mcp.json": mcp_json({"github": {"command": "their-github"}}),
+                              skill: skill_md("github", body="my own skill\n")})
+        before = self.snapshot(root)
+        self.install(root, "--adopt", "github")
+        self.assertEqual(self.read_mcp(root)["mcpServers"]["github"], GITHUB)
+        self.assertEqual(self.snapshot(root).get(skill), before[skill])
 
     def test_identical_entry_taken_over(self):
         root = self.consumer({".mcp.json": mcp_json({"github": GITHUB})})
