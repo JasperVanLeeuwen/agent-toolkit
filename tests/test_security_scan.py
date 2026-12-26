@@ -96,13 +96,6 @@ class SecurityScan(unittest.TestCase):
                 if command.startswith("betterleaks git"):
                     self.assertRegex(command, r"--include=(merges,)?commit-messages\b")
 
-    def test_reach_of_the_history_scan(self):
-        """Betterleaks' help says "Omit to scan HEAD"; its documentation, and a trial, say every ref."""
-        row = next(line for line in self.raw.splitlines() if line.startswith("| Secrets, all history |"))
-        self.assertNotIn("--revision", row)
-        self.assertStates("Choose the scanner", "Without `--revision`, the scan of all history covers every branch, tag and "
-                          "stash, although `--help` says HEAD.")
-
     def test_dependency_scan_fetches_nothing_a_branch_names(self):
         self.assertEqual(self.commands("osv-scanner"), ["osv-scanner scan source -r . --no-resolve"])
         self.assertStates("Run it safely",
@@ -182,6 +175,8 @@ class SecurityScan(unittest.TestCase):
                           "files that are not committed", "files that `.gitignore` lists, such as a `.env`: `git status` does not show them",
                           "lockfiles, images and `node_modules`", "files over 64 MiB",
                           "in a shallow clone, everything that was not fetched (`git rev-parse --is-shallow-repository`)",
+                          "older stashes, git notes, and commits that only the reflog remembers, such as those dropped by a "
+                          "reset: add `reflogs,notes` to `--include` to scan them",
                           "The branch scan also leaves out changes made in merge commits")
 
     def test_judging(self):

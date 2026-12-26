@@ -27,8 +27,6 @@ repository's root:
 | Secrets, files not committed yet | `betterleaks fs <files> --redact --silent --no-allow-signatures -o <report>.json` |
 | Dependencies | `osv-scanner scan source -r . --no-resolve` |
 
-Without `--revision`, the scan of all history covers every branch, tag and stash, although `--help` says HEAD.
-
 Documentation checked: 2026-12-25; the commands were run with Betterleaks 2.0.3 and OSV-Scanner 2.8.1. If one
 does not work with the installed version, follow its own `--help` and documentation. Read the documentation
 at that version's tag: the main branch can describe a version that is not released.
@@ -95,6 +93,8 @@ A secrets scan of the history leaves out:
 
 - files that are not committed: scan those that `git status` lists with the third command;
 - files that `.gitignore` lists, such as a `.env`: `git status` does not show them;
+- older stashes, git notes, and commits that only the reflog remembers, such as those dropped by a reset: add
+  `reflogs,notes` to `--include` to scan them;
 - what the scanner's own rules exclude, such as lockfiles, images and `node_modules`, and files over 64 MiB;
 - in a shallow clone, everything that was not fetched (`git rev-parse --is-shallow-repository`).
 

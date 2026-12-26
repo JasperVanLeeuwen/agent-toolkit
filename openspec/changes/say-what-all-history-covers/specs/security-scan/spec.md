@@ -1,11 +1,23 @@
 # Spec Delta
 
-## ADDED Requirements
+## MODIFIED Requirements
 
-### Requirement: The reach of the history scan is stated
-The skill SHALL say that the suggested secrets scan of all history covers every branch, tag and stash, and SHALL say so
-where the scanner's own help text differs.
+### Requirement: Limits and hidden findings are reported
+The skill SHALL say what the suggested scans leave out, and what in a branch can hide a finding from them: ignore
+files, scanner settings and markers in the code. The suggested secrets commands SHALL not honour markers.
 
-#### Scenario: Token on another branch
-- **WHEN** an agent runs the documented scan of all history on `main` and reports what was scanned
-- **THEN** the skill tells it that the other branches, the tags and the stashes were scanned too
+#### Scenario: Marker in the code
+- **WHEN** a branch adds a token with a `gitleaks:allow` marker on its line
+- **THEN** the documented secrets commands still report it
+
+#### Scenario: Dependency findings filtered by the branch
+- **WHEN** a dependency scan exits 0 and says that it filtered a package out
+- **THEN** the agent reports that, and compares the settings with the base branch
+
+#### Scenario: Uncommitted file
+- **WHEN** the person asks for a scan and a file is not committed
+- **THEN** the agent scans that file as well, or reports that it was not scanned
+
+#### Scenario: Older stash
+- **WHEN** the person asks for a scan of all history and the repository has two stashes
+- **THEN** the agent finds in the skill that only the newest one is scanned, and how to scan the other as well

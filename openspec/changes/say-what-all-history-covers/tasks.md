@@ -1,10 +1,9 @@
 # Tasks
 
-## 1. Say what the scan covers
+## 1. Name what the scan leaves out
 
-- [x] 1.1 Write a failing test in `tests/test_security_scan.py` for the sentence, and that the command for all history has no
-  `--revision`. Verify it fails because the sentence is missing.
-- [x] 1.2 Add the sentence to `skills/security-scan/SKILL.md` and a line to `CHANGELOG.md`. Verify the test passes.
+- [x] 1.1 Extend `test_limits` in `tests/test_security_scan.py` with the line. Verify it fails because the line is missing.
+- [x] 1.2 Add the line to `skills/security-scan/SKILL.md` and an entry to `CHANGELOG.md`. Verify the test passes.
 
 ## 2. Evidence
 
