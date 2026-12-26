@@ -47,6 +47,7 @@ Last updated: 2026-12-26.
 | `harden-links-and-output` | `install`, `upgrade`, `check` and `init` refuse links in the places the toolkit manages; a `ref` is a plain name; text that a branch chooses is escaped in the output |
 | `add-openspec-adoption-guidance` | Adopting OpenSpec in an existing project: rules in the `openspec` fragment (specify what a change touches, no bulk conversion, one home per rule) and a section in `docs/migrating.md` |
 | `keep-skills-when-adopting-roles` | `--adopt` of a role or MCP server no longer removes the consumer's own skill of that name; adopting a skill cleans only the folders of the manifest's targets |
+| `recommend-scanners-in-offer` | An offer shows what a skill needs, from its `compatibility` field, so `security-scan` recommends Betterleaks and OSV-Scanner; agents are told to read an item before advising on it; a repository that already uses a skill is told new needs once |
 
 ## Releases
 
@@ -62,6 +63,7 @@ Last updated: 2026-12-26.
 | `v0.7.0` | 2026-12-24 | `check`, `install` and `upgrade` run only toolkit sources the user approved; git is never started from the current folder; the `ready` and `bigfoot` skills; a logo |
 | `v0.8.0` | 2026-12-25 | `install` and `upgrade` ask which new items a repository wants, and `--add` selects one; the opt-in `security-scan` skill |
 | `v0.9.0` | 2026-12-26 | Links in the places the toolkit manages and unusual refs are refused; text that a branch chooses is escaped; `--adopt` leaves your own skills alone; guidance for adopting OpenSpec in an existing project |
+| `v0.10.0` | 2026-12-26 | Offers say what a skill needs and where an agent can read it; `security-scan` recommends Betterleaks and OSV-Scanner |
 
 ## Still to do
 
