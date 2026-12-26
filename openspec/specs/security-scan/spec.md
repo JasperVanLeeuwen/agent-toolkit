@@ -103,6 +103,10 @@ files, scanner settings and markers in the code. The suggested secrets commands 
 - **WHEN** the person asks for a scan and a file is not committed
 - **THEN** the agent scans that file as well, or reports that it was not scanned
 
+#### Scenario: Older stash
+- **WHEN** the person asks for a scan of all history and the repository has two stashes
+- **THEN** the agent finds in the skill that only the newest one is scanned, and how to scan the other as well
+
 ### Requirement: A failed scan is not a clean scan
 The skill SHALL tell agents to tell findings, a clean result and a scan that failed or was incomplete apart
 by the scanner's exit code and message, and to report a scan that did not finish as not run.

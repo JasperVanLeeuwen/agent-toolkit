@@ -93,6 +93,8 @@ A secrets scan of the history leaves out:
 
 - files that are not committed: scan those that `git status` lists with the third command;
 - files that `.gitignore` lists, such as a `.env`: `git status` does not show them;
+- older stashes, git notes, messages of annotated tags, and commits that only the reflog remembers, such as those
+  dropped by a reset: add `reflogs,notes,tag-messages` to `--include` to scan them;
 - what the scanner's own rules exclude, such as lockfiles, images and `node_modules`, and files over 64 MiB;
 - in a shallow clone, everything that was not fetched (`git rev-parse --is-shallow-repository`).
 
