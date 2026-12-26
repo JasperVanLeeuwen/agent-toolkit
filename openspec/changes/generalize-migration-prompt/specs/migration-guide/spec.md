@@ -30,10 +30,11 @@ therefore always ships a prompt for itself.
 - **THEN** the test suite fails, naming the prompt
 
 ### Requirement: Migration prompt stops before irreversible steps
-The migration prompt SHALL have the agent stop for the owner's approval of the plan before it changes files. At
+The migration prompt SHALL have the agent stop for the owner's approval of the plan, which holds its questions
+about optional items and the pre-push hook, before it changes files. At
 the end it SHALL have the agent show the output of `check`, where each old rule went and, where the repository
 has OpenSpec's files, the no-change proof. It SHALL then stop for the owner's approval before merging, pushing,
-or deleting anything that `install` did not generate.
+or deleting anything that `install` did not generate, except what the approved plan replaces.
 
 #### Scenario: Agent reaches the end of the migration
 - **WHEN** the agent has installed and verified the toolkit in its worktree
@@ -66,12 +67,22 @@ change where the repository uses OpenSpec, and a written plan shown to the owner
 
 ### Requirement: Migration prompt finds the starting state
 The migration prompt SHALL NOT assume what a repository holds. It SHALL have the agent take the guide's
-inventory, and SHALL say what to do with each kind of thing it can find:
-- an existing `.agents/toolkit.json`: stop and point the owner to `upgrade`;
-- rules in `CLAUDE.md`, including Superpowers rules, or in `AGENTS.md`;
-- hand copies of skills and roles that the toolkit ships, and those it does not;
-- links in the places the toolkit manages;
-- OpenSpec's skills and `.openspec-target`.
+inventory, and SHALL say what to do with old rules, hand copies, links, OpenSpec's files and an existing
+manifest.
+
+#### Scenario: Old rules
+- **WHEN** `CLAUDE.md` or `AGENTS.md` holds rules, Superpowers rules included
+- **THEN** the prompt has the agent sort them as the guide says, by hand where `CLAUDE.md` has both content and an
+  `@AGENTS.md` line, because `install` leaves that file alone
+
+#### Scenario: Links
+- **WHEN** a place the toolkit manages is a link
+- **THEN** the prompt has the agent plan what replaces it and replace it before `init`
+- **AND** if OpenSpec's skills were visible through it, tell the owner to run `openspec update` afterwards
+
+#### Scenario: Hand copy that is not replaced
+- **WHEN** a hand copy is of an item the toolkit does not ship or the owner does not select
+- **THEN** the prompt has the agent leave it as it is
 
 #### Scenario: Hand copies found
 - **WHEN** the inventory finds hand copies of a skill that the toolkit ships

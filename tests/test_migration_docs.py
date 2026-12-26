@@ -59,6 +59,11 @@ class Guide(unittest.TestCase):
             with self.subTest(needle=needle):
                 self.assertIn(needle, self.text)
 
+    def test_covers_an_import_with_content_and_ignored_files(self):
+        flat = " ".join(self.text.split())
+        self.assertRegex(flat, r"(?i)both content and an `@AGENTS\.md` line, .{0,90}yourself")
+        self.assertIn("git status --short --ignored", flat)
+
     def test_openspec_proof_command(self):
         self.assertRegex(self.text, r"git diff --stat [^\n]*\.openspec-target")
         self.assertRegex(self.text, r"git diff --stat [^\n]*openspec\*")
@@ -174,6 +179,16 @@ class MigrationPrompt(unittest.TestCase):
             "links": r"(?i)\blinks\b[^.]*places the toolkit manages",
             "OpenSpec's skills": r"named `openspec\*`[^.]*`author: openspec`",
             "optional items": r"(?i)ask me which",
+            "import plus content": r"(?i)both content and an `@AGENTS\.md` line, .{0,90}yourself",
+            "links before init": r"(?i)replace the links as planned[^.]*, then[^.]*agent-toolkit\.py init",
+            "OpenSpec behind a link": r"(?i)link made OpenSpec's skills visible[^.]*tell me at the end to run `openspec update`",
+            "hand copies compared": r"git diff --no-index",
+            "unshipped copies stay": r"(?i)does not ship[^.]*stay as they are",
+            "unselected copies stay": r"(?i)do not select[^.]*stay as they are",
+            "stop at the plan": r"(?i)finish the plan[^.]*\. Then stop[^.]*before changing anything else",
+            "hook decided in the plan": r"(?i)pre-push hook[^.]*\. Then stop",
+            "old rules accounted for": r"(?i)every rule of the old CLAUDE\.md and AGENTS\.md",
+            "OpenSpec proof": r"(?i)both no-change commands",
         }.items():
             with self.subTest(rule=rule):
                 self.assertRegex(flat, pattern)

@@ -8,7 +8,7 @@ moves it to agent-toolkit with the [migration guide](migrating.md), under the re
 - **Already on the toolkit?** Move to a new release with `upgrade <ref>`; see the
   [README's Upgrading section](../README.md#upgrading).
 
-The agent stops twice for you: when the plan is ready, and when the migration is done and verified. It never
+The agent stops twice for you: when the plan and its questions are ready, and when the migration is done and verified. It never
 merges or pushes. If you know something it should not have to find out, such as rules you want to drop, add
 it below the block.
 
@@ -24,8 +24,9 @@ Ground rules
 - The toolkit's migration guide is the procedure: docs/migrating.md in the toolkit checkout. This prompt adds
   the order, the stops and the evidence.
 - If this repository uses OpenSpec (it has an openspec/ folder), plan the migration as an OpenSpec change
-  whose tasks.md follows the guide's sections. Otherwise, write the same things in a written plan and show it
-  to me; do not set up OpenSpec. "The plan" below means either one.
+  whose tasks.md follows the guide's sections. Otherwise, write the same things in a written plan, for the
+  change description and not as a file in the repository; do not set up OpenSpec. "The plan" below means
+  either one.
 - Never edit, move, copy or delete OpenSpec's files, wherever they are (.claude/skills/, .agents/skills/):
   the skills named `openspec*` or with `author: openspec` in their metadata, and
   .agents/skills/.openspec-target. Do not run `openspec update` as part of this change.
@@ -37,22 +38,28 @@ Steps
    Read <toolkit>/docs/migrating.md and <toolkit>/README.md.
 2. Take the guide's inventory and put it in the plan. For each item, say what will happen to it:
    - Rules and facts in CLAUDE.md and AGENTS.md, including rules about the Superpowers skills.
-   - Hand copies of skills and roles. Those the toolkit ships are replaced by its copy. For each one, compare
-     every hand copy with the toolkit's (git diff --no-index), and record for each difference whether it moves
-     upstream, becomes a rule under Conventions, or is dropped. Those it does not ship stay as they are.
-   - Symbolic links in the places the toolkit manages: the toolkit refuses them, so say what replaces each.
+   - Hand copies of skills and roles. Those you select in step 3 are replaced by the toolkit's copy: compare
+     every hand copy with it (git diff --no-index), and record for each difference whether it moves upstream,
+     becomes a rule under Conventions, or is dropped. Those the toolkit does not ship, and those you do not
+     select, stay as they are.
+   - Symbolic links in the places the toolkit manages: the toolkit refuses them, so say what replaces each. If a
+     link made OpenSpec's skills visible in a second folder, they are gone from there once the link is removed:
+     say so in the plan, and tell me at the end to run `openspec update` as a separate step.
    - OpenSpec's files and other tools' files, which stay as they are.
 3. Choose what to install: which instruction fragments, skills, roles and targets fit this repository, using
    the guide's list of when to drop a fragment. Say why for anything you leave out. The manifest that `init`
-   writes does not select everything the toolkit ships: read what it leaves out in <toolkit>, tell me what each
-   item does and needs, and ask me which to add.
-4. Finish the plan. Then stop and show it to me before changing anything else.
-5. After I approve, in the worktree root, run:
+   writes is <toolkit>/templates/consumer/toolkit.json. It does not select everything the toolkit ships: read
+   what it leaves out, and put in the plan what each item does and needs.
+4. Finish the plan with your questions: ask me which of those items to add, and whether I want the pre-push hook
+   from the guide's "Check and commit". Then stop and show it to me before changing anything else.
+5. After I approve, replace the links as planned (`init` refuses some of them), then run in the worktree root:
    python <toolkit>/agent-toolkit.py init
-   Edit .agents/toolkit.json to the approved selection, and replace the links as planned. Then preview:
+   Edit .agents/toolkit.json to the approved selection. Then preview:
    python <toolkit>/agent-toolkit.py install --dry-run
-   Add --migrate-claude-md if CLAUDE.md has content of its own, and one --adopt <name> for each hand copy that
-   the plan replaces. If the preview refuses or lists something the plan does not cover, ask me.
+   Add --migrate-claude-md if CLAUDE.md has content and no `@AGENTS.md` line. If it has both content and an
+   `@AGENTS.md` line, `install` leaves it alone: move its rules to AGENTS.md yourself in step 6, so that only the
+   import is left. Add one --adopt <name> for each hand copy that the plan replaces. If the preview refuses or
+   lists something the plan does not cover, ask me.
 6. Run the same command without --dry-run. Then sort every rule under "## Migrated from CLAUDE.md" in
    AGENTS.md, and the rules AGENTS.md already had, as the guide says: delete what a selected fragment covers,
    move facts to Commands, Architecture or Conventions, move other rules to Conventions, and delete the empty
@@ -60,8 +67,8 @@ Steps
    repository deliberately differs.
 7. If the `ready` skill is selected, list this repository's own test and lint commands in .agents/ready.json.
    Take them from its instructions; do not invent them.
-8. Run python <toolkit>/agent-toolkit.py check and commit the migration as one change. Do not add a CI
-   workflow file. Ask me whether I want the pre-push hook from the guide's "Check and commit".
+8. Add the pre-push hook if I asked for it. Run python <toolkit>/agent-toolkit.py check and commit the migration
+   as one change. Do not add a CI workflow file.
 9. Show the evidence:
    - the output of check, with exit code 0, and of this repository's own tests;
    - if it has OpenSpec's files, both no-change commands from the guide's "Verify nothing was lost", printing
@@ -71,5 +78,6 @@ Steps
    - the decision for each inventory item and each hand-copy difference.
 
 Stop and wait for my approval before merging, pushing, archiving, or deleting anything that `install` did not
-generate, except what the approved plan replaces. Do not change anything outside the worktree and <toolkit>.
+generate, except what the approved plan replaces. Do not change anything outside the worktree and
+<toolkit>; the toolkit keeps its own cache in your user folder.
 ````

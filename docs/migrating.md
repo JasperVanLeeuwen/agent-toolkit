@@ -29,6 +29,9 @@ end.
 git ls-files CLAUDE.md AGENTS.md .mcp.json .claude .agents .github/copilot-instructions.md .cursor GEMINI.md .gemini .codex
 ```
 
+This lists tracked files only. `git status --short --ignored` also shows ignored ones, such as an ignored
+`.claude/`; a new worktree does not have those.
+
 For each item, note what it is:
 
 - **`CLAUDE.md` and `AGENTS.md`**: every rule and fact in them. These are sorted in
@@ -130,7 +133,11 @@ Run the install. `--migrate-claude-md` moves the old `CLAUDE.md` content into `A
 python <toolkit>/agent-toolkit.py install --migrate-claude-md --adopt c4-architecture
 ```
 
-Now go through `## Migrated from CLAUDE.md` rule by rule. Each rule goes to exactly one place:
+If `CLAUDE.md` has both content and an `@AGENTS.md` line, `install` leaves it as it is: move its rules
+to `AGENTS.md` yourself, so that only the import is left.
+
+Now go through `## Migrated from CLAUDE.md` rule by rule, and through the rules `AGENTS.md`
+already had. Each rule goes to exactly one place:
 
 1. **Covered by a selected fragment**: delete it. The managed block now states it. If the
    repository's version is deliberately stricter or different, keep only that difference, under
@@ -262,7 +269,8 @@ Before merging, check each of these and put the results in the change descriptio
   ```
 
 - **`CLAUDE.md`** is only `@AGENTS.md`, and `AGENTS.md` has no `## Migrated from CLAUDE.md` left.
-- **Every old rule is accounted for.** Go through `git show main:CLAUDE.md` line by line. Each
+- **Every old rule is accounted for.** Go through `git show main:CLAUDE.md`, and `git show main:AGENTS.md`
+  if there was one, line by line. Each
   rule is either stated by a selected fragment (see the table) or found in the new `AGENTS.md`.
 - **Nothing from the inventory was lost without a decision.** Each skill, role, server and other
   tool's file is generated, kept as the repository's own, or deliberately dropped.

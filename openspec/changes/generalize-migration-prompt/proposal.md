@@ -16,6 +16,8 @@ copies of one named skill. The owner chose to turn it into a general prompt inst
   - asks the owner which optional items to add;
   - keeps what worked: pinned to the release, two stops for the owner, evidence at the end, no merge or push.
 - The README's Adoption section and the opening of `docs/migrating.md` link to it. Nothing did before.
+- `docs/migrating.md` also covers a `CLAUDE.md` that has both content and the import, ignored files, and rules that
+  `AGENTS.md` already had.
 - `tests/test_migration_docs.py`, the roadmap and the changelog follow.
 
 Decisions:
