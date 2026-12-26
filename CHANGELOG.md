@@ -7,6 +7,9 @@ for consumer repos. Versions follow semantic versioning; consumer repos pin a ta
 
 ### Changed
 
+- `docs/pilot-migration-prompt.md` is now `docs/migration-prompt.md`, a prompt for any repository with hand-written
+  agent setup: the agent takes the inventory itself, plans with or without OpenSpec, and stops for the owner before
+  it changes files and before it merges. The README and the migration guide link to it. Consumers: nothing to do.
 - Docs: the README says how a skill names what it needs (`compatibility`), and the README, the migration guide
   and `mcp/README.md` say that the toolkit ships no MCP servers yet. Consumers: nothing to do.
 - The `security-scan` skill says that its scan of all history leaves out older stashes, git notes, messages of

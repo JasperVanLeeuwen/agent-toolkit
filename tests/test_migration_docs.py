@@ -1,4 +1,4 @@
-"""The migration guide and the pilot prompt, checked in place (openspec/specs/migration-guide)."""
+"""The migration guide and the migration prompt, checked in place (openspec/specs/migration-guide)."""
 
 import re
 import tomllib
@@ -8,13 +8,11 @@ from agent_toolkit.cli import run
 from tests.helpers import REPO_ROOT, CapturedIo
 
 GUIDE = "docs/migrating.md"
-PROMPT = "docs/pilot-migration-prompt.md"
+PROMPT = "docs/migration-prompt.md"
 GUIDE_SECTIONS = [
     "Before you start", "Set up the toolkit", "Replace hand copies of skills", "Sort the old instructions",
     "Leave OpenSpec alone", "MCP servers", "Check and commit", "Verify nothing was lost", "Roll back",
 ]
-OPENSPEC_SKILLS = ["openspec", "openspec-apply-change", "openspec-archive-change", "openspec-explore",
-                   "openspec-propose", "openspec-sync-specs", "openspec-update-change"]
 VERSION = tomllib.loads((REPO_ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]["version"]
 
 
@@ -60,6 +58,11 @@ class Guide(unittest.TestCase):
                        "openspec update"):
             with self.subTest(needle=needle):
                 self.assertIn(needle, self.text)
+
+    def test_covers_an_import_with_content_and_ignored_files(self):
+        flat = " ".join(self.text.split())
+        self.assertRegex(flat, r"(?i)both content and an `@AGENTS\.md` line, .{0,90}yourself")
+        self.assertIn("git status --short --ignored", flat)
 
     def test_openspec_proof_command(self):
         self.assertRegex(self.text, r"git diff --stat [^\n]*\.openspec-target")
@@ -149,7 +152,7 @@ class StartingOpenSpec(unittest.TestCase):
         self.assertIn(self.LINK, self.section("Leave OpenSpec alone"))
 
 
-class PilotPrompt(unittest.TestCase):
+class MigrationPrompt(unittest.TestCase):
     def setUp(self):
         blocks = re.findall(r"(?ms)^(`{3,})[^\n]*\n(.*?)^\1[ \t]*$", read(PROMPT))
         self.assertEqual(len(blocks), 1, "the prompt file holds exactly one fenced block to paste")
@@ -159,18 +162,41 @@ class PilotPrompt(unittest.TestCase):
         refs = set(re.findall(r"\bv\d+\.\d+\.\d+\b", self.prompt))
         self.assertEqual(refs, {f"v{VERSION}"}, f"{PROMPT} must pin v{VERSION} and nothing else")
 
-    def test_names_the_pilot_starting_state_and_steps(self):
-        for needle in ("worktree", "OpenSpec change", "docs/migrating.md", "CLAUDE.md", "Superpowers",
-                       "`superpowers`", ".claude/skills/", ".agents/skills/", "c4-architecture",
-                       "--adopt c4-architecture", "--migrate-claude-md", ".openspec-target", "check",
-                       "openspec update"):
+    def test_names_the_steps(self):
+        for needle in ("worktree", "docs/migrating.md", "CLAUDE.md", "AGENTS.md", "Superpowers", "`superpowers`",
+                       ".claude/skills/", ".agents/skills/", "--adopt <name>", "--migrate-claude-md",
+                       ".openspec-target", "agent-toolkit.py check", "openspec update"):
             with self.subTest(needle=needle):
                 self.assertIn(needle, self.prompt)
 
-    def test_names_every_openspec_skill(self):
-        for name in OPENSPEC_SKILLS:
-            with self.subTest(name=name):
-                self.assertRegex(self.prompt, rf"`{re.escape(name)}`")
+    def test_assumes_no_starting_state(self):
+        flat = " ".join(self.prompt.split())
+        for rule, pattern in {
+            "already on the toolkit": r"(?i)has `\.agents/toolkit\.json`[^.]*stop[^.]*`upgrade",
+            "inventory": r"(?i)the guide's inventory",
+            "with OpenSpec": r"(?i)uses OpenSpec[^.]*OpenSpec change",
+            "without OpenSpec": r"(?i)otherwise[^.]*written plan",
+            "links": r"(?i)\blinks\b[^.]*places the toolkit manages",
+            "OpenSpec's skills": r"named `openspec\*`[^.]*`author: openspec`",
+            "optional items": r"(?i)ask me which",
+            "import plus content": r"(?i)both content and an `@AGENTS\.md` line, .{0,90}yourself",
+            "links before init": r"(?i)replace the links as planned[^.]*, then[^.]*agent-toolkit\.py init",
+            "OpenSpec behind a link": r"(?i)link made OpenSpec's skills visible[^.]*tell me at the end to run `openspec update`",
+            "hand copies compared": r"git diff --no-index",
+            "unshipped copies stay": r"(?i)does not ship[^.]*stay as they are",
+            "unselected copies stay": r"(?i)do not select[^.]*stay as they are",
+            "stop at the plan": r"(?i)finish the plan[^.]*\. Then stop[^.]*before changing anything else",
+            "hook decided in the plan": r"(?i)pre-push hook[^.]*\. Then stop",
+            "old rules accounted for": r"(?i)every rule of the old CLAUDE\.md and AGENTS\.md",
+            "OpenSpec proof": r"(?i)both no-change commands",
+        }.items():
+            with self.subTest(rule=rule):
+                self.assertRegex(flat, pattern)
+        self.assertNotRegex(read(PROMPT), r"(?i)\bpilot\b|c4-architecture")
+
+    def test_is_linked_where_readers_look(self):
+        self.assertIn("(docs/migration-prompt.md)", read("README.md").split("## Adoption", 1)[1].split("\n## ", 1)[0])
+        self.assertIn("(migration-prompt.md)", read(GUIDE).split("\n## ", 1)[0])
 
     def test_adds_no_ci_workflow(self):
         for workflow in ("templates/consumer/ci", ".github/workflows"):

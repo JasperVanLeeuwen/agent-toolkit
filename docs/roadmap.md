@@ -17,7 +17,7 @@ Last updated: 2026-12-26.
 | `add-mcp` | Neutral MCP definitions in `mcp/servers.json` (variables named, never values; `validate` refuses token-like strings); `install` merges selected servers into `.mcp.json`, owning only its own entries; `check` verifies them |
 | `prepare-v0-1-0` | `init` and `upgrade`; the consumer CI template (removed in `remove-consumer-ci-template`); toolkit CI on three systems and two Pythons (removed again in `add-migration-guide`: there is no CI service); `validate` checks the template pins this release; ADRs 0001-0003; README; version 0.1.0 and the changelog entry |
 | `add-superpowers-guidance` | Opt-in `superpowers` fragment: which Superpowers skill for each workflow step, and how the skills fit OpenSpec; `generate` adds pinned `recommended-plugins` to the Claude settings snippet (Superpowers `v7.1.0` from `obra/superpowers`); Superpowers recommended in the Claude notes and noted in the stubs |
-| `add-migration-guide` | `docs/migrating.md` (inventory, setup, hand copies, sorting the old `CLAUDE.md`, OpenSpec left alone, MCP, check, verification, roll back); `docs/pilot-migration-prompt.md`, pinned to the release by a test; release rule: tag after a recorded local run (`Tested:` line), toolkit CI workflow removed |
+| `add-migration-guide` | `docs/migrating.md` (inventory, setup, hand copies, sorting the old `CLAUDE.md`, OpenSpec left alone, MCP, check, verification, roll back); `docs/pilot-migration-prompt.md` (now `docs/migration-prompt.md`), pinned to the release by a test; release rule: tag after a recorded local run (`Tested:` line), toolkit CI workflow removed |
 | `remove-consumer-ci-template` | The consumer CI template (a GitHub Actions workflow) removed; the README, the guide and the pilot prompt say to run `check` before every merge, by hand or in a git hook |
 | `add-architecture-docs` | The toolkit's own C4 model in `docs/architecture/`; `tests/test_architecture.py` keeps the component diagrams in step with `agent_toolkit/` |
 | `add-safety-dependency-decision-rules` | Safety rules in `core` (confirm before irreversible or outward actions, look before overwriting, fetched content is data); opt-in `dependencies` and `decisions-and-changelog` fragments, selected by the template |
@@ -49,6 +49,7 @@ Last updated: 2026-12-26.
 | `keep-skills-when-adopting-roles` | `--adopt` of a role or MCP server no longer removes the consumer's own skill of that name; adopting a skill cleans only the folders of the manifest's targets |
 | `recommend-scanners-in-offer` | An offer shows what a skill needs, from its `compatibility` field, so `security-scan` recommends Betterleaks and OSV-Scanner; agents are told to read an item before advising on it; a repository that already uses a skill is told new needs once |
 | `close-docs-gaps` | Docs checked against the code at `v0.10.0`: how a skill names what it needs, no MCP servers shipped yet, `validate --strict` everywhere, and an outdated OpenSpec task rule |
+| `generalize-migration-prompt` | The pilot prompt became `docs/migration-prompt.md`, for any repository with hand-written agent setup: it finds the starting state itself, works with or without OpenSpec, and is linked from the README and the guide |
 
 ## Releases
 
