@@ -31,7 +31,7 @@ and checks them for drift. See `README.md` and `docs/adr/` for the why.
 | What | Command |
 | --- | --- |
 | Run all tests | `python -m unittest` |
-| Validate content and manifests | `python agent-toolkit.py validate` |
+| Validate content and manifests | `python agent-toolkit.py validate --strict` |
 | Check this repo's installed toolkit files | `python agent-toolkit.py check` |
 | Check that a branch is ready for review | `python skills/ready/scripts/ready.py` (this working tree's version of the `ready` skill's script; runs the commands in `.agents/ready.json`) |
 | Regenerate the Claude plugin manifests | `python agent-toolkit.py generate` |
@@ -83,8 +83,8 @@ owner approval, changelog. This is what they mean here.
 3. **Tests are `unittest` tests in `tests/test_*.py`.** They build temporary fixture repos with
    `tempfile` and never touch the real working tree or the network (a local bare repo is the
    toolkit source).
-4. **The evidence is** the output of `python -m unittest`, `python agent-toolkit.py validate` and
-   `python agent-toolkit.py check`. `check` fetches the pinned release, so it needs the network
+4. **The evidence is** the output of `python -m unittest`, `python agent-toolkit.py validate --strict`
+   and `python agent-toolkit.py check`. `check` fetches the pinned release, so it needs the network
    or a toolkit cache.
 5. **Keep the architecture model current.** A change that adds, removes or renames a module in
    `agent_toolkit/`, a container or an external system, or changes a relationship the diagrams

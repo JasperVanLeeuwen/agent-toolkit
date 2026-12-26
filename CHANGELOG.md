@@ -3,6 +3,13 @@
 Each release lists what was added, changed and removed, and any migration notes
 for consumer repos. Versions follow semantic versioning; consumer repos pin a tag.
 
+## Unreleased
+
+### Changed
+
+- Docs: the README says how a skill names what it needs (`compatibility`), and the README, the migration guide
+  and `mcp/README.md` say that the toolkit ships no MCP servers yet. Consumers: nothing to do.
+
 ## v0.10.0 - 2026-12-26
 
 Tested: Windows 11 with Python 3.14 and 3.13; Linux (Docker) with Python 3.11 and 3.14 (six tests

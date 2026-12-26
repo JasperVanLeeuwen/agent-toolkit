@@ -48,6 +48,7 @@ Last updated: 2026-12-26.
 | `add-openspec-adoption-guidance` | Adopting OpenSpec in an existing project: rules in the `openspec` fragment (specify what a change touches, no bulk conversion, one home per rule) and a section in `docs/migrating.md` |
 | `keep-skills-when-adopting-roles` | `--adopt` of a role or MCP server no longer removes the consumer's own skill of that name; adopting a skill cleans only the folders of the manifest's targets |
 | `recommend-scanners-in-offer` | An offer shows what a skill needs, from its `compatibility` field, so `security-scan` recommends Betterleaks and OSV-Scanner; agents are told to read an item before advising on it; a repository that already uses a skill is told new needs once |
+| `close-docs-gaps` | Docs checked against the code at `v0.10.0`: how a skill names what it needs, no MCP servers shipped yet, `validate --strict` everywhere, and an outdated OpenSpec task rule |
 
 ## Releases
 

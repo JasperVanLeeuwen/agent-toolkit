@@ -53,8 +53,8 @@ C4Container
     ([ADR 0004](../adr/0004-skill-scripts-run-listed-commands.md));
   - [roles/](../../roles/reviewer.md): role briefs;
   - [mcp/servers.json](../../mcp/servers.json): MCP server definitions;
-  - [templates/consumer/](../../templates/consumer/toolkit.json): the manifest `init` writes and
-    the `AGENTS.md` `install` starts from;
+  - [templates/consumer/](../../templates/consumer/toolkit.json): the manifest `init` writes,
+    the `AGENTS.md` `install` starts from, and a pre-push hook that consumers copy by hand;
   - [vendor/vendor.json](../../vendor/vendor.json): the source, commit, license and local changes
     of each vendored skill.
 

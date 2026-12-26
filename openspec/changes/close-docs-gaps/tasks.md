@@ -2,17 +2,17 @@
 
 ## 1. What consumers and contributors are told
 
-- [ ] 1.1 Write failing tests in `tests/test_release.py` for `compatibility` in "Adding a skill" and for the
+- [x] 1.1 Write failing tests in `tests/test_release.py` for `compatibility` in "Adding a skill" and for the
   docs saying that no MCP servers ship. Verify they fail.
-- [ ] 1.2 Edit `README.md`, `docs/migrating.md` and `mcp/README.md`. Verify the tests pass.
+- [x] 1.2 Edit `README.md`, `docs/migrating.md` and `mcp/README.md`. Verify the tests pass.
 
 ## 2. Corrections
 
-- [ ] 2.1 `openspec/config.yaml`: name the three evidence commands in the tasks rule.
-- [ ] 2.2 `AGENTS.md`, outside the managed block: `validate --strict`.
-- [ ] 2.3 The hook in the README's layout and `c4-containers.md`; `names.py` in
+- [x] 2.1 `openspec/config.yaml`: name the three evidence commands in the tasks rule.
+- [x] 2.2 `AGENTS.md`, outside the managed block: `validate --strict`.
+- [x] 2.3 The hook in the README's layout and `c4-containers.md`; `names.py` in
   `c4-components-consumer-commands.md`.
-- [ ] 2.4 Changelog line and roadmap row.
+- [x] 2.4 Changelog line and roadmap row.
 
 ## 3. Evidence
 
