@@ -105,7 +105,9 @@ difference:
 
 One `--adopt <name>` replaces the copies in every target folder. Hand copies of skills the
 toolkit does not ship stay as they are: they are the repository's own, and `install` and `check`
-leave them alone. Hand-written role or agent files work the same way: `--adopt <role>`.
+leave them alone. Hand-written role or agent files work the same way: `--adopt <role>`. A copy in
+the folder of a tool that is not in the manifest's `targets` stays too: delete it yourself if you
+no longer want it.
 
 ## Sort the old instructions
 

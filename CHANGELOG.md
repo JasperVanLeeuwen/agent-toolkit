@@ -10,6 +10,13 @@ for consumer repos. Versions follow semantic versioning; consumer repos pin a ta
 - This repository upgraded its own toolkit to `v0.8.0` and turned on the `security-scan` skill
   (`.agents/toolkit.json`). Consumers: nothing to do.
 
+### Fixed
+
+- `install --adopt <name>` and `upgrade --adopt <name>` no longer delete your own skill when `<name>` is a
+  role or MCP server with the same name. Adopting a skill still removes the extra files in its folder, but
+  only for the tools in your manifest's `targets`; a folder of that name for another tool is left alone.
+  Migration: nothing to do. If you no longer want such a copy, delete it yourself.
+
 ## v0.8.0 - 2026-12-25
 
 Tested: Windows 11 with Python 3.14 and 3.13; Linux (Docker) with Python 3.11 and 3.14 (six tests

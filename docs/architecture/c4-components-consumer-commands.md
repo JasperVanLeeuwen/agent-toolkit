@@ -83,7 +83,8 @@ C4Component
   nothing when there is one. It only updates or removes files the lock lists, and never touches
   OpenSpec skills. It refuses to overwrite a file it did not generate, or one edited by hand,
   unless that file's skill, role or MCP server is named with `--adopt`. Then it shows the diff,
-  replaces the copy, and removes the extra files in an adopted skill's folder.
+  replaces the copy, and removes the extra files in an adopted skill's folder, in the manifest's
+  targets only.
 - **[upgrade.py](../../agent_toolkit/upgrade.py)** hands the new ref to `install`'s
   code, which writes it into the manifest, and reports the result.
 - **[offer.py](../../agent_toolkit/offer.py)** finds the items the toolkit offers and the manifest does
