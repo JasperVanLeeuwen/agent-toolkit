@@ -43,7 +43,7 @@ mcp/                servers.json: neutral MCP server definitions (format in mcp/
 vendor/             vendor.json: where third-party content came from, and its license
 adapters/           per-tool notes (adapters/<tool>/README.md) and generated Claude files
 templates/consumer/ AGENTS.md, toolkit.json and the pre-push hook for consumer repos
-docs/               guides (migrating, using the toolkit), ADRs, the C4 model, roadmap
+docs/               guides (migrating, using the toolkit), a migration prompt, ADRs, the C4 model, roadmap
 tests/              unittest suite (python -m unittest)
 .claude-plugin/     generated: makes this repository a Claude plugin marketplace
 ```
@@ -65,7 +65,8 @@ CLAUDE.md                   imports @AGENTS.md (target "claude")
 
 These steps set up a repository with no agent setup yet. A repository that already has hand-written
 rules in `CLAUDE.md` or hand copies of skills is moved with [docs/migrating.md](docs/migrating.md)
-instead. That guide also covers
+instead. To have an agent do it, paste the [migration prompt](docs/migration-prompt.md) into a session there.
+The guide also covers
 [starting OpenSpec in an existing project](docs/migrating.md#starting-openspec-in-an-existing-project).
 
 1. **Fetch the toolkit at the release you want.** Put it anywhere outside your repository. This
