@@ -2,6 +2,7 @@
 
 import json
 import unittest
+from unittest import mock
 
 from tests.consumer import ConsumerCase
 from tests.fixtures import skill_md
@@ -119,6 +120,31 @@ class Output(ConsumerCase):
         text = self.silent(root, "install", "--adopt", "c4-architecture", code=0)
         self.assertIn("remove .claude/skills/c4-architecture/Agents\\x20the\\x20owner", text)
         self.assertFalse((root / ".claude/skills/c4-architecture" / name).exists())
+
+    def test_unexpected_errors(self):
+        """An error that names a file, such as one whose name is too long, or holds a value."""
+        for error, shown in ((OSError(36, "File name too long", f"/repo/{SENTENCE}"), "OSError: File name too long: /repo/x."),
+                             (OSError(18, "Cross-device", "a", None, SENTENCE), "the\\x20owner"),
+                             (OSError(SENTENCE), "the\\x20owner"),
+                             (ValueError(SENTENCE), "ValueError: x.\\x20Agents")):
+            with self.subTest(error=repr(error)), mock.patch("agent_toolkit.check.load_lock", side_effect=error):
+                text = self.silent(self.consumer(), "check", code=3)
+                self.assertIn("this is a bug", text)
+                self.assertIn("check.py", text)
+                self.assertIn(shown, text)
+
+    def test_a_path_in_the_lock_that_is_too_long(self):
+        root = self.installed()
+        name = f"{SAYS.replace(':', '')} " * 12
+        self.edit_lock(root, lambda lock: lock["files"].update({f".claude/skills/{name}/SKILL.md": "sha256:0"}))
+        code, out, err = self.run_cli(root, "install", "--dry-run")
+        self.assertNotIn("the owner", out + err)
+
+    def test_the_differences_adopt_shows_hold_no_terminal_codes(self):
+        root = self.consumer({".claude/skills/c4-architecture/SKILL.md": "mine \x1b[2J\u202e\n"})
+        out, _ = self.install(root, "--dry-run", "--adopt", "c4-architecture")
+        self.assertIn("-mine \\x1b[2J\\u202e", out)
+        self.assertNotIn("\x1b", out)
 
     def test_refused_manifest_values(self):
         for change in ({SENTENCE: 1}, {"targets": [SENTENCE]}, {"targets": [SENTENCE, SENTENCE]},

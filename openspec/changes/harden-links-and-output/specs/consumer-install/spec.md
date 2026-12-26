@@ -3,10 +3,11 @@
 ## ADDED Requirements
 
 ### Requirement: Nothing is changed through a link
-`install` and `upgrade` SHALL refuse, with exit code 2 and changing nothing, when a managed place is a symbolic
-link or Windows junction, or lies below one in the repository, wherever it leads. The message SHALL name every
-link found, by its path in the repository, and say to replace it with a real file or folder. No link SHALL be followed to find this out, and
-the toolkit copy the user started SHALL refuse before it hands over.
+`install` and `upgrade` SHALL refuse, with exit code 2 and changing nothing, when a managed place is a
+symbolic link or Windows junction, or lies below one in the repository, wherever it leads. The message SHALL
+name every link found, by its path in the repository, and say to replace it with a real file or folder. No
+link SHALL be followed to find this out, and the toolkit copy the user started SHALL refuse before it hands
+over.
 
 #### Scenario: Linked folder
 - **WHEN** `.claude` is a link to a folder outside the repository and `install` runs with the `claude` target
@@ -33,10 +34,10 @@ the toolkit copy the user started SHALL refuse before it hands over.
 - **THEN** the command refuses and writes nothing
 
 ### Requirement: Only managed places must be free of links
-The managed places SHALL be `AGENTS.md`; with the `claude` target, `CLAUDE.md` and `.mcp.json`; for each target,
-the file of each selected role and the folder of each selected skill, with everything in it; for an adopted
-item, the skill folder of that name in every skill root, whatever the targets; and what the lock records, with the `SKILL.md` of each
-skill folder it names. Links in other places SHALL be left alone.
+The managed places SHALL be `AGENTS.md`; with the `claude` target, `CLAUDE.md` and `.mcp.json`; for each
+target, the file of each selected role and the folder of each selected skill, with everything in it; for an
+adopted item, the skill folder of that name in every skill root, whatever the targets; and what the lock
+records, with the `SKILL.md` of each skill folder it names. Links in other places SHALL be left alone.
 
 #### Scenario: Adopted skill outside the targets
 - **WHEN** the only target is `agents`, `.claude/skills/tdd` links to a folder with someone's files, and

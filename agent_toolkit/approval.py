@@ -117,18 +117,26 @@ def _links_below(repository: Path, folder: Path) -> Iterator[Path]:
         except OSError:  # missing, a file, or not ours to read; then nothing below it is reached either
             names = []
         current = waiting.pop()
-        for name in names:
-            if _is_link(current / name):
-                yield current / name
-            elif stat.S_ISDIR(os.lstat(current / name).st_mode):
-                waiting.append(current / name)
+        for path in (current / name for name in names):
+            try:
+                info = os.lstat(path)
+            except OSError:  # on Windows, for example, a name that ends in a dot
+                name = sentenceless(path.relative_to(repository).as_posix())
+                raise UsageError(f"{name} cannot be inspected, so it could be a link; remove it", help_hint=False) from None
+            if _is_link_info(info):
+                yield path
+            elif stat.S_ISDIR(info.st_mode):
+                waiting.append(path)
 
 
 def _is_link(path: Path) -> bool:
     try:
-        info = os.lstat(path)
+        return _is_link_info(os.lstat(path))
     except OSError:
         return False
+
+
+def _is_link_info(info: os.stat_result) -> bool:
     junction = getattr(stat, "IO_REPARSE_TAG_MOUNT_POINT", None)  # Windows only
     return stat.S_ISLNK(info.st_mode) or (junction is not None and getattr(info, "st_reparse_tag", 0) == junction)
 

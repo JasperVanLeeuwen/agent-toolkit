@@ -123,3 +123,15 @@ and 9). It confirmed each by running v0.8.0's code. Its other findings are in th
 
 The owner decided that links are refused also when they stay inside the repository, and that only plain refs
 are allowed.
+
+## Code and security review (2026-12-26)
+
+Neither had a blocking finding. Fixed after them: the bytes of the consumer's files are read before their text, so
+an edit in between is still noticed; an unexpected error shows its frames and its text escaped, because on some
+systems a long path in the lock causes one; an entry in a skill folder that cannot be inspected is refused and
+named; the differences of `--adopt` hold no terminal codes; the migration notes say that a consumer's own skills
+do not come back by themselves.
+
+Left for later, all older: on Windows a lock that spells a generated file differently (`skill.md`) makes `install`
+remove its own output, inside the managed folders; broken `.mcp.json` such as deeply nested JSON ends in an
+unexpected error; `--manifest` with an absolute path spelled through a link counts as outside the repository.

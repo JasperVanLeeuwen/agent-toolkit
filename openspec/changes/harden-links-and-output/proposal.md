@@ -17,8 +17,9 @@ branch do more than it should when someone runs the toolkit on it:
 
 ## What Changes
 
-- **BREAKING** `install`, `upgrade` and `check` refuse links in the places the toolkit manages, before reading or writing them, and name every link found. Links elsewhere, such as the consumer's
-  own linked skill, or `CLAUDE.md` linked to `AGENTS.md` without the `claude` target, still work.
+- **BREAKING** `install`, `upgrade` and `check` refuse links in the places the toolkit manages, before reading
+  or writing them, and name every link found. Links elsewhere, such as the consumer's own linked skill, or
+  `CLAUDE.md` linked to `AGENTS.md` without the `claude` target, still work.
 - `init` refuses to write the manifest through a link.
 - **BREAKING** A manifest's `ref` must be a plain tag, branch or commit name: ASCII letters, digits and
   `. _ / @ + -`. Searches, spaces and names such as `feat/#12` are refused.

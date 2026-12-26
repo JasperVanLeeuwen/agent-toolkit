@@ -43,8 +43,8 @@ The numbers match the diagram's.
 2. `install` loads the manifest (source, pinned ref, selections and targets) and the lock. It stops if one of
    them, or any place this manifest and lock make it read or write, is a link or lies behind one.
 3. `install` asks `source` for the pinned commit. Before anything is fetched, the run stops if the
-   cache folder is inside the repository, or if the user did
-   not approve the source ([ADR 0005](../adr/0005-run-only-approved-sources.md)).
+   cache folder is inside the repository, or if the user did not approve the source ([ADR
+   0005](../adr/0005-run-only-approved-sources.md)).
 4. `source` resolves the ref with git in the source's bare repository in the cache. A tag or full
    commit ID that is already there needs no network; any other ref is fetched first. The
    commit must be on a branch or tag of the source. Then `git archive` exports it.

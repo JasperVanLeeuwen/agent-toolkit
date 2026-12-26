@@ -16,7 +16,8 @@ Among those left out:
   `check.py` also use `mcp.py` and `textfiles.py` directly;
 - `source.py`, `approval.py` and `manifest.py` import `textfiles.py`, and `manifest.py` and `mcp.py`
   import `names.py`;
-- `install.py`, `upgrade.py` and `check.py` use `approval.py` to refuse links.
+- `init.py`, `install.py`, `upgrade.py` and `check.py` use `approval.py` to refuse links, and `offer.py` to
+  notice them; `cli.py` uses `textfiles.py` to print errors safely.
 
 What the commands touch outside the CLI is in the [container diagram](c4-containers.md):
 - the consumer repository: `init` writes the manifest, `install` writes the generated files, the lock and,
@@ -107,9 +108,8 @@ C4Component
   ([ADR 0005](../adr/0005-run-only-approved-sources.md)). `source.py` asks it before fetching.
   It also finds and refuses links in the repository, without following them.
 - **[manifest.py](../../agent_toolkit/manifest.py)** reads and validates `.agents/toolkit.json`
-  and `.agents/toolkit.lock.json`. It refuses a ref that is not a
-  plain name. It edits the ref and the lists in place, so the rest of the
-  manifest's formatting is kept.
+  and `.agents/toolkit.lock.json`. It refuses a ref that is not a plain name. It edits the ref and
+  the lists in place, so the rest of the manifest's formatting is kept.
 - **[mcp.py](../../agent_toolkit/mcp.py)** turns the neutral definitions in `mcp/servers.json`
   into `.mcp.json` entries, and hashes each entry for the lock.
 - **[textfiles.py](../../agent_toolkit/textfiles.py)** compares and hashes text with LF line

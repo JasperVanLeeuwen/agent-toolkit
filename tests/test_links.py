@@ -7,11 +7,12 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from agent_toolkit import offer
+from agent_toolkit import install, offer
 from agent_toolkit.approval import refuse_links
 from agent_toolkit.errors import UsageError
 from tests.consumer import ConsumerCase
 from tests.fixtures import TreeCase, link_folder, skill_md, write_tree
+from tests.test_mcp_install import McpCase
 from tests.test_offer import OfferCase
 
 FILE_LINKS = unittest.skipIf(os.name == "nt", "file links need a permission on Windows")
@@ -109,6 +110,21 @@ class Search(TreeCase):
         self.addCleanup(LinkCase.unlink, root / "l")
         self.assertIn("\n  l\n", self.message(["l"], root=root) + "\n")
 
+    def test_an_entry_that_cannot_be_inspected(self):
+        """It could be a link. On Windows, a name that ends in a dot is one."""
+        original = os.lstat
+
+        def lstat(path, *args, **kwargs):
+            if str(path).endswith("c.md"):
+                raise FileNotFoundError(2, "No such file", str(path))
+            return original(path, *args, **kwargs)
+
+        (self.root / "a/b/c.md").rename(self.root / "a/b/the owner c.md")
+        with mock.patch("agent_toolkit.approval.os.lstat", side_effect=lstat):
+            text = self.message(folders=["a"])
+        self.assertIn("cannot be inspected", text)
+        self.assertIn("a/b/the\\x20owner\\x20c.md", text)
+
     def test_nothing_is_followed(self):
         self.link("a/two")
         with mock.patch.object(Path, "resolve", side_effect=AssertionError("followed")), \
@@ -158,6 +174,13 @@ class Install(LinkCase):
         self.refused(root, "install", "--adopt", "c4-architecture", names=[SKILL], outside=outside)
         self.install(root)
         self.assertEqual(self.snapshot(outside), {"private.txt": b"theirs\n"})
+
+    def test_adopting_a_role_or_server_guards_the_skill_folder_of_that_name(self):
+        """`--adopt` removes extra files from that folder, whatever kind of item the name is."""
+        root = self.consumer()
+        outside = self.link(root, ".claude/skills/reviewer", {"private.txt": "theirs\n"})
+        self.refused(root, "install", "--adopt", "reviewer", names=[".claude/skills/reviewer"], outside=outside)
+        self.install(root)
 
     def test_an_adopted_name_that_is_not_selected_is_no_path(self):
         root = self.consumer()
@@ -223,6 +246,59 @@ class Install(LinkCase):
         (root / ".claude/skills/old").mkdir()
         (root / ".claude/skills/old/SKILL.md").symlink_to(self.make_tree({"f": "x"}, toolkit=False) / "f")
         self.refused(root, "install", names=[".claude/skills/old/SKILL.md"])
+
+
+    def test_an_edit_while_the_files_are_read(self):
+        """The text that is used is never older than the bytes that later changes are measured against."""
+        for name in ("AGENTS.md", "CLAUDE.md", ".mcp.json"):
+            with self.subTest(file=name):
+                root = self.consumer({"AGENTS.md": "# Mine\n", "CLAUDE.md": "@AGENTS.md\n", ".mcp.json": "{}\n"})
+                first = []
+
+                def edit_after(original):
+                    def wrapped(*args):
+                        result = original(*args)
+                        if not first and Path(args[-1]).name == name:
+                            first.append(True)
+                            with (root / name).open("ab") as file:
+                                file.write(b"\n")
+                        return result
+                    return wrapped
+
+                with mock.patch.object(install, "_bytes", edit_after(install._bytes)), \
+                        mock.patch.object(install, "read_optional_text", edit_after(install.read_optional_text)):
+                    code, out, err = self.run_cli(root, "install")
+                self.assertEqual(code, 1, out + err)
+                self.assertIn(f"{name} changed while the command ran", err)
+                self.assertTrue((root / name).read_bytes().endswith(b"\n\n"))
+
+
+class ServersWithoutTheClaudeTarget(McpCase):
+    """The lock still owns entries in `.mcp.json`, so that file is still used."""
+
+    def left_claude(self):
+        root = self.consumer(mcp=["github"])
+        self.install(root)
+        self.set_manifest(root, mcp=[], targets=["agents"])
+        return root
+
+    def test_the_owned_entry_is_removed(self):
+        root = self.left_claude()
+        self.install(root)
+        self.assertFalse((root / ".mcp.json").exists())
+        self.assertEqual(self.run_cli(root, "check")[0], 0)
+
+    @FILE_LINKS
+    def test_a_linked_file_is_refused(self):
+        root = self.left_claude()
+        outside = self.make_tree({}, toolkit=False) / "mcp.json"
+        (root / ".mcp.json").rename(outside)
+        before = outside.read_bytes()
+        (root / ".mcp.json").symlink_to(outside)
+        code, out, err = self.run_cli(root, "install")
+        self.assertEqual(code, 2, out + err)
+        self.assertIn("\n  .mcp.json\n", err)
+        self.assertEqual(outside.read_bytes(), before)
 
 
 class Questions(OfferCase):

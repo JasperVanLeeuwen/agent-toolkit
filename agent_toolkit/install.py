@@ -26,7 +26,7 @@ from agent_toolkit.openspec import is_openspec_skill_dir
 from agent_toolkit.plan import (AGENTS_MD, CLAUDE_MD, MANAGED_ROOTS, ROLE_ROOTS, SKILL_ROOTS, Plan, PlanOptions,
                                 _eol, plan)
 from agent_toolkit.source import HANDOVER_ENV, OFFERED_ENV, ToolkitTree, cache_outside, handed_over, handover, open_toolkit
-from agent_toolkit.textfiles import content_hash, is_text, normalize, sentenceless
+from agent_toolkit.textfiles import content_hash, is_text, normalize, printable, sentenceless
 
 SUMMARY = "Install the toolkit content the manifest selects (.agents/toolkit.json)."
 
@@ -70,11 +70,12 @@ def load_state(ctx, args, ref: str | None = None) -> State:
     cache = cache_outside(args.cache_dir, ctx.env, root)
     tree = open_toolkit(cache, manifest.source, ref or manifest.ref, root)
     files = root_files(manifest, lock)  # one that is not used may be a link, so it is not read
+    # The bytes first: a change between the two reads is then noticed later, and not written over.
+    others = {file: _bytes(root, file) for file in files}
     texts = {file: read_optional_text(root / file) for file in files}
     return State(
         root=root,
-        files_read={args.manifest: manifest_bytes, LOCK_PATH: lock_bytes,
-                    **{file: _bytes(root, file) for file in files}},
+        files_read={args.manifest: manifest_bytes, LOCK_PATH: lock_bytes, **others},
         manifest=manifest,
         cache=cache,
         tree=tree,
@@ -271,7 +272,7 @@ def _install(ctx, args, state: State) -> int:
     tree = state.tree
     ctx.stdout.write(f"install: agent-toolkit {tree.ref} ({tree.commit[:7]}) from {tree.source}\n")
     for text in diffs:
-        ctx.stdout.write(text)
+        ctx.stdout.write(printable(text))
     for note in notes:
         ctx.stdout.write(f"  {note}\n")
     for change in changes:
