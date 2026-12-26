@@ -136,6 +136,7 @@ change" in the [README's Workflow section](../README.md#workflow).
 
 Run (or ask the agent for) `upgrade <ref>`, after a `--dry-run`. In a terminal it asks which new
 items you want, such as a skill that this release added. An agent that upgrades cannot answer that: it
-gets a list, reads the items, tells you what each one does and needs, asks you which ones to add, and runs the command again with `--add <name>`. Then do what the
+gets a list, reads the items, tells you what each one does and needs, asks you which ones to add, and
+runs the command again with `--add <name>`. Then do what the
 [README's Upgrading section](../README.md#upgrading) leaves to you, review the result and commit
 it as one change.

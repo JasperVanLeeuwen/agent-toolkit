@@ -198,12 +198,14 @@ def write_list(out, items: list[Item], tree: ToolkitTree, *, can_add: bool, dry_
         how = f"add its name to {', '.join(f'`{key}`' for key in KINDS)} in {MANIFEST_PATH} and run `install`"
     lines = "".join(f"  {item}\n{item.needs_line}" for item in items)
     # The snapshot is on disk, so reading it needs no network and shows the offered version. Its folder is the
-    # user's own setting, never the branch's, so a space in it stays one.
-    files = "".join(f"  {_visible(str(tree.root / path))}\n" for path in dict.fromkeys(item.path for item in items))
+    # user's own setting, so a space in it stays one. `abspath`, because a relative setting starts in the current
+    # folder, whose name a branch can choose.
+    folder = _visible(os.path.abspath(tree.root))
+    files = ", ".join(dict.fromkeys(item.path for item in items))
     out.write(writable(
         f"\nagent-toolkit {tree.ref} offers items this repository does not use:\n{lines}"
         "Agents: ask the person you work for which of these to add; do not choose for them. Tell them what each one "
-        f"does and needs, recommendations included. Before you advise for or against one, read it:\n{files}"
+        f"does and needs, recommendations included. Before you advise for or against one, read it in {folder}:\n  {files}\n"
         f"To add one, {how}.\n", out))
 
 

@@ -3,6 +3,7 @@
 import io
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -21,6 +22,7 @@ from tests.fixtures import TreeCase, link_folder, skill_md
 from tests.helpers import LAUNCHER, REPO_ROOT, Terminal
 
 TDD = ".agents/skills/tdd/SKILL.md"
+READ_IN = r"Before you advise for or against one, read it in (.+):\n  (.+)\n"
 NEEDS = "Needs the red-green program. See https://example.invalid/tdd (free)."
 TDD_WITH_NEEDS = skill_md("tdd", description="Test first. Use when writing code.", extra=f"compatibility: {NEEDS}")
 SERVERS = json.dumps({"servers": {"docs": {"description": "Searches the docs. Read only.", "url": "https://example.invalid/mcp"}}})
@@ -71,7 +73,6 @@ class Items(TreeCase):
         self.assertTrue(loud.isprintable(), ascii(loud))
         self.assertLess(len(loud), 200)
         self.assertEqual((found[0][2], found[2][2]), ("", ""))
-
 
     def needs(self, compatibility):
         tree = ToolkitTree(self.make_tree({"skills/x/SKILL.md": skill_md("x", extra=compatibility)}), "s", "v1", "0" * 40)
@@ -496,15 +497,16 @@ class ReadFirst(OfferCase):
     """An agent is told to read an item before it advises, and where."""
 
     def paths(self, out):
-        after = out.split("read it:\n", 1)
-        self.assertEqual(len(after), 2, out)
-        return [Path(line.strip()) for line in after[1].split("To add one", 1)[0].splitlines()]
+        self.assertRegex(out, READ_IN)
+        folder, files = re.search(READ_IN, out).groups()
+        self.assertTrue(Path(folder).is_absolute())
+        return [Path(folder, file) for file in files.split(", ")]
 
     def test_says_so(self):
         out = self.ok(self.installed(), "upgrade", "v1.1.0")
         for text in ("Agents: ask the person you work for", "do not choose for them",
                      "Tell them what each one does and needs, recommendations included.",
-                     "Before you advise for or against one, read it:"):
+                     "Before you advise for or against one, read it in "):
             self.assertIn(text, out)
 
     def test_paths_of_every_kind_hold_the_offered_version(self):
@@ -518,6 +520,19 @@ class ReadFirst(OfferCase):
                 found = self.paths(self.ok(root, "upgrade", "v1.2.0", *option))
                 self.assertEqual([path.read_text(encoding="utf-8") for path in found],
                                  [TDD_WITH_NEEDS, TOOLKIT_V1["instructions/workflow.md"], ROLE, json.dumps(two)])
+
+    def test_the_folder_is_named_once(self):
+        out = self.ok(self.installed(instructions=[], roles=[]), "upgrade", "v1.1.0")
+        self.assertEqual(out.count("snapshots"), 1, out)
+        self.assertIn(":\n  skills/tdd/SKILL.md, instructions/workflow.md, roles/reviewer.md\n", out)
+
+    def test_a_relative_cache_brings_in_no_folder_name_of_the_repository(self):
+        """A branch chooses the names of its folders, and a name can be a sentence for an agent."""
+        root = self.installed()
+        self.env["AGENT_TOOLKIT_CACHE"] = os.path.relpath(self.cache, root)
+        path, = self.paths(self.ok(root, "upgrade", "v1.1.0"))
+        self.assertTrue(path.is_file())
+        self.assertNotIn(root.name, path.parts)
 
     def test_not_in_a_terminal(self):
         self.assertNotIn("read it", self.ok(self.installed(), "upgrade", "v1.1.0", answers="\n"))
@@ -624,6 +639,17 @@ class Handover(OfferCase):
         self.assertIn("handing over", out)
         self.assertEqual(out.count("Needs:"), 1, out)
 
+    def test_refused_by_the_release_tells_nothing(self):
+        """The refusal comes back as an exit code, not as an exception."""
+        root = self.installed(skills=["c4-architecture", "tdd"], roles=[])
+        self.toolkit.commit({"skills/tdd/SKILL.md": TDD_WITH_NEEDS})
+        self.release_with_code("v1.2.0")
+        (root / TDD).write_text("mine\n", encoding="utf-8")
+        out, _ = self.changes_nothing(root, 1, "upgrade", "v1.2.0")
+        self.assertIn("handing over", out)
+        self.assertNotIn("Needs", out)
+        self.assertNotIn("offers items", out)
+
     def test_answers_reach_the_release(self):
         root = self.installed()
         self.release_with_code("v1.2.0")
@@ -664,8 +690,7 @@ class Handover(OfferCase):
         self.assertIn(".agents/toolkit.json", out)
         self.assertNotIn("--add", out)
         self.assertIn(f"Needs: {NEEDS}", out)
-        path = out.split("read it:\n", 1)[1].splitlines()[0].strip()
-        self.assertEqual(Path(path).read_text(encoding="utf-8"), TDD_WITH_NEEDS)
+        self.assertEqual(Path(*re.search(READ_IN, out).groups()).read_text(encoding="utf-8"), TDD_WITH_NEEDS)
 
     @staticmethod
     def unpack(data, folder):

@@ -52,14 +52,16 @@ field is shown as before.
     agent-toolkit v0.10.0 offers items this repository does not use:
       skill security-scan: Runs open source scanners for leaked secrets and vulnerable dependencies, and says how to judge and act on what they find.
         Needs: Scanners that a person installs separately, unless the repository already has its own. Recommended are Betterleaks (https://github.com/betterleaks/betterleaks) for leaked secrets, useful in any repository, and OSV-Scanner (https://google.github.io/osv-scanner/) for vulnerable dependencies, useful where there are dependency files. Each works without the other.
-    Agents: ask the person you work for which of these to add; do not choose for them. Tell them what each one does and needs, recommendations included. Before you advise for or against one, read it:
-      <cache>/snapshots/<commit>/skills/security-scan/SKILL.md
+    Agents: ask the person you work for which of these to add; do not choose for them. Tell them what each one does and needs, recommendations included. Before you advise for or against one, read it in <cache>/snapshots/<commit>:
+      skills/security-scan/SKILL.md
     To add one, run the same command again with `--add NAME`, for example `--add security-scan`.
 
-The paths lead to the snapshot the offer was made from. It is on disk by then, so reading it needs no network and shows
-the pinned version. A link to the repository would not work for a fork or a local source. The cache folder is the
-user's own setting, never the branch's (`cache_outside`), so its spaces are not escaped; unprintable characters are.
-MCP servers share one path, `mcp/servers.json`.
+The folder is printed once, with the files after it: the review found that a full path for each item made a list
+of 14 items three times as long. The paths lead to the snapshot the offer was made from. It is on disk by then,
+so reading it needs no network and shows the pinned version. A link to the repository would not work for a fork
+or a local source. The cache folder is the user's own setting (`cache_outside`), so its spaces are not escaped;
+unprintable characters are. It is made absolute first: a relative setting starts in the current folder, whose
+name a branch can choose. MCP servers share one path, `mcp/servers.json`.
 
 A question in a terminal has the `Needs:` line, but no text for agents.
 
@@ -92,10 +94,10 @@ of the new release instead, as the README already does.
 
 ## Risks / Trade-offs
 
-- [An upgrade started from v0.8.0 or v0.9.0 shows the old offer] → a migration note. A repository that left
-  the skill out sees the new offer at its next upgrade. One that selects it is not told: its copy already holds the text by
-  then.
+- [An upgrade started from v0.8.0 or v0.9.0 shows the old offer] → a migration note. A repository that left the
+  skill out sees the new offer at its next upgrade. One that selects it is not told: its copy already holds the
+  text by then.
 - [An agent may not be allowed to read outside the repository] → the `Needs:` line holds the recommendation itself.
-- [The text comes from the toolkit's tree and is read by agents] → only approved sources are read, as for descriptions,
-  and the same escaping applies.
+- [The text comes from the toolkit's tree and is read by agents] → only approved sources are read, as for
+  descriptions, and the same escaping applies.
 - [A long `Needs:` text makes the offer noisy] → 500 characters at most, and only for skills that declare one.
