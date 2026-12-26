@@ -1,6 +1,7 @@
 ---
 name: security-scan
 description: Runs open source scanners for leaked secrets and vulnerable dependencies, and says how to judge and act on what they find. Use when asked to scan for secrets or vulnerabilities, when a branch changes a dependency file, or when a scanner reports a finding.
+compatibility: Scanners that a person installs separately, unless the repository already has its own. Recommended are Betterleaks (https://github.com/betterleaks/betterleaks) for leaked secrets, useful in any repository, and OSV-Scanner (https://google.github.io/osv-scanner/) for vulnerable dependencies, useful where there are dependency files. Each works without the other.
 ---
 
 # Security scan

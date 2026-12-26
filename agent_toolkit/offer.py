@@ -24,6 +24,7 @@ from agent_toolkit.textfiles import escaped, writable
 
 KINDS = {"skills": "skill", "instructions": "instruction fragment", "roles": "role", "mcp": "MCP server"}
 LONGEST_DESCRIPTION = 160
+LONGEST_NEEDS = 500  # what `validate` allows for `compatibility`
 
 
 @dataclass(frozen=True)
@@ -31,6 +32,12 @@ class Item:
     key: str  # the manifest list it belongs to
     name: str
     description: str = ""
+    path: str = ""  # its file in the toolkit
+    needs: str = ""  # a skill's `compatibility`: what it does not bring itself
+
+    @property
+    def needs_line(self) -> str:
+        return f"    Needs: {self.needs}\n" if self.needs else ""
 
     def __str__(self) -> str:
         return f"{KINDS[self.key]} {self.name}" + (f": {self.description}" if self.description else "")
@@ -45,18 +52,18 @@ def offered(tree: ToolkitTree) -> list[Item]:
     for path in tree.files_under("skills"):
         name, _, rest = path.partition("/")
         if rest == "SKILL.md" and is_valid_name(name) and not is_openspec_skill_dir(tree.root / "skills" / name):
-            items.append(Item("skills", name, _described(tree, f"skills/{path}")))
+            items.append(_item(tree, "skills", name, f"skills/{path}"))
     for key in ("instructions", "roles"):
         for path in tree.files_under(key):
             name = path.removesuffix(".md")
             if name != path and is_valid_name(name):
-                items.append(Item(key, name, _described(tree, f"{key}/{path}")))
+                items.append(_item(tree, key, name, f"{key}/{path}"))
     if tree.exists(mcp.SERVERS_PATH):
         try:
             servers = mcp.load(tree.read(mcp.SERVERS_PATH).decode("utf-8"), mcp.SERVERS_PATH)
         except (UsageError, UnicodeDecodeError):
             servers = {}
-        items += [Item("mcp", name, _short(servers[name]["description"])) for name in sorted(servers)]
+        items += [Item("mcp", name, _short(servers[name]["description"]), mcp.SERVERS_PATH) for name in sorted(servers)]
     return items
 
 
@@ -82,25 +89,37 @@ def on_disk(item: Item, root: Path, targets: tuple[str, ...], servers: dict) -> 
     return any(is_linked(root, place) or (root / place).exists() for place in places)
 
 
-def _described(tree: ToolkitTree, path: str) -> str:
+def _item(tree: ToolkitTree, key: str, name: str, path: str) -> Item:
     try:
         text = tree.read(path).decode("utf-8")
-        if path.startswith("instructions/"):
-            return _short(next((line.lstrip("#") for line in text.splitlines() if line.startswith("#")), ""))
-        return _short((parse_frontmatter(text).data or {}).get("description"))
+        if key == "instructions":
+            heading = next((line.lstrip("#") for line in text.splitlines() if line.startswith("#")), "")
+            return Item(key, name, _short(heading), path)
+        data = parse_frontmatter(text).data or {}
+        return Item(key, name, _short(data.get("description")), path,
+                    _line(data.get("compatibility"), LONGEST_NEEDS) if key == "skills" else "")
     except Exception:  # noqa: BLE001  (a description is a courtesy; `validate` reports what is wrong with it)
-        return ""
+        return Item(key, name, path=path)
 
 
 def _short(description) -> str:
-    """The first sentence, on one line, without control characters."""
-    if not isinstance(description, str):
+    """The first sentence, as `_line` gives it."""
+    return _line(description, LONGEST_DESCRIPTION, first_sentence=True)
+
+
+def _line(value, longest: int, *, first_sentence: bool = False) -> str:
+    """A text from the toolkit on one line, cut at `longest`, without control characters."""
+    if not isinstance(value, str):
         return ""
-    text = " ".join(description.split())
-    end = text.find(". ")
+    text = " ".join(value.split())
+    end = text.find(". ") if first_sentence else -1
     text = text if end < 0 else text[: end + 1]
-    if len(text) > LONGEST_DESCRIPTION:
-        text = text[:LONGEST_DESCRIPTION].rstrip() + "..."
+    if len(text) > longest:
+        text = text[:longest].rstrip() + "..."
+    return _visible(text)
+
+
+def _visible(text: str) -> str:
     return "".join(c if c.isprintable() else escaped(c) for c in text)
 
 
@@ -136,7 +155,7 @@ def _ask(stdin, out, items: list[Item], ref: str) -> list[Item]:
               "Press Enter to leave one out; `--add NAME` adds it later.\n")
     chosen = []
     for item in items:
-        out.write(writable(f"  {item}\n", out))
+        out.write(writable(f"  {item}\n{item.needs_line}", out))
         while True:
             out.write("    Add it? [y/N] ")
             out.flush()
@@ -152,17 +171,21 @@ def _ask(stdin, out, items: list[Item], ref: str) -> list[Item]:
     return chosen
 
 
-def write_list(out, items: list[Item], ref: str, *, can_add: bool, dry_run: bool) -> None:
+def write_list(out, items: list[Item], tree: ToolkitTree, *, can_add: bool, dry_run: bool) -> None:
     """Lists the items nobody was asked about. `can_add`: the started copy knows `--add`."""
     if can_add:
         again = "run the same command again without `--dry-run` and" if dry_run else "run the same command again"
         how = f"{again} with `--add NAME`, for example `--add {items[0].name}`"
     else:
         how = f"add its name to {', '.join(f'`{key}`' for key in KINDS)} in {MANIFEST_PATH} and run `install`"
-    lines = "".join(f"  {item}\n" for item in items)
+    lines = "".join(f"  {item}\n{item.needs_line}" for item in items)
+    # The snapshot is on disk, so reading it needs no network and shows the offered version. Its folder is the
+    # user's own setting, never the branch's, so a space in it stays one.
+    files = "".join(f"  {_visible(str(tree.root / path))}\n" for path in dict.fromkeys(item.path for item in items))
     out.write(writable(
-        f"\nagent-toolkit {ref} offers items this repository does not use:\n{lines}"
-        "Agents: ask the person you work for which of these to add; do not choose for them.\n"
+        f"\nagent-toolkit {tree.ref} offers items this repository does not use:\n{lines}"
+        "Agents: ask the person you work for which of these to add; do not choose for them. Tell them what each one "
+        f"does and needs, recommendations included. Before you advise for or against one, read it:\n{files}"
         f"To add one, {how}.\n", out))
 
 

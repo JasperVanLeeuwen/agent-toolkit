@@ -2,21 +2,21 @@
 
 ## 1. The offer shows what an item needs
 
-- [ ] 1.1 Write failing tests in `tests/test_offer.py`: the `Needs:` line in the list and before the question, with a link
+- [x] 1.1 Write failing tests in `tests/test_offer.py`: the `Needs:` line in the list and before the question, with a link
   after the first sentence; no line without the field; a value that is not a string or is empty; control characters,
   line breaks and more than 500 characters; a cp1252 pipe. Verify each fails because the line is missing.
-- [ ] 1.2 Read `compatibility` in `offer.py` and print it in `_ask()` and `write_list()`. Verify the tests pass.
-- [ ] 1.3 Write failing tests in `tests/test_security_scan.py`: the field names and links both scanners, says when each is
+- [x] 1.2 Read `compatibility` in `offer.py` and print it in `_ask()` and `write_list()`. Verify the tests pass.
+- [x] 1.3 Write failing tests in `tests/test_security_scan.py`: the field names and links both scanners, says when each is
   useful and that a person installs them, and matches the section "Choose the scanner". Add one that offers the real
   skill, with and without a terminal. Then add the field to `skills/security-scan/SKILL.md`. Verify the tests and
   `python agent-toolkit.py validate --strict` pass.
 
 ## 2. Agents read an item before they advise
 
-- [ ] 2.1 Write failing tests in `tests/test_offer.py`: the list says to read an item first and to pass on what it needs;
+- [x] 2.1 Write failing tests in `tests/test_offer.py`: the list says to read an item first and to pass on what it needs;
   the path it gives exists and holds the pinned version, for each kind of item, in a dry run, and when an older copy
   hands over; a cache folder with a space in its name; no text for agents in a terminal. Verify they fail.
-- [ ] 2.2 Print the text and paths in `write_list()`. Verify the tests pass.
+- [x] 2.2 Print the text and paths in `write_list()`. Verify the tests pass.
 
 ## 3. Repositories that already use the skill (only if the owner chooses this)
 

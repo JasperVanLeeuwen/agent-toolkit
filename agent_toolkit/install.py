@@ -218,7 +218,7 @@ def choose_and_install(ctx, args, ref: str | None = None) -> int:
             refuse_links(root, args.manifest)
             path.write_bytes(original)
     if succeeded and unasked:
-        offer.write_list(ctx.stdout, unasked, state.tree.ref, can_add=not handed_over(state.cache),
+        offer.write_list(ctx.stdout, unasked, state.tree, can_add=not handed_over(state.cache),
                          dry_run=args.dry_run)
     return code
 

@@ -12,6 +12,7 @@ import sys
 import unittest
 
 from agent_toolkit.frontmatter import parse_frontmatter
+from tests.consumer import ConsumerCase
 from tests.fixtures import GitRepo, TreeCase
 from tests.helpers import REPO_ROOT
 
@@ -23,6 +24,12 @@ PRODUCTS = re.compile(r"\b(Claude|Codex|Cursor|Copilot|Gemini|Windsurf|Aider)\b"
 
 def flat(text):
     return " ".join(text.split())
+
+
+def scanners(needs=None):
+    """(name, link) of each scanner in the skill's `compatibility` text."""
+    needs = needs or parse_frontmatter(SKILL.read_text(encoding="utf-8")).data["compatibility"]
+    return re.findall(r"(\S+) \((https:[^)]+)\)", needs)
 
 
 def example():
@@ -65,6 +72,18 @@ class SecurityScan(unittest.TestCase):
                           "https://github.com/betterleaks/betterleaks", "https://google.github.io/osv-scanner/",
                           "follow its own `--help` and documentation")
         self.assertRegex(self.sections["Choose the scanner"], r"Documentation checked: \d{4}-\d\d-\d\d")
+
+    def test_needs_match_the_suggestions(self):
+        """`compatibility` is what an offer shows; the body and the docs name the same scanners."""
+        needs = parse_frontmatter(self.raw).data["compatibility"]
+        for phrase in ("a person installs separately", "unless the repository already has its own",
+                       "for leaked secrets, useful in any repository",
+                       "for vulnerable dependencies, useful where there are dependency files"):
+            self.assertIn(phrase, needs)
+        found = scanners(needs)
+        self.assertEqual([name for name, _ in found], ["Betterleaks", "OSV-Scanner"])
+        suggested = re.findall(r"\[([^]]+)\]\((https:[^)]+)\)", self.sections["Choose the scanner"])
+        self.assertEqual(found, suggested)
 
     def test_every_secrets_command_is_safe(self):
         commands = self.commands("betterleaks")
@@ -205,6 +224,25 @@ class SecurityScan(unittest.TestCase):
         self.assertStates("Report", "Each scanner and its version, the command, and what was scanned.",
                           "Each finding, with your judgement and what you did.", "What was not scanned, and why.",
                           "A clean scan does not show that the code is secure.")
+
+
+class Offered(ConsumerCase):
+    def test_offer_recommends_the_scanners(self):
+        """The real skill, offered to a repository that does not use it."""
+        self.toolkit.commit({"skills/security-scan/SKILL.md": SKILL.read_text(encoding="utf-8")}, tag="v1.1.0")
+        for answers in (None, "\n\n"):
+            with self.subTest(answers=answers):
+                root = self.consumer()
+                self.install(root)
+                code, out, err = self.run_cli(root, "upgrade", "v1.1.0", answers=answers)
+                self.assertEqual(code, 0, out + err)
+                part = out.split("skill security-scan", 1)[1].split("skill tdd", 1)[0]
+                for phrase in ("a person installs separately",
+                               "Betterleaks (https://github.com/betterleaks/betterleaks) for leaked secrets, useful in any repository",
+                               "OSV-Scanner (https://google.github.io/osv-scanner/) for vulnerable dependencies, useful where there "
+                               "are dependency files"):
+                    self.assertIn(phrase, part)
+                self.assertFalse((root / ".agents/skills/security-scan").exists())
 
 
 class ReadyExample(TreeCase):
