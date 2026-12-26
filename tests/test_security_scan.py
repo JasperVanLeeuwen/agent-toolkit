@@ -175,8 +175,8 @@ class SecurityScan(unittest.TestCase):
                           "files that are not committed", "files that `.gitignore` lists, such as a `.env`: `git status` does not show them",
                           "lockfiles, images and `node_modules`", "files over 64 MiB",
                           "in a shallow clone, everything that was not fetched (`git rev-parse --is-shallow-repository`)",
-                          "older stashes, git notes, and commits that only the reflog remembers, such as those dropped by a "
-                          "reset: add `reflogs,notes` to `--include` to scan them",
+                          "older stashes, git notes, messages of annotated tags, and commits that only the reflog remembers, "
+                          "such as those dropped by a reset: add `reflogs,notes,tag-messages` to `--include` to scan them",
                           "The branch scan also leaves out changes made in merge commits")
 
     def test_judging(self):
