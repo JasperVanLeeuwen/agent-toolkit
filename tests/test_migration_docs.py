@@ -1,4 +1,4 @@
-"""The migration guide and the pilot prompt, checked in place (openspec/specs/migration-guide)."""
+"""The migration guide and the migration prompt, checked in place (openspec/specs/migration-guide)."""
 
 import re
 import tomllib
@@ -8,13 +8,11 @@ from agent_toolkit.cli import run
 from tests.helpers import REPO_ROOT, CapturedIo
 
 GUIDE = "docs/migrating.md"
-PROMPT = "docs/pilot-migration-prompt.md"
+PROMPT = "docs/migration-prompt.md"
 GUIDE_SECTIONS = [
     "Before you start", "Set up the toolkit", "Replace hand copies of skills", "Sort the old instructions",
     "Leave OpenSpec alone", "MCP servers", "Check and commit", "Verify nothing was lost", "Roll back",
 ]
-OPENSPEC_SKILLS = ["openspec", "openspec-apply-change", "openspec-archive-change", "openspec-explore",
-                   "openspec-propose", "openspec-sync-specs", "openspec-update-change"]
 VERSION = tomllib.loads((REPO_ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]["version"]
 
 
@@ -149,7 +147,7 @@ class StartingOpenSpec(unittest.TestCase):
         self.assertIn(self.LINK, self.section("Leave OpenSpec alone"))
 
 
-class PilotPrompt(unittest.TestCase):
+class MigrationPrompt(unittest.TestCase):
     def setUp(self):
         blocks = re.findall(r"(?ms)^(`{3,})[^\n]*\n(.*?)^\1[ \t]*$", read(PROMPT))
         self.assertEqual(len(blocks), 1, "the prompt file holds exactly one fenced block to paste")
@@ -159,18 +157,31 @@ class PilotPrompt(unittest.TestCase):
         refs = set(re.findall(r"\bv\d+\.\d+\.\d+\b", self.prompt))
         self.assertEqual(refs, {f"v{VERSION}"}, f"{PROMPT} must pin v{VERSION} and nothing else")
 
-    def test_names_the_pilot_starting_state_and_steps(self):
-        for needle in ("worktree", "OpenSpec change", "docs/migrating.md", "CLAUDE.md", "Superpowers",
-                       "`superpowers`", ".claude/skills/", ".agents/skills/", "c4-architecture",
-                       "--adopt c4-architecture", "--migrate-claude-md", ".openspec-target", "check",
-                       "openspec update"):
+    def test_names_the_steps(self):
+        for needle in ("worktree", "docs/migrating.md", "CLAUDE.md", "AGENTS.md", "Superpowers", "`superpowers`",
+                       ".claude/skills/", ".agents/skills/", "--adopt <name>", "--migrate-claude-md",
+                       ".openspec-target", "agent-toolkit.py check", "openspec update"):
             with self.subTest(needle=needle):
                 self.assertIn(needle, self.prompt)
 
-    def test_names_every_openspec_skill(self):
-        for name in OPENSPEC_SKILLS:
-            with self.subTest(name=name):
-                self.assertRegex(self.prompt, rf"`{re.escape(name)}`")
+    def test_assumes_no_starting_state(self):
+        flat = " ".join(self.prompt.split())
+        for rule, pattern in {
+            "already on the toolkit": r"(?i)has `\.agents/toolkit\.json`[^.]*stop[^.]*`upgrade",
+            "inventory": r"(?i)the guide's inventory",
+            "with OpenSpec": r"(?i)uses OpenSpec[^.]*OpenSpec change",
+            "without OpenSpec": r"(?i)otherwise[^.]*written plan",
+            "links": r"(?i)\blinks\b[^.]*places the toolkit manages",
+            "OpenSpec's skills": r"named `openspec\*`[^.]*`author: openspec`",
+            "optional items": r"(?i)ask me which",
+        }.items():
+            with self.subTest(rule=rule):
+                self.assertRegex(flat, pattern)
+        self.assertNotRegex(read(PROMPT), r"(?i)\bpilot\b|c4-architecture")
+
+    def test_is_linked_where_readers_look(self):
+        self.assertIn("(docs/migration-prompt.md)", read("README.md").split("## Adoption", 1)[1].split("\n## ", 1)[0])
+        self.assertIn("(migration-prompt.md)", read(GUIDE).split("\n## ", 1)[0])
 
     def test_adds_no_ci_workflow(self):
         for workflow in ("templates/consumer/ci", ".github/workflows"):
