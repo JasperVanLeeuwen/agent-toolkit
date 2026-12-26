@@ -93,7 +93,9 @@ C4Component
   code, which writes it into the manifest, and reports the result.
 - **[offer.py](../../agent_toolkit/offer.py)** finds the items the toolkit offers and the manifest does
   not select, and asks a person in a terminal about each, or writes the list for when nobody can
-  answer. It writes no file: `install` adds the chosen names to the manifest, and puts its original
+  answer. Both show what a skill needs, from its `compatibility` field, and the list says where in the
+  snapshot an agent can read each item. It also compares the needs of selected skills with the repository's
+  copies, so that `install` tells new ones once. It writes no file: `install` adds the chosen names to the manifest, and puts its original
   bytes back if the install refuses, fails, or is a dry run.
 - **[check.py](../../agent_toolkit/check.py)** loads the manifest and the lock and fails if they
   disagree. It then regenerates the expected files for the locked commit with the same `plan()`

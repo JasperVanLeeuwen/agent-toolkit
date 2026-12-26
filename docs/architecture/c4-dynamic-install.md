@@ -56,7 +56,8 @@ The numbers match the diagram's.
    in a dry run, has them listed at the end. If a file read in step 2 or 5 changed meanwhile, or a
    managed place became a link, `install` stops. Then `install` writes the chosen items, and those named
    with `--add`, to the manifest. If a later step does not succeed, or this is a dry run, it puts the
-   manifest's original bytes back.
+   manifest's original bytes back. Before it installs, it notes which selected skills need something their
+   copies in the repository do not mention, and it says so at the end.
 7. **Handover.** If the code that is running is not the snapshot's, `source.handover` runs the
    same command with the snapshot's own launcher and returns its exit code. The child starts
    again from step 1 with `AGENT_TOOLKIT_HANDOVER` and `AGENT_TOOLKIT_OFFERED` set to the commit, so it

@@ -63,7 +63,7 @@ MCP servers share one path, `mcp/servers.json`.
 
 A question in a terminal has the `Needs:` line, but no text for agents.
 
-### 4. A repository that already selects the skill is told once (the owner decides)
+### 4. A repository that already selects the skill is told once
 
 Before the install, compare the `compatibility` of each selected skill in the pinned release with the one in the
 repository's own copy. When it has one that differs or that the copy lacks, print it at the end:
@@ -79,7 +79,7 @@ out, because the person just read it.
 
 | Option | Trade-off |
 | --- | --- |
-| **Tell once** (recommended) | Reaches everyone who selected the skill at v0.8.0 or v0.9.0. One more short block of output, and about 25 lines of code |
+| **Tell once** (the owner's choice, 2026-12-26) | Reaches everyone who selected the skill at v0.8.0 or v0.9.0. One more short block of output, and about 25 lines of code |
 | Changelog only | No code. `upgrade` already points to the changelog, but the upgrade that prompted this change shows that such text gets missed |
 | Tell at every upgrade | Repeats what the owner already decided on |
 

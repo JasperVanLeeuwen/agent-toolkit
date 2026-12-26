@@ -15,8 +15,8 @@ skill, and nothing told the agent to read that file first.
   dependencies (where there are dependency files), links to both, and says that a person installs them.
 - The list for agents says where the offered items can be read. It tells the agent to read one before advising for or
   against it, and to pass on what it needs. The person still chooses.
-- **For the owner to decide:** a repository that already selects a skill is told once what it needs, when that text is
-  new or changed. This is a requirement and a task group of its own (group 3), so it can be dropped.
+- A repository that already selects a skill is told once what it needs, when that text is new or changed. The owner
+  chose this on 2026-12-26 over a changelog note only.
 - `README.md` names both scanners, and so does `docs/using-the-toolkit.md`.
 
 Unchanged: the toolkit installs, downloads and runs no scanner, never waits for input without a terminal, and Enter

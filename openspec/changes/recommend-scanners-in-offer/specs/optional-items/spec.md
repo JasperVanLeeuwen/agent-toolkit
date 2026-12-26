@@ -37,7 +37,7 @@ against it. It SHALL give the path of each listed item in the toolkit version th
 
 ### Requirement: New needs of a selected skill are told once
 When `install` or `upgrade` succeeds or is a dry run, and a selected skill declares needs that the repository's copy did
-not declare in the same words, the output SHALL show them and tell an agent to pass them on. A skill the person
+not declare in the same words, the output SHALL show them and, without a terminal, tell an agent to pass them on. A skill the person
 chose at a question in the same run SHALL be left out. It SHALL never ask anything or change the exit code.
 
 #### Scenario: Upgrade of a repository that uses the skill

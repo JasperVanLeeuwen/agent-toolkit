@@ -18,7 +18,7 @@
   hands over; a cache folder with a space in its name; no text for agents in a terminal. Verify they fail.
 - [x] 2.2 Print the text and paths in `write_list()`. Verify the tests pass.
 
-## 3. Repositories that already use the skill (only if the owner chooses this)
+## 3. Repositories that already use the skill
 
 - [x] 3.1 Write failing tests in `tests/test_offer.py`: told on the upgrade that adds or changes the text; silent on the
   next run; told for `--add`; not told for an item chosen at a question; a dry run; printed once when the pinned
@@ -28,12 +28,12 @@
 
 ## 4. Docs
 
-- [ ] 4.1 Write failing tests in `tests/test_release.py` and `tests/test_walkthrough.py`: both documents hold the names and
+- [x] 4.1 Write failing tests in `tests/test_release.py` and `tests/test_walkthrough.py`: both documents hold the names and
   links from the skill's `compatibility`, and when each scanner is useful. Then update `README.md` and
   `docs/using-the-toolkit.md`. Verify the tests pass.
-- [ ] 4.2 Update the `offer.py` note in `docs/architecture/c4-components-consumer-commands.md` and step 6 of
+- [x] 4.2 Update the `offer.py` note in `docs/architecture/c4-components-consumer-commands.md` and step 6 of
   `c4-dynamic-install.md`. Verify `tests/test_architecture.py` passes.
-- [ ] 4.3 Add a line under Unreleased in `CHANGELOG.md`, with migration notes: start the upgrade from a copy of the new
+- [x] 4.3 Add a line under Unreleased in `CHANGELOG.md`, with migration notes: start the upgrade from a copy of the new
   release, because a v0.8.0 or v0.9.0 copy shows its own shorter offer. Verify the entry by reading it.
 
 ## 5. Evidence
