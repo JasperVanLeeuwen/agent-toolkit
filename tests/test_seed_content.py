@@ -76,6 +76,32 @@ def flat(relative):
     return " ".join(read(relative).split())
 
 
+class OpenSpecAdoption(unittest.TestCase):
+    """The openspec fragment in a repository whose behaviour is not specified yet."""
+
+    def setUp(self):
+        self.text = flat("instructions/openspec.md")
+
+    def test_a_missing_spec_is_not_a_missing_rule(self):
+        self.assertRegex(self.text, r"(?i)area without a spec is not specified yet")
+        self.assertRegex(self.text, r"(?i)does not mean it has no rules")
+        self.assertRegex(self.text, r"(?i)read the code, tests and docs, and ask")
+
+    def test_specify_what_a_change_touches(self):
+        self.assertRegex(self.text, r"(?i)existing behaviour that must survive, as `ADDED`")
+        self.assertRegex(self.text, r"`MODIFIED` [^.]*already in `openspec/specs/`")
+
+    def test_no_bulk_conversion(self):
+        self.assertRegex(self.text, r"(?i)(do not|don't) convert a whole codebase or its documentation into specs\W+unless the person asks")
+        self.assertRegex(self.text, r"(?i)when you do backfill, take one area per change, checked against code and tests")
+        self.assertRegex(self.text, r"(?i)ask about differences and suspected bugs instead of writing them down as requirements")
+
+    def test_one_home_per_rule(self):
+        self.assertRegex(self.text, r"(?i)behaviour goes in specs; decisions, architecture and guides stay")
+        self.assertRegex(self.text, r"(?i)archive a change that moves a rule into a spec, [^.]*link in the document that defined it")
+        self.assertRegex(self.text, r"(?i)guides for users keep explaining")
+
+
 class SafetyRules(unittest.TestCase):
     def setUp(self):
         self.text = flat("instructions/core.md")
