@@ -2,14 +2,14 @@
 
 ## 1. The `openspec` fragment
 
-- [ ] 1.1 `tests/test_seed_content.py`: tests for the rules on missing specs, bulk conversion and one home per rule. Run them and watch them fail.
-- [ ] 1.2 `instructions/openspec.md`: add the four rules; the tests from 1.1 pass.
+- [x] 1.1 `tests/test_seed_content.py`: tests for the rules on missing specs, bulk conversion and one home per rule. Run them and watch them fail.
+- [x] 1.2 `instructions/openspec.md`: add the four rules; the tests from 1.1 pass.
 
 ## 2. The migration guide
 
-- [ ] 2.1 `tests/test_migration_docs.py`: tests for the last section, its content and the two links to it. Run them and watch them fail.
-- [ ] 2.2 `docs/migrating.md`: the section, the links and the fragment table's `openspec` row; the tests from 2.1 pass.
-- [ ] 2.3 `CHANGELOG.md` (Unreleased, Added; migration: none) and the `docs/roadmap.md` row; read them back in the diff.
+- [x] 2.1 `tests/test_migration_docs.py`: tests for the last section, its content and the two links to it. Run them and watch them fail.
+- [x] 2.2 `docs/migrating.md`: the section, the links and the fragment table's `openspec` row; the tests from 2.1 pass.
+- [x] 2.3 `CHANGELOG.md` (Unreleased, Added; migration: none) and the `docs/roadmap.md` row; read them back in the diff.
 
 ## 3. Evidence and review
 
