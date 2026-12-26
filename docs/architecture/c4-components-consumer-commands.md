@@ -48,7 +48,7 @@ C4Component
     Component(frontmatter, "frontmatter.py", "Python", "YAML subset parser")
     Component(textfiles, "textfiles.py", "Python", "Line endings, hashes, markers")
     Component(mcp, "mcp.py", "Python", "servers.json to .mcp.json")
-    Component(names, "names.py", "Python", "Name rule; via manifest.py, mcp.py")
+    Component(names, "names.py", "Python", "Name rule; manifest, mcp, offer")
   }
 
   Rel(init, manifest, "writes")

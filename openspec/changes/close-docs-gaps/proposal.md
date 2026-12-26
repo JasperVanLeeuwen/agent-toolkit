@@ -18,7 +18,7 @@ A check of all docs against the code at v0.10.0 found one outdated rule and five
 - `openspec/config.yaml`: the tasks rule names the three evidence commands.
 - `README.md`: `compatibility` under "Adding a skill"; no MCP servers shipped yet, under Adoption; the hook in
   the layout.
-- `docs/migrating.md` and `mcp/README.md`: no MCP servers shipped yet.
+- `docs/migrating.md`, `mcp/README.md` and `docs/using-the-toolkit.md`: no MCP servers shipped yet.
 - `AGENTS.md`, outside the managed block: `validate --strict` in the commands and the evidence step.
 - `docs/architecture/c4-containers.md` and `c4-components-consumer-commands.md`: the hook, and `names.py`.
 - A changelog line and a roadmap row.

@@ -87,7 +87,7 @@ instead. That guide also covers
    This writes `.agents/toolkit.json`. It pins the release you ran it from and selects all the
    shipped instructions, the `c4-architecture`, `ready` and `bigfoot` skills, the role briefs and both targets
    (`agents`, `claude`). Remove what you don't want. `mcp` stays empty: the toolkit
-   ships no MCP servers yet. `--source` and `--ref` pin another source or ref.
+   ships no MCP servers yet (a fork can define its own, see `mcp/README.md`). `--source` and `--ref` pin another source or ref.
 
    `install`, `upgrade` and `check` run the code of the toolkit the manifest names, so they accept
    only a source you approved. The official source needs no approval when you start a copy of an
