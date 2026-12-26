@@ -10,6 +10,10 @@ Python 3.11+.
 refuses an existing manifest). Move it to a new release with `upgrade <ref>`; the README's
 Upgrading section shows how and lists what an upgrade leaves to you.
 
+**Adopting OpenSpec in a project that already has code and documentation?** Go to
+[Starting OpenSpec in an existing project](#starting-openspec-in-an-existing-project), whether or
+not you are migrating.
+
 The examples write `<toolkit>` for the folder where you fetched the toolkit, and `main` for the
 repository's default branch. On Windows, `py` works in place of `python`.
 
@@ -147,7 +151,7 @@ What each fragment covers:
 | `dependencies` | Ask before adding a dependency; prefer the standard library or an existing one; pin and commit the lockfile; no unrelated upgrades; check the license; official registry, exact name; copied code keeps its license and source |
 | `architecture-docs` | The C4 model in `docs/architecture/` in Mermaid, updated in the same change as the code; diagrams show what exists |
 | `decisions-and-changelog` | Lasting decisions as ADRs in `docs/adr/`, superseded rather than rewritten (a change's own decisions stay in its `design.md` under OpenSpec); a line under `## Unreleased` in `CHANGELOG.md` for every user-visible change, with migration notes |
-| `openspec` | The OpenSpec workflow; OpenSpec's skills and marker files are never edited, copied or deleted; `openspec update` refreshes them |
+| `openspec` | The OpenSpec workflow; behaviour without a spec is specified when a change touches it, not converted in bulk; each rule has one home; OpenSpec's skills and marker files are never edited, copied or deleted; `openspec update` refreshes them |
 | `superpowers` | Which Superpowers skill to use for each step; how the skills fit OpenSpec (the change holds the design and plan, not `docs/superpowers/`); worktrees go where the Git rules say; `AGENTS.md` wins over a skill's defaults; carry on without the skills if they are missing |
 
 **Superpowers rules.** Old rules that say when to use a Superpowers skill (`brainstorming`,
@@ -172,6 +176,9 @@ belong to the `openspec` command:
 
 `install` and `check` leave them alone, and the lock never lists them.
 [Verify nothing was lost](#verify-nothing-was-lost) proves they are unchanged.
+
+If the repository is only now adopting OpenSpec, do that as a separate step too; see
+[Starting OpenSpec in an existing project](#starting-openspec-in-an-existing-project).
 
 ## MCP servers
 
@@ -257,3 +264,44 @@ Before merging, check each of these and put the results in the change descriptio
 
 Later upgrades are one command, `python <toolkit>/agent-toolkit.py upgrade <ref>`; see the
 toolkit's README.
+
+## Starting OpenSpec in an existing project
+
+This is not a migration step: read it when a project that already has code and documentation starts
+to use OpenSpec. The `openspec` fragment gives agents the everyday rules; this section covers the
+decisions you make once.
+
+**Select the fragment.** If the repository is already on the toolkit and its manifest does not list
+`openspec`, add it once OpenSpec is set up:
+
+```sh
+python <toolkit>/agent-toolkit.py install --add openspec
+```
+
+**Start with empty specs.** `openspec/specs/` is worth having because someone confirmed that what
+it says is intended. Specs generated from a whole codebase lose that: bugs and accidents become
+requirements, there is more text than anyone will review, and much of it describes code that never
+changes again. Let the specs grow with the changes you make.
+
+**Give existing content one place.**
+
+| Existing content | Where it goes |
+| --- | --- |
+| Behaviour you can test ("an order over 500 euros needs approval") | A spec, once a change touches it or you backfill its area. Check it against the code first. When the change is archived, replace the rule with a link in the document that defined it |
+| Architecture, and decisions with their reasons | They stay in `docs/architecture/` and `docs/adr/`, or wherever the project keeps them |
+| Guides, tutorials and runbooks | They stay where they are. Guides for users keep explaining the behaviour, also when a spec defines it |
+| Rules for all work in the repository | They stay in `AGENTS.md`, outside the managed block |
+| Constraints that only OpenSpec's proposals, specs and tasks need | `context` in `openspec/config.yaml`, in a few lines |
+| Outdated plans and designs | Not converted |
+
+**Backfill only the areas where a wrong guess is costly**, such as payments, permissions, a public
+API, or something you are about to rewrite. For each one:
+
+1. Make it an OpenSpec change of its own: one area per change.
+2. Write down the behaviour as `ADDED` requirements, checked against the code and the tests.
+3. Where the code, the documentation and the intent differ, ask. A suspected bug is a question, not
+   a requirement.
+4. Have someone who knows the area approve it before you archive the change.
+
+**A full conversion makes sense** when you rebuild the system or when compliance requires a complete
+specification. Work through it area by area in the same way.
