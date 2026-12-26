@@ -40,6 +40,11 @@ class Init(TreeCase):
         self.assertNotIn(b"\r\n", data)
         self.assertEqual(data.decode("utf-8"), TEMPLATE.replace("\r\n", "\n"))
 
+    def test_a_ref_that_is_not_a_plain_name(self):
+        _, err = self.run_init("--ref", "v1.0.0 please", expect=2)
+        self.assertIn("tag, branch or commit", err)
+        self.assertEqual(list(self.root.iterdir()), [])
+
     def test_only_the_manifest_is_written(self):
         self.run_init()
         files = sorted(p.relative_to(self.root).as_posix() for p in self.root.rglob("*") if p.is_file())
