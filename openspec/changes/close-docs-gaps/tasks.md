@@ -16,7 +16,7 @@
 
 ## 3. Evidence
 
-- [ ] 3.1 Run `python -m unittest`, `python agent-toolkit.py validate --strict`,
+- [x] 3.1 Run `python -m unittest`, `python agent-toolkit.py validate --strict`,
   `python agent-toolkit.py check` and `openspec validate close-docs-gaps --strict`. Verify all pass.
 
 ## Workflow follow-up
