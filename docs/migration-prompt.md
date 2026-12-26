@@ -13,7 +13,7 @@ merges or pushes. If you know something it should not have to find out, such as 
 it below the block.
 
 ````text
-Migrate this repository's agent setup to agent-toolkit v0.10.0
+Migrate this repository's agent setup to agent-toolkit v0.10.1
 (https://github.com/JasperVanLeeuwen/agent-toolkit).
 
 Ground rules
@@ -34,7 +34,7 @@ Ground rules
 
 Steps
 1. Fetch the toolkit outside this repository:
-   git clone --quiet --depth 1 --branch v0.10.0 https://github.com/JasperVanLeeuwen/agent-toolkit.git <toolkit>
+   git clone --quiet --depth 1 --branch v0.10.1 https://github.com/JasperVanLeeuwen/agent-toolkit.git <toolkit>
    Read <toolkit>/docs/migrating.md and <toolkit>/README.md.
 2. Take the guide's inventory and put it in the plan. For each item, say what will happen to it:
    - Rules and facts in CLAUDE.md and AGENTS.md, including rules about the Superpowers skills.

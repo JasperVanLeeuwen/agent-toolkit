@@ -1,6 +1,6 @@
 {
   "name": "team-workflow",
-  "version": "0.10.0",
+  "version": "0.10.1",
   "description": "Tool-neutral agent instructions, skills and role briefs, with an installer and drift checker.",
   "author": {
     "name": "Jasper van Leeuwen"

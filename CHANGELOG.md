@@ -3,10 +3,17 @@
 Each release lists what was added, changed and removed, and any migration notes
 for consumer repos. Versions follow semantic versioning; consumer repos pin a tag.
 
-## Unreleased
+## v0.10.1 - 2026-12-26
+
+Tested: Windows 11 with Python 3.14 and 3.13; Linux (Docker) with Python 3.11 and 3.14 (six tests
+skipped there: they need Windows or a Python 3.10; eight skipped on Windows: they need file links or
+names that Windows does not allow, and ran on Linux).
+Not run: macOS, Python 3.11 on Windows, Ctrl+C at a question in a Windows console, a real SSH
+connection and a real network share.
 
 ### Changed
 
+- The migration prompt pins `v0.10.1`, and the README's examples pin the current release.
 - `docs/pilot-migration-prompt.md` is now `docs/migration-prompt.md`, a prompt for any repository with hand-written
   agent setup: the agent takes the inventory itself, plans with or without OpenSpec, and stops for the owner before
   it changes files and before it merges. The README and the migration guide link to it. Consumers: nothing to do.

@@ -50,6 +50,7 @@ Last updated: 2026-12-26.
 | `recommend-scanners-in-offer` | An offer shows what a skill needs, from its `compatibility` field, so `security-scan` recommends Betterleaks and OSV-Scanner; agents are told to read an item before advising on it; a repository that already uses a skill is told new needs once |
 | `close-docs-gaps` | Docs checked against the code at `v0.10.0`: how a skill names what it needs, no MCP servers shipped yet, `validate --strict` everywhere, and an outdated OpenSpec task rule |
 | `generalize-migration-prompt` | The pilot prompt became `docs/migration-prompt.md`, for any repository with hand-written agent setup: it finds the starting state itself, works with or without OpenSpec, and is linked from the README and the guide |
+| `say-what-all-history-covers` | The `security-scan` skill names what its scan of all history leaves out: older stashes, git notes, messages of annotated tags and commits only the reflog remembers |
 
 ## Releases
 
@@ -66,6 +67,7 @@ Last updated: 2026-12-26.
 | `v0.8.0` | 2026-12-25 | `install` and `upgrade` ask which new items a repository wants, and `--add` selects one; the opt-in `security-scan` skill |
 | `v0.9.0` | 2026-12-26 | Links in the places the toolkit manages and unusual refs are refused; text that a branch chooses is escaped; `--adopt` leaves your own skills alone; guidance for adopting OpenSpec in an existing project |
 | `v0.10.0` | 2026-12-26 | Offers say what a skill needs and where an agent can read it; `security-scan` recommends Betterleaks and OSV-Scanner |
+| `v0.10.1` | 2026-12-26 | The migration prompt works for any repository; `security-scan` names what a history scan leaves out; docs checked against the code |
 
 ## Still to do
 
