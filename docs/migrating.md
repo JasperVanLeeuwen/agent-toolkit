@@ -33,6 +33,10 @@ For each item, note what it is:
 - **Skill folders** (`.claude/skills/<name>/`, `.agents/skills/<name>/`): note which of them the
   toolkit ships (see its `skills/` folder) and which are OpenSpec's. OpenSpec's are named
   `openspec*`, or have `author: openspec` in their metadata.
+- **Links**, such as `.claude/skills` linked to `.agents/skills`, or `CLAUDE.md` linked to
+  `AGENTS.md`: `git ls-files -s` shows them with mode `120000`. The toolkit writes real copies and
+  refuses links in the places it manages, so remove those links first, and copy or link your own
+  skills into the new folder one by one.
 - **Agent and role files** (`.claude/agents/`, `.agents/roles/`): which match a toolkit role.
 - **`.mcp.json`**: which servers it has.
 - **Other tools' files** (`.cursor/`, `.github/copilot-instructions.md`, `GEMINI.md`, `.codex/`):

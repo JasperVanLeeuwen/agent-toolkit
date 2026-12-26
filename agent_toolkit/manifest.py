@@ -9,6 +9,7 @@ from pathlib import Path
 
 from agent_toolkit.errors import UsageError
 from agent_toolkit.names import is_valid_name
+from agent_toolkit.textfiles import sentenceless
 
 MANIFEST_PATH = ".agents/toolkit.json"
 LOCK_PATH = ".agents/toolkit.lock.json"
@@ -40,6 +41,16 @@ class Lock:
     mcp_servers: dict = field(default_factory=dict)  # .mcp.json server name -> hash of its entry
 
 
+REF = re.compile(r"[A-Za-z0-9._/@+-]+")  # git also takes searches and ranges, which can hold any text
+
+
+def refuse_odd_ref(ref: str, name: str) -> None:
+    """Refuses a ref that is not a plain name: it is printed and written to files. `name` says which one it is."""
+    if not REF.fullmatch(ref):
+        raise UsageError(f"{name} must be a plain tag, branch or commit name: only ASCII letters, digits and "
+                         ". _ / @ + - are allowed")
+
+
 def load_manifest(path: Path) -> Manifest:
     if not path.is_file():
         raise UsageError(f"no manifest at {path}; create it with `init` (or see templates/consumer/toolkit.json)")
@@ -69,10 +80,11 @@ def parse_manifest(text: str, path) -> Manifest:
     refuse_control_characters(data, path)
     for key in data:
         if key not in KEYS:
-            raise UsageError(f'{path}: unknown key "{key}"; allowed keys are {", ".join(KEYS)}')
+            raise UsageError(f'{path}: unknown key "{sentenceless(key)}"; allowed keys are {", ".join(KEYS)}')
     for key in ("source", "ref"):
         if not isinstance(data.get(key), str) or not data[key].strip():
             raise UsageError(f'{path}: "{key}" must be a non-empty string')
+    refuse_odd_ref(data["ref"], f'{path}: "ref"')
     if data["source"].lstrip().startswith("-"):
         raise UsageError(f'{path}: "source" must not start with "-": git would read it as an option')
     lists = {key: _names(path, data, key) for key in LIST_KEYS}
@@ -80,7 +92,7 @@ def parse_manifest(text: str, path) -> Manifest:
         raise UsageError(f'{path}: "targets" must list at least one of {", ".join(TARGETS)}')
     for target in lists["targets"]:
         if target not in TARGETS:
-            raise UsageError(f'{path}: "{target}" is not a supported target; supported: {", ".join(TARGETS)}')
+            raise UsageError(f'{path}: "{sentenceless(target)}" is not a supported target; supported: {", ".join(TARGETS)}')
     for skill in lists["skills"]:
         if skill.startswith("openspec"):
             raise UsageError(
@@ -104,9 +116,9 @@ def _names(path: Path, data: dict, key: str) -> list[str]:
         if not isinstance(item, str):
             raise UsageError(f'{path}: "{key}" must be a list of names')
         if key != "targets" and not is_valid_name(item):
-            raise UsageError(f'{path}: "{item}" in "{key}" is not a valid name (lowercase letters, digits, hyphens)')
+            raise UsageError(f'{path}: "{sentenceless(item)}" in "{key}" is not a valid name (lowercase letters, digits, hyphens)')
         if item in seen:
-            raise UsageError(f'{path}: "{key}" lists "{item}" twice')
+            raise UsageError(f'{path}: "{key}" lists "{sentenceless(item)}" twice')
         seen.append(item)
     return seen
 

@@ -320,7 +320,7 @@ class InTheCommands(ConsumerCase):
             with self.subTest(command=argv[0]):
                 code, out, err = self.run_cli(root, *argv)
                 self.assertEqual(code, 2, out + err)
-                self.assertIn("is a link", err)
+                self.assertIn("these are links", err)
 
     @unittest.skipIf(os.name == "nt", "file links need a permission on Windows")
     def test_linked_manifest_or_lock(self):
@@ -335,7 +335,7 @@ class InTheCommands(ConsumerCase):
                 with self.subTest(file=name, command=command):
                     code, out, err = self.run_cli(root, command)
                     self.assertEqual(code, 2, out + err)
-                    self.assertIn("is a link", err)
+                    self.assertIn("these are links", err)
 
     def test_control_characters_in_the_manifest_or_lock(self):
         """They could clear the terminal, or put lines of their own in the output."""

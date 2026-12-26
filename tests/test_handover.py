@@ -5,6 +5,7 @@ import sys
 import unittest
 
 from tests.consumer import TOOLKIT_V1, ConsumerCase
+from tests.fixtures import link_folder
 from tests.helpers import REPO_ROOT
 
 
@@ -101,6 +102,20 @@ class Handover(ConsumerCase):
             with self.subTest(entry=entry):
                 path = entry + os.pathsep + os.environ["PATH"]
                 self.assertRealGitRan(self.launch(root, "install", PATH=path))
+
+    def test_an_older_release_is_not_started_when_there_is_a_link(self):
+        """It would write through the link: only this copy refuses that."""
+        root = self.consumer()
+        self.install(root)
+        (root / ".claude").rename(root / "elsewhere")
+        link_folder(root / ".claude", root / "elsewhere")
+        self.addCleanup((root / ".claude").rmdir if os.name == "nt" else (root / ".claude").unlink)
+        for argv in (["install"], ["check"], ["upgrade", "v1.0.0"]):
+            with self.subTest(command=argv[0]):
+                code, out, err = self.run_cli(root, *argv)
+                self.assertEqual(code, 2, out + err)
+                self.assertNotIn("handing over", out)
+                self.assertNotIn("pinned-code-ran", out)
 
     def test_child_exit_code_and_errors_pass_through(self):
         root = self.consumer({".claude/skills/c4-architecture/SKILL.md": "hand copy\n"})

@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from agent_toolkit import mcp
-from agent_toolkit.approval import shown
+from agent_toolkit.approval import is_linked
 from agent_toolkit.errors import CheckFailed, UsageError
 from agent_toolkit.frontmatter import parse_frontmatter
 from agent_toolkit.manifest import MANIFEST_PATH, Manifest, effective_selections
@@ -67,14 +67,19 @@ def optional(items: list[Item], manifest: Manifest) -> list[Item]:
 
 
 def on_disk(item: Item, root: Path, targets: tuple[str, ...], servers: dict) -> bool:
-    """Whether the repository has the item although the manifest does not select it, such as a hand copy."""
+    """Whether the repository has the item although the manifest does not select it, such as a hand copy.
+
+    A link counts, and is not followed: it can lead to a network host.
+    """
     if item.key == "mcp":
         return item.name in servers
     if item.key == "skills":
-        return any((root / SKILL_ROOTS[target] / item.name / "SKILL.md").exists() for target in targets)
-    if item.key == "roles":
-        return any((root / ROLE_ROOTS[target] / f"{item.name}.md").exists() for target in targets)
-    return False  # a fragment is only ever part of the managed block
+        places = [f"{SKILL_ROOTS[target]}/{item.name}/SKILL.md" for target in targets]
+    elif item.key == "roles":
+        places = [f"{ROLE_ROOTS[target]}/{item.name}.md" for target in targets]
+    else:
+        places = []  # a fragment is only ever part of the managed block
+    return any(is_linked(root, place) or (root / place).exists() for place in places)
 
 
 def _described(tree: ToolkitTree, path: str) -> str:
@@ -109,7 +114,7 @@ def named(names: list[str], items: list[Item], manifest: Manifest, ref: str) -> 
     for name in dict.fromkeys(names):
         matches = [item for item in items if item.name == name]
         if not matches:
-            raise UsageError(f'--add: the toolkit at {shown(ref)} offers no item "{name}"')
+            raise UsageError(f'--add: the toolkit at {ref} offers no item "{name}"')
         if len(matches) > 1:
             kinds = " and a ".join(KINDS[item.key] for item in matches)
             raise UsageError(f'--add: "{name}" is a {kinds}; add it to the right list in the manifest yourself')
@@ -127,7 +132,7 @@ def ask(ctx, items: list[Item], ref: str) -> list[Item]:
 
 
 def _ask(stdin, out, items: list[Item], ref: str) -> list[Item]:
-    out.write(f"\nagent-toolkit {shown(ref)} offers items this repository does not use. "
+    out.write(f"\nagent-toolkit {ref} offers items this repository does not use. "
               "Press Enter to leave one out; `--add NAME` adds it later.\n")
     chosen = []
     for item in items:
@@ -156,7 +161,7 @@ def write_list(out, items: list[Item], ref: str, *, can_add: bool, dry_run: bool
         how = f"add its name to {', '.join(f'`{key}`' for key in KINDS)} in {MANIFEST_PATH} and run `install`"
     lines = "".join(f"  {item}\n" for item in items)
     out.write(writable(
-        f"\nagent-toolkit {shown(ref)} offers items this repository does not use:\n{lines}"
+        f"\nagent-toolkit {ref} offers items this repository does not use:\n{lines}"
         "Agents: ask the person you work for which of these to add; do not choose for them.\n"
         f"To add one, {how}.\n", out))
 

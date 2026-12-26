@@ -193,7 +193,8 @@ python ~/agent-toolkit-v0.8.0/agent-toolkit.py upgrade v0.8.0 --dry-run
 python ~/agent-toolkit-v0.8.0/agent-toolkit.py upgrade v0.8.0
 ```
 
-`upgrade <ref>` sets `ref` in the manifest and reinstalls from it, in one step:
+`upgrade <ref>` sets `ref` in the manifest and reinstalls from it, in one step. The ref is a plain tag,
+branch or commit name (ASCII letters, digits and `. _ / @ + -`):
 - **Whose code runs.** The new ref's own code does the install, whichever toolkit copy you start
   it from.
 - **When it refuses or fails.** The manifest is left exactly as it was. That happens, for
@@ -205,6 +206,9 @@ python ~/agent-toolkit-v0.8.0/agent-toolkit.py upgrade v0.8.0
   CI) it never waits: it lists them, and an agent should ask you which ones to add. A `--dry-run` lists
   them too. What your repository already has, hand copies included, is not asked about. An item you
   left out comes up again at the next release.
+- **Links.** `install`, `upgrade` and `check` never work through a link in the places the toolkit manages,
+  so a branch cannot make them change files elsewhere. They name each link: replace it with a real file
+  or folder. Your own links in other places are left alone.
 - **What changes in the manifest.** The `ref` value and the items you chose; your formatting stays.
 
 Before you commit, read the [changelog](CHANGELOG.md) entries between the two releases for
