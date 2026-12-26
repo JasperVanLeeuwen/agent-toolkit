@@ -12,18 +12,16 @@ import json
 import os
 import re
 import stat
+from collections.abc import Iterable, Iterator
 from pathlib import Path
 
 from agent_toolkit.errors import UsageError
-from agent_toolkit.textfiles import escaped
+from agent_toolkit.textfiles import sentenceless
 
 CONFIG_KEY = "agent-toolkit.approvedSource"
 APPROVE = f"git config --global --add {CONFIG_KEY}"
 TEMPLATE = "templates/consumer/toolkit.json"
 ADDRESS = re.compile(r"[\w.-]+@[\w.-]+:")
-# Inside double quotes these mean the same to sh, cmd.exe and PowerShell. ASCII only, so that a
-# look-alike letter is noticed.
-UNSAFE = re.compile(r"[^A-Za-z0-9._:/\\@~+-]")
 MAX_SHOWN = 300
 
 
@@ -79,30 +77,66 @@ def is_inside(path: Path, folder: Path) -> bool:
     return below(written) or any(below(step.resolve()) or same(step) for step in steps) or below(path.resolve())
 
 
-def refuse_links(root: Path, *files: str) -> None:
-    """Refuses a manifest or lock that is reached through a link in the repository.
+def refuse_links(root: Path, *files: str, folders: Iterable[str] = ()) -> None:
+    """Refuses `files` and `folders` (relative to `root`) that are reached through a link in the repository.
 
-    Such a link can lead to a network host, or to storage that answers differently each time it is
-    read. A path outside the repository is the user's own choice.
+    In `folders`, everything below them counts too. Such a link can lead to a network host, to storage that
+    answers differently each time it is read, or to files outside the repository that would be changed. It
+    is never followed. A path outside the repository is the user's own choice.
     """
     repository = repository_root(root)
-    for file in files:
-        path = Path(os.path.abspath(root / file))
-        if not path.is_relative_to(repository):
-            continue
-        step = repository
-        for part in path.relative_to(repository).parts:
-            step /= part
-            if _is_link(step):
-                raise UsageError(f"{step} is a link; the toolkit reads its manifest and lock only from real "
-                                 "files and folders in the repository", help_hint=False)
+    found = {link for file in (*files, *folders) if (link := _link_on_the_way(repository, root / file))}
+    found.update(link for folder in folders for link in _links_below(repository, root / folder))
+    if found:
+        names = "".join(f"\n  {sentenceless(link.relative_to(repository).as_posix())}" for link in sorted(found))
+        raise UsageError("these are links, and the toolkit does not read or write through links in the repository. "
+                         "Replace each with a real file or folder (remove the link, not what it leads to):"
+                         f"{names}", help_hint=False)
+
+
+def is_linked(root: Path, file: str) -> bool:
+    """Whether `file` (relative to `root`) is a link or lies below one in the repository."""
+    return _link_on_the_way(repository_root(root), root / file) is not None
+
+
+def _link_on_the_way(repository: Path, path: Path) -> Path | None:
+    """The first link from `repository` down to `path`, `path` included."""
+    path = Path(os.path.abspath(path))
+    if not path.is_relative_to(repository):
+        return None
+    steps = [step for step in (*reversed(path.parents), path) if step != repository and step.is_relative_to(repository)]
+    return next((step for step in steps if _is_link(step)), None)
+
+
+def _links_below(repository: Path, folder: Path) -> Iterator[Path]:
+    """Every link in `folder`, at any depth. Not `os.walk`: before Python 3.12 it follows junctions."""
+    waiting = [] if _link_on_the_way(repository, folder) else [folder]
+    while waiting:
+        try:
+            names = os.listdir(waiting[-1])
+        except OSError:  # missing, a file, or not ours to read; then nothing below it is reached either
+            names = []
+        current = waiting.pop()
+        for path in (current / name for name in names):
+            try:
+                info = os.lstat(path)
+            except OSError:  # on Windows, for example, a name that ends in a dot
+                name = sentenceless(path.relative_to(repository).as_posix())
+                raise UsageError(f"{name} cannot be inspected, so it could be a link; remove it", help_hint=False) from None
+            if _is_link_info(info):
+                yield path
+            elif stat.S_ISDIR(info.st_mode):
+                waiting.append(path)
 
 
 def _is_link(path: Path) -> bool:
     try:
-        info = os.lstat(path)
+        return _is_link_info(os.lstat(path))
     except OSError:
         return False
+
+
+def _is_link_info(info: os.stat_result) -> bool:
     junction = getattr(stat, "IO_REPARSE_TAG_MOUNT_POINT", None)  # Windows only
     return stat.S_ISLNK(info.st_mode) or (junction is not None and getattr(info, "st_reparse_tag", 0) == junction)
 
@@ -159,8 +193,7 @@ def shown(source: str, allowed: str = "") -> str:
 
     Spaces too, unless `allowed`, so that it cannot hold sentences for an agent.
     """
-    text = "".join(c if c in allowed or not UNSAFE.match(c) else escaped(c) for c in source[:MAX_SHOWN])
-    return text + ("..." if len(source) > MAX_SHOWN else "")
+    return sentenceless(source[:MAX_SHOWN], allowed) + ("..." if len(source) > MAX_SHOWN else "")
 
 
 def _allowed(location: str) -> str:

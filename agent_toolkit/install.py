@@ -11,6 +11,7 @@ from __future__ import annotations
 import difflib
 import json
 import os
+from collections.abc import Iterable
 from dataclasses import dataclass, field, replace
 from pathlib import Path, PurePosixPath
 
@@ -25,7 +26,7 @@ from agent_toolkit.openspec import is_openspec_skill_dir
 from agent_toolkit.plan import (AGENTS_MD, CLAUDE_MD, MANAGED_ROOTS, ROLE_ROOTS, SKILL_ROOTS, Plan, PlanOptions,
                                 _eol, plan)
 from agent_toolkit.source import HANDOVER_ENV, OFFERED_ENV, ToolkitTree, cache_outside, handed_over, handover, open_toolkit
-from agent_toolkit.textfiles import content_hash, is_text, normalize
+from agent_toolkit.textfiles import content_hash, is_text, normalize, printable, sentenceless
 
 SUMMARY = "Install the toolkit content the manifest selects (.agents/toolkit.json)."
 
@@ -62,22 +63,52 @@ def load_state(ctx, args, ref: str | None = None) -> State:
     root = ctx.cwd.resolve()
     refuse_links(root, args.manifest, LOCK_PATH)
     manifest_bytes = _bytes(root, args.manifest)
+    lock_bytes = _bytes(root, LOCK_PATH)
     manifest = load_manifest(root / args.manifest)
+    lock = load_lock(root / LOCK_PATH)
+    refuse_managed_links(root, manifest, lock, args.adopt)
     cache = cache_outside(args.cache_dir, ctx.env, root)
     tree = open_toolkit(cache, manifest.source, ref or manifest.ref, root)
-    # Only after the source is approved: a branch can make these links to a network host.
-    others = {file: _bytes(root, file) for file in (LOCK_PATH, AGENTS_MD, CLAUDE_MD, MCP_JSON)}
+    files = root_files(manifest, lock)  # one that is not used may be a link, so it is not read
+    # The bytes first: a change between the two reads is then noticed later, and not written over.
+    others = {file: _bytes(root, file) for file in files}
+    texts = {file: read_optional_text(root / file) for file in files}
     return State(
         root=root,
-        files_read={args.manifest: manifest_bytes, **others},
+        files_read={args.manifest: manifest_bytes, LOCK_PATH: lock_bytes, **others},
         manifest=manifest,
         cache=cache,
         tree=tree,
-        lock=load_lock(root / LOCK_PATH),
-        agents_md=read_optional_text(root / AGENTS_MD),
-        claude_md=read_optional_text(root / CLAUDE_MD),
-        mcp_json=read_optional_text(root / MCP_JSON),
+        lock=lock,
+        agents_md=texts.get(AGENTS_MD),
+        claude_md=texts.get(CLAUDE_MD),
+        mcp_json=texts.get(MCP_JSON),
     )
+
+
+def root_files(manifest: Manifest, lock: Lock | None) -> list[str]:
+    """The files at the root of the repository that this manifest and lock use."""
+    claude = "claude" in manifest.targets
+    files = {AGENTS_MD: True, CLAUDE_MD: claude, MCP_JSON: claude or (lock is not None and bool(lock.mcp_servers))}
+    return [file for file, used in files.items() if used]
+
+
+def refuse_managed_links(root: Path, manifest: Manifest, lock: Lock | None, adopt: Iterable[str] = ()) -> None:
+    """Refuses a link in any place `install` would read, write or remove. Needs no toolkit.
+
+    So it runs before the handover, which protects a repository that pins a release without this rule.
+    """
+    files = root_files(manifest, lock)
+    files += [f"{ROLE_ROOTS[target]}/{name}.md" for target in manifest.targets for name in manifest.roles]
+    folders = [f"{SKILL_ROOTS[target]}/{name}" for target in manifest.targets for name in manifest.skills]
+    # Adopting a name removes extra files from the skill folder of that name, whatever the targets.
+    selected = {*manifest.skills, *manifest.roles, *manifest.mcp}
+    folders += [f"{skill_root}/{name}" for skill_root in SKILL_ROOTS.values() for name in adopt if name in selected]
+    for path in filter(is_managed_path, lock.files if lock else ()):  # others are refused later
+        files.append(path)
+        if folder := skill_folder(path):
+            files.append(f"{folder}/SKILL.md")  # read to see whether it is an OpenSpec skill
+    refuse_links(root, *files, folders=folders)
 
 
 def _bytes(root: Path, file: str) -> bytes | None:
@@ -155,10 +186,6 @@ def choose_and_install(ctx, args, ref: str | None = None) -> int:
     name = Path(args.manifest).as_posix()
     state = load_state(ctx, args, ref)
     chosen, unasked = settle_optional_items(ctx, args, state)
-    refuse_links(root, args.manifest, LOCK_PATH)
-    changed = [file for file, before in state.files_read.items() if _bytes(root, file) != before]
-    if changed:
-        raise CheckFailed(f"{', '.join(changed)} changed while the command ran; nothing was written. Run it again.")
     original = state.files_read[args.manifest]
     text = original.decode("utf-8")
     edits = [set_json_string(text, "ref", ref)] if ref is not None else []
@@ -167,6 +194,11 @@ def choose_and_install(ctx, args, ref: str | None = None) -> int:
         edits.append(add_json_name(text, item.key, item.name))
         text = edits[-1][0]
     state.manifest = parse_manifest(text, path)
+    refuse_links(root, args.manifest, LOCK_PATH)
+    refuse_managed_links(root, state.manifest, state.lock, args.adopt)
+    changed = [file for file, before in state.files_read.items() if _bytes(root, file) != before]
+    if changed:
+        raise CheckFailed(f"{', '.join(changed)} changed while the command ran; nothing was written. Run it again.")
     for item in chosen:
         ctx.stdout.write(f"  select {item.name} in {name}\n")
     if any(reformatted for _, reformatted in edits):
@@ -240,11 +272,11 @@ def _install(ctx, args, state: State) -> int:
     tree = state.tree
     ctx.stdout.write(f"install: agent-toolkit {tree.ref} ({tree.commit[:7]}) from {tree.source}\n")
     for text in diffs:
-        ctx.stdout.write(text)
+        ctx.stdout.write(printable(text))
     for note in notes:
         ctx.stdout.write(f"  {note}\n")
     for change in changes:
-        ctx.stdout.write(f"  {change.kind} {change.path}\n")
+        ctx.stdout.write(f"  {change.kind} {sentenceless(change.path)}\n")
     if not changes:
         ctx.stdout.write("install: up to date; nothing to change\n")
         return 0
@@ -269,7 +301,7 @@ def decide(state: State, result: Plan, adopt: set[str]) -> tuple[list[Change], l
     for path in sorted(old):
         if not is_managed_path(path):
             problems.append(
-                f"{path}: the lock lists a file outside the folders agent-toolkit manages "
+                f"{sentenceless(path)}: the lock lists a file outside the folders agent-toolkit manages "
                 f"({', '.join(MANAGED_ROOTS)}); refusing to touch it. Restore the lock from git."
             )
 
@@ -277,8 +309,8 @@ def decide(state: State, result: Plan, adopt: set[str]) -> tuple[list[Change], l
     openspec_folders = {f for f in folders if f and (root / f).is_dir() and is_openspec_skill_dir(root / f)}
     for folder in sorted(openspec_folders):
         problems.append(
-            f"{folder}: is an OpenSpec skill (or its SKILL.md cannot be read); agent-toolkit never writes "
-            "or removes OpenSpec skills. Remove that skill from the manifest or rename the toolkit skill."
+            f"{sentenceless(folder)}: is an OpenSpec skill (or its SKILL.md cannot be read); agent-toolkit never "
+            "writes or removes OpenSpec skills. Remove that skill from the manifest or rename the toolkit skill."
         )
 
     for path, data in sorted(result.files.items()):
@@ -329,8 +361,8 @@ def decide(state: State, result: Plan, adopt: set[str]) -> tuple[list[Change], l
             continue
         if content_hash(disk.read_bytes()) != locked_hash and item_of(path)[1] not in adopt:
             problems.append(
-                f"{path}: was edited by hand since the last install, so it is not removed. Move the edit "
-                "upstream or delete the file yourself, then run install."
+                f"{sentenceless(path)}: was edited by hand since the last install, so it is not removed. Move "
+                "the edit upstream or delete the file yourself, then run install."
             )
             continue
         if all(change.path != path for change in removes):
@@ -414,12 +446,12 @@ def decide_mcp(state: State, result: Plan, adopt: set[str]):
             continue
         if entry_hash(servers[name]) != locked:
             problems.append(
-                f'{MCP_JSON}: MCP server "{name}" was edited by hand since the last install, so it is not '
+                f'{MCP_JSON}: MCP server "{sentenceless(name)}" was edited by hand since the last install, so it is not '
                 "removed. Move the edit upstream or delete the entry yourself, then run install."
             )
             continue
         del servers[name]
-        notes.append(f'remove MCP server "{name}" from {MCP_JSON}')
+        notes.append(f'remove MCP server "{sentenceless(name)}" from {MCP_JSON}')
     if not notes or problems:
         return None, diffs, notes, problems
     if not servers and set(data) <= {"mcpServers"}:

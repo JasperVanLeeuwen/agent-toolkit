@@ -26,6 +26,7 @@ def run(ctx) -> int | None:
         if value is not None and not value.strip():
             raise UsageError(f"init: {option} must not be blank")
 
+    approval.refuse_links(ctx.cwd.resolve(), args.manifest)
     target = ctx.cwd / args.manifest
     if target.exists():
         raise UsageError(

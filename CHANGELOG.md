@@ -5,6 +5,30 @@ for consumer repos. Versions follow semantic versioning; consumer repos pin a ta
 
 ## Unreleased
 
+**Replace the toolkit copy you start with the next release, `AGENT_TOOLKIT` for the pre-push hook included.**
+It then refuses links and odd refs also while your repository still pins an older release.
+
+### Security
+
+- `install`, `upgrade` and `check` refuse links in the places the toolkit manages, and `init` refuses to write
+  the manifest through one. Until now a branch could make `install` write, change or, with `--adopt`, delete
+  files outside the repository. The message names every link. Your own links elsewhere still work.
+  Migration: replace a link it names with a real file or folder (remove the link, not what it leads to) and
+  run `install`. With the `claude` target this includes `.claude/skills` linked to `.agents/skills`, and
+  `CLAUDE.md` linked to `AGENTS.md`. `install` puts back only the toolkit's skills: copy or link your own
+  into the new `.claude/skills` one by one, and run `openspec update` for OpenSpec's. Links inside a
+  selected skill's folder count too, such as those of a `.venv` or `node_modules`: move such a folder
+  elsewhere.
+- The `ref` in the manifest must be a plain tag, branch or commit name: ASCII letters, digits and
+  `. _ / @ + -`. git also accepts searches, with which a branch could put sentences for an agent in the
+  toolkit's output. Migration: if `ref` is refused, set it to a tag or commit by hand and run `install`. If the
+  release you then pin is `v0.8.0` or older and the old ref held a space, also take the ` ref=...` part out of the
+  `agent-toolkit:begin` line in `AGENTS.md`.
+- Names and values that a branch can choose are shown with spaces and unsafe characters escaped: an unapproved
+  source, refused manifest values, what the lock holds, file names and unexpected errors. The differences that
+  `--adopt` shows no longer hold terminal codes. `check` refuses a lock whose commit is not
+  a full commit ID. Consumers: nothing to do.
+
 ### Added
 
 - Guidance for adopting OpenSpec in a project that already has code and documentation. The `openspec`

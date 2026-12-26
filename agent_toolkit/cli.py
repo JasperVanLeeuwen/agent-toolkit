@@ -13,7 +13,7 @@ from typing import Callable, Mapping, TextIO
 
 from agent_toolkit import check, generate, init, install, upgrade, validate, vendor
 from agent_toolkit.errors import ToolkitError, UsageError
-from agent_toolkit.textfiles import printable
+from agent_toolkit.textfiles import printable, sentenceless
 
 PYPROJECT = Path(__file__).resolve().parent.parent / "pyproject.toml"
 
@@ -109,11 +109,20 @@ def run(argv: list[str], io, commands: Mapping[str, Command] | None = None) -> i
         if isinstance(error, UsageError) and error.help_hint and "--help" not in str(error):
             io.stderr.write("Run `agent-toolkit --help` for usage.\n")
         return error.exit_code
-    except Exception:  # anything else is a bug in the toolkit
+    except Exception as error:  # anything else is a bug in the toolkit
         _flush(io.stdout)
         io.stderr.write("agent-toolkit: unexpected error (this is a bug):\n")
-        io.stderr.write(traceback.format_exc())
+        frames = "".join(traceback.format_tb(error.__traceback__))
+        io.stderr.write(f"Traceback (most recent call last):\n{frames}{_described(error)}\n")
         return 3
+
+
+def _described(error: Exception) -> str:
+    """The error without sentences: it can name a file or a value that a branch chose."""
+    if isinstance(error, OSError) and error.strerror and error.filename is not None:
+        files = " -> ".join(sentenceless(str(f)) for f in (error.filename, error.filename2) if f is not None)
+        return f"{type(error).__name__}: {error.strerror}: {files}"
+    return f"{type(error).__name__}: {sentenceless(str(error))}"
 
 
 def _flush(stream) -> None:

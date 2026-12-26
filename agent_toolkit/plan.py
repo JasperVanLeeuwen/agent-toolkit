@@ -26,7 +26,7 @@ TEMPLATE = "templates/consumer/AGENTS.md"
 
 AGENTS_BEGIN = "<!-- agent-toolkit:begin ref={ref} -->"
 AGENTS_END = "<!-- agent-toolkit:end -->"
-_BEGIN = re.compile(r"^<!-- agent-toolkit:begin(?: ref=\S*)? -->[ \t]*\r?$", re.MULTILINE)
+_BEGIN = re.compile(r"^<!-- agent-toolkit:begin(?: ref=[^\r\n]*)? -->[ \t]*\r?$", re.MULTILINE)
 _END = re.compile(r"^<!-- agent-toolkit:end -->[ \t]*\r?$", re.MULTILINE)
 
 

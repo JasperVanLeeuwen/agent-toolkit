@@ -7,14 +7,14 @@ For CI and git hooks. It reads the lock and regenerates the expected content wit
 
 from __future__ import annotations
 
-from agent_toolkit.approval import refuse_links
+from agent_toolkit.approval import refuse_links, shown
 from agent_toolkit.args import ArgumentParser, parse
 from agent_toolkit.errors import CheckFailed, UsageError
-from agent_toolkit.install import add_common_options, read_mcp_json, read_optional_text
+from agent_toolkit.install import add_common_options, read_mcp_json, read_optional_text, refuse_managed_links
 from agent_toolkit.manifest import LOCK_PATH, effective_selections, load_lock, load_manifest
 from agent_toolkit.mcp import MCP_JSON, entry_hash
 from agent_toolkit.plan import AGENTS_MD, CLAUDE_IMPORT, CLAUDE_MD, PlanOptions, find_block, plan
-from agent_toolkit.source import ToolkitTree, absolute_source, cache_outside, handover, open_toolkit, resolve
+from agent_toolkit.source import FULL_COMMIT, ToolkitTree, absolute_source, cache_outside, handover, open_toolkit, resolve
 from agent_toolkit.textfiles import content_hash, printable
 
 SUMMARY = "Fail if generated toolkit files differ from the locked ref (for CI and git hooks)."
@@ -33,18 +33,22 @@ def run(ctx) -> int | None:
     refuse_links(root, args.manifest, LOCK_PATH)
     manifest = load_manifest(root / args.manifest)
     lock = load_lock(root / LOCK_PATH)
+    refuse_managed_links(root, manifest, lock)
     if lock is None:
         fail(ctx, [f"no lock file at {LOCK_PATH}: {RUN_INSTALL}"])
 
+    if not FULL_COMMIT.match(lock.commit):  # git would take it as a ref
+        raise UsageError(f"the commit in {LOCK_PATH} is not a full commit ID: {RUN_INSTALL}", help_hint=False)
+
     disagreements = []
     if lock.source != manifest.source:
-        disagreements.append(f"the manifest's source is {manifest.source} but the lock was installed from {lock.source}: {RUN_INSTALL}")
+        disagreements.append(f"the manifest's source is {shown(manifest.source)} but the lock was installed from {shown(lock.source)}: {RUN_INSTALL}")
     if lock.ref != manifest.ref:
-        disagreements.append(f"the manifest pins {manifest.ref} but the lock was installed from {lock.ref}: {RUN_INSTALL}")
+        disagreements.append(f"the manifest pins {manifest.ref} but the lock was installed from {shown(lock.ref)}: {RUN_INSTALL}")
     selected = effective_selections(manifest)
     for key, value in selected.items():
         if lock.selected.get(key) != value:
-            disagreements.append(f'the manifest selects {key} {value} but the lock has {lock.selected.get(key)}: {RUN_INSTALL}')
+            disagreements.append(f'the manifest selects {key} {value} but the lock has {_shown_names(lock.selected.get(key))}: {RUN_INSTALL}')
     if disagreements:
         fail(ctx, disagreements)
 
@@ -105,6 +109,13 @@ def run(ctx) -> int | None:
         f"file{'' if count == 1 else 's'}{mcp_part} and the AGENTS.md block match\n"
     )
     return 0
+
+
+def _shown_names(value) -> str:
+    """A selection from the lock, which can hold anything, shown like the manifest's list."""
+    if isinstance(value, list):
+        return "[" + ", ".join(f"'{shown(str(name))}'" for name in value) + "]"
+    return shown(str(value))
 
 
 def mcp_problems(root, expected: dict) -> list[str]:
