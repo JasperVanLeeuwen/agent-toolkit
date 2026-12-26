@@ -96,6 +96,13 @@ class SecurityScan(unittest.TestCase):
                 if command.startswith("betterleaks git"):
                     self.assertRegex(command, r"--include=(merges,)?commit-messages\b")
 
+    def test_reach_of_the_history_scan(self):
+        """Betterleaks' help says "Omit to scan HEAD"; its documentation, and a trial, say every ref."""
+        row = next(line for line in self.raw.splitlines() if line.startswith("| Secrets, all history |"))
+        self.assertNotIn("--revision", row)
+        self.assertStates("Choose the scanner", "Without `--revision`, the scan of all history covers every branch, tag and "
+                          "stash, although `--help` says HEAD.")
+
     def test_dependency_scan_fetches_nothing_a_branch_names(self):
         self.assertEqual(self.commands("osv-scanner"), ["osv-scanner scan source -r . --no-resolve"])
         self.assertStates("Run it safely",

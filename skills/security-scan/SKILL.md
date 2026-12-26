@@ -27,6 +27,8 @@ repository's root:
 | Secrets, files not committed yet | `betterleaks fs <files> --redact --silent --no-allow-signatures -o <report>.json` |
 | Dependencies | `osv-scanner scan source -r . --no-resolve` |
 
+Without `--revision`, the scan of all history covers every branch, tag and stash, although `--help` says HEAD.
+
 Documentation checked: 2026-12-25; the commands were run with Betterleaks 2.0.3 and OSV-Scanner 2.8.1. If one
 does not work with the installed version, follow its own `--help` and documentation. Read the documentation
 at that version's tag: the main branch can describe a version that is not released.

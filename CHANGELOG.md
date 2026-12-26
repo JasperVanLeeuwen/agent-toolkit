@@ -9,6 +9,8 @@ for consumer repos. Versions follow semantic versioning; consumer repos pin a ta
 
 - Docs: the README says how a skill names what it needs (`compatibility`), and the README, the migration guide
   and `mcp/README.md` say that the toolkit ships no MCP servers yet. Consumers: nothing to do.
+- The `security-scan` skill says that its scan of all history covers every branch, tag and stash, because the help
+  text of Betterleaks says otherwise. The commands are the same. Consumers: nothing to do.
 - This repository upgraded its own toolkit to `v0.10.0` (`.agents/toolkit.json`). Consumers: nothing to do.
 
 ## v0.10.0 - 2026-12-26
