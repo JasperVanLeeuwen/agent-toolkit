@@ -9,7 +9,7 @@
 
 ## 2. Evidence
 
-- [ ] 2.1 Run `python -m unittest`, `python agent-toolkit.py validate --strict`,
+- [x] 2.1 Run `python -m unittest`, `python agent-toolkit.py validate --strict`,
   `python agent-toolkit.py check` and `openspec validate generalize-migration-prompt --strict`. Verify all pass.
 
 ## Workflow follow-up
